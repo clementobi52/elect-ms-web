@@ -50,6 +50,7 @@ import {
   ChevronDown,
   ChevronUp,
   Eye,
+  ShieldCheck,
   Download,
   FileText,
   CheckCircle,
@@ -78,6 +79,7 @@ import {
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import AdminHeader from '@/components/admin/AdminHeader';
+import { IrevCompareDialog } from '@/components/admin/shared/IrevCompareDialog';
 import { withTenantHeaders } from '@/lib/tenant';
 import { API_BASE_URL, API_ORIGIN } from '@/lib/config';
 
@@ -223,6 +225,7 @@ export default function SystemResultsPage() {
   const [error, setError] = useState<string | null>(null);
   const [selectedResult, setSelectedResult] = useState<Result | null>(null);
   const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
+  const [isCompareDialogOpen, setIsCompareDialogOpen] = useState(false);
   const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
   const [reviewStatus, setReviewStatus] = useState<string>('Verified');
   const [reviewComment, setReviewComment] = useState('');
@@ -1070,6 +1073,15 @@ export default function SystemResultsPage() {
                                   <Eye className="h-4 w-4 mr-2" />
                                   View Details
                                 </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  onClick={() => {
+                                    setSelectedResult(result);
+                                    setIsCompareDialogOpen(true);
+                                  }}
+                                >
+                                  <ShieldCheck className="h-4 w-4 mr-2" />
+                                  Compare with IReV
+                                </DropdownMenuItem>
                                 {result.resultFileUrl && (
                                   <DropdownMenuItem onClick={() => setImagePreview(result.resultFileUrl!)}>
                                     <ImageIcon className="h-4 w-4 mr-2" />
@@ -1421,6 +1433,14 @@ export default function SystemResultsPage() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+
+        <IrevCompareDialog
+          open={isCompareDialogOpen}
+          onOpenChange={setIsCompareDialogOpen}
+          resultId={selectedResult?.id ?? null}
+          pollingUnitName={selectedResult?.pollingUnitName}
+          onReconciled={() => fetchData(false)}
+        />
 
         {/* Image Preview Dialog */}
         <Dialog open={!!imagePreview} onOpenChange={() => setImagePreview(null)}>

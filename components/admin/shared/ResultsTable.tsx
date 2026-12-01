@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { IrevCompareDialog } from './IrevCompareDialog';
 import { 
   Search, 
   RefreshCw, 
@@ -113,6 +114,8 @@ export function ResultsTable({
   const [selectedResult, setSelectedResult] = useState<ElectionResult | null>(null);
   const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
   const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
+  const [isCompareDialogOpen, setIsCompareDialogOpen] = useState(false);
+  const [compareResultId, setCompareResultId] = useState<string | null>(null);
   const [reviewComment, setReviewComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
@@ -370,22 +373,37 @@ export function ResultsTable({
                             </Badge>
                           </TableCell>
                           <TableCell className="text-right">
-                            <Button 
-                              variant="ghost" 
-                              size="sm"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setSelectedResult(result);
-                                if (result.status === 'Pending') {
-                                  setIsReviewDialogOpen(true);
-                                } else {
-                                  setIsViewDialogOpen(true);
-                                }
-                              }}
-                            >
-                              <Eye className="h-4 w-4 mr-1" />
-                              {result.status === 'Pending' ? 'Review' : 'View'}
-                            </Button>
+                            <div className="flex justify-end gap-1">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                title="Compare with IReV"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setCompareResultId(result.id);
+                                  setIsCompareDialogOpen(true);
+                                }}
+                              >
+                                <Shield className="h-4 w-4" />
+                                <span className="sr-only">Compare with IReV</span>
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setSelectedResult(result);
+                                  if (result.status === 'Pending') {
+                                    setIsReviewDialogOpen(true);
+                                  } else {
+                                    setIsViewDialogOpen(true);
+                                  }
+                                }}
+                              >
+                                <Eye className="h-4 w-4 mr-1" />
+                                {result.status === 'Pending' ? 'Review' : 'View'}
+                              </Button>
+                            </div>
                           </TableCell>
                         </TableRow>
                         
@@ -627,6 +645,16 @@ export function ResultsTable({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <IrevCompareDialog
+        open={isCompareDialogOpen}
+        onOpenChange={setIsCompareDialogOpen}
+        resultId={compareResultId}
+        pollingUnitName={
+          results.find((result) => result.id === compareResultId)?.pollingUnit
+        }
+        onReconciled={onRefresh}
+      />
     </div>
   );
 }

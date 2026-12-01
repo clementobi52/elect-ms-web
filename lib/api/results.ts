@@ -19,6 +19,40 @@ export interface Result {
   reviewedBy?: string;
   reviewedByName?: string;
   reviewedAt?: string;
+  pollingUnitCode?: string | null;
+  totalVotes?: number;
+  imageSha256?: string | null;
+  imageCapturedAt?: string | null;
+  captureLatitude?: number | null;
+  captureLongitude?: number | null;
+  captureAccuracy?: number | null;
+  captureLocationAt?: string | null;
+  captureLocationVerified?: boolean | null;
+  needsLocationReview?: boolean;
+  reconciliations?: IrevReconciliation[];
+}
+
+export interface IrevReconciliation {
+  id: string;
+  verdict: 'Match' | 'Mismatch' | 'Needs review';
+  differences: Array<{
+    party: string;
+    electMsVotes: number | null;
+    irevVotes: number | null;
+  }>;
+  irevImageUrl?: string | null;
+  irevImageSha256?: string | null;
+  irevVotes?: Array<{ partyName: string; votes: number }> | null;
+  notes?: string | null;
+  comparedBy?: string | null;
+  comparedAt: string;
+}
+
+export interface ReconcileWithIrevInput {
+  irevImageUrl?: string;
+  irevImageBase64?: string;
+  irevVotes?: Array<{ partyName: string; votes: number }>;
+  notes?: string;
 }
 
 export interface Vote {
@@ -256,6 +290,39 @@ export const resultsApi = {
     }
   },
 
+  getIrevReconciliations: async (
+    resultId: string
+  ): Promise<{ success: boolean; reconciliations: IrevReconciliation[] }> => {
+    const response = await apiClient.get<any>(
+      `/admin/results/${resultId}/irev-reconciliations`
+    );
+
+    return {
+      success: true,
+      reconciliations: response?.reconciliations || response?.data?.reconciliations || [],
+    };
+  },
+
+  reconcileWithIrev: async (
+    resultId: string,
+    input: ReconcileWithIrevInput
+  ): Promise<{
+    success: boolean;
+    reconciliation: IrevReconciliation;
+    result: Result;
+  }> => {
+    const response = await apiClient.post<any>(
+      `/admin/results/${resultId}/irev-reconciliation`,
+      input
+    );
+
+    return {
+      success: true,
+      reconciliation: response?.reconciliation || response?.data?.reconciliation,
+      result: response?.result || response?.data?.result,
+    };
+  },
+
   /**
    * Approve a result
    */
@@ -358,6 +425,8 @@ export const useResultsApi = () => {
     getResults: resultsApi.getResults,
     getAllResults: resultsApi.getAllResults,
     getResultById: resultsApi.getResultById,
+    getIrevReconciliations: resultsApi.getIrevReconciliations,
+    reconcileWithIrev: resultsApi.reconcileWithIrev,
     getPendingResults: resultsApi.getPendingResults,
     getResultsByWard: resultsApi.getResultsByWard,
     getResultsByZone: resultsApi.getResultsByZone,
