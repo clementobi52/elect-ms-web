@@ -12,6 +12,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { IrevImageViewer } from "@/components/admin/shared/IrevImageViewer";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -703,11 +704,10 @@ export function IrevCompareDialog({
                             className="h-full w-full bg-white"
                           />
                         ) : (
-                          <img
+                          <IrevImageViewer
                             src={irevPreviewUrl}
                             alt="IReV result sheet preview"
-                            className="h-full w-full object-contain bg-white"
-                            loading="lazy"
+                            originalUrl={rawIrevUrl}
                             onError={() => setPreviewError(true)}
                           />
                         )
