@@ -194,11 +194,14 @@ export function IrevCompareDialog({
     setPreviewError(false);
   };
 
-  const getSheetKey = (office?: string | null, year?: string | null) =>
-    `${String(office || '').trim().toLowerCase()}|${String(year || '').trim()}`;
+  const getSheetKey = (source?: string | null, office?: string | null, year?: string | null) =>
+    `${String(source || 'nigeria2').trim().toLowerCase()}|${String(office || '').trim().toLowerCase()}|${String(year || '').trim()}`;
 
-  const describeElection = (office?: string | null, year?: string | null) =>
-    `${String(office || 'Unknown election').replace(/_/g, ' ')}${year ? ` (${year})` : ''}`;
+  const describeElection = (office?: string | null, year?: string | null, source?: string | null) => {
+    const label = String(office || 'Unknown election').replace(/_/g, ' ');
+    const sourceLabel = source === 'inec' ? ' · INEC' : source === 'nigeria2' ? ' · Nigeria2' : '';
+    return `${label}${year ? ` (${year})` : ''}${sourceLabel}`;
+  };
 
   const applyIrevData = (data: IrevLookupResponse, hint?: string) => {
     const sheetUrl = data.sheetUrl || data.sheets?.find((sheet) => sheet.sheetUrl)?.sheetUrl || '';
@@ -219,7 +222,7 @@ export function IrevCompareDialog({
         })
       );
     }
-    const parts = [describeElection(data.office, data.year), data.puCode ? `PU ${data.puCode}` : null].filter(Boolean);
+    const parts = [describeElection(data.office, data.year, data.source), data.puCode ? `PU ${data.puCode}` : null].filter(Boolean);
     const filled = Array.isArray(data.irevVotes) ? data.irevVotes.length : 0;
     setLookupInfo(
       `Loaded IReV ${parts.join(' ')}${filled ? ` · ${filled} party figures filled` : ' · no machine-readable figures found, review the sheet image'}.${hint ? ` ${hint}` : ''}`
@@ -236,7 +239,7 @@ export function IrevCompareDialog({
       const sheets = data.sheets || [];
       const needsChoice = sheets.length > 1;
       applyIrevData(data, needsChoice ? 'Select the exact election sheet below before saving.' : undefined);
-      setSelectedSheetKey(needsChoice ? '' : getSheetKey(data.office, data.year));
+      setSelectedSheetKey(needsChoice ? '' : getSheetKey(data.source, data.office, data.year));
       setSheetChoiceRequired(needsChoice);
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : 'Failed to fetch from IReV';
@@ -248,15 +251,15 @@ export function IrevCompareDialog({
 
   const handleSheetChange = async (value: string) => {
     if (!resultId) return;
-    const [office, year] = value.split('|');
+    const [source, office, year] = value.split('|');
     setLookupLoading(true);
     setError(null);
     setLookupInfo(null);
     setSheetChoiceRequired(true);
     try {
-      const data = await resultsApi.lookupIrev(resultId, office, year || undefined);
+      const data = await resultsApi.lookupIrev(resultId, office, year || undefined, source);
       applyIrevData(data);
-      setSelectedSheetKey(getSheetKey(data.office, data.year));
+      setSelectedSheetKey(getSheetKey(data.source, data.office, data.year));
       setSheetChoiceRequired(false);
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : 'Failed to fetch the selected IReV sheet';
@@ -322,7 +325,7 @@ export function IrevCompareDialog({
     setError(null);
     try {
       const sheetSource = irevMeta
-        ? `IReV sheet: ${describeElection(irevMeta.office, irevMeta.year)}`
+        ? `IReV sheet: ${describeElection(irevMeta.office, irevMeta.year, irevMeta.source)}`
         : '';
       const savedNotes = [sheetSource, notes.trim()].filter(Boolean).join('\n\n');
       const response = await resultsApi.reconcileWithIrev(resultId, {
@@ -526,10 +529,10 @@ export function IrevCompareDialog({
                           </SelectTrigger>
                           <SelectContent>
                             {(irevMeta.sheets || []).map((sheet) => {
-                              const key = getSheetKey(sheet.electionType, sheet.year);
+                              const key = getSheetKey(sheet.source, sheet.electionType, sheet.year);
                               return (
                                 <SelectItem key={key} value={key}>
-                                  {describeElection(sheet.electionType, sheet.year)}
+                                  {describeElection(sheet.electionType, sheet.year, sheet.source)}
                                 </SelectItem>
                               );
                             })}
@@ -737,6 +740,8 @@ export function IrevCompareDialog({
                   <p className="font-medium text-foreground">IReV metadata</p>
                   <div className="grid gap-1 sm:grid-cols-2">
                     <p><span className="text-muted-foreground">PU code:</span> {irevMeta.puCode || 'N/A'}</p>
+                    <p><span className="text-muted-foreground">Source:</span> {irevMeta.sourceLabel || irevMeta.source || 'N/A'}</p>
+                    <p><span className="text-muted-foreground">Election:</span> {irevMeta.electionName || 'N/A'}</p>
                     <p><span className="text-muted-foreground">Office/year:</span> {[irevMeta.office, irevMeta.year].filter(Boolean).join(' / ') || 'N/A'}</p>
                     <p><span className="text-muted-foreground">Form/election:</span> {[irevMeta.form?.form_code, irevMeta.form?.election].filter(Boolean).join(' - ') || 'N/A'}</p>
                     <p><span className="text-muted-foreground">Sheet status:</span> {irevMeta.sheetStatus || 'N/A'}</p>

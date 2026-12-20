@@ -51,9 +51,11 @@ export interface IrevReconciliation {
 export interface IrevLookupResponse {
   success: boolean;
   source: string;
+  sourceLabel?: string;
   puCode: string;
   office: string;
   year?: string;
+  electionName?: string | null;
   sheetUrl?: string | null;
   sheetStatus?: string | null;
   sourceImage?: string | null;
@@ -67,7 +69,7 @@ export interface IrevLookupResponse {
     discrepancies?: unknown;
   } | null;
   irevVotes?: { partyName: string; votes: number; sourceParty?: string }[];
-  sheets?: Array<{ electionType: string | null; year: string | null; sheetUrl: string | null; sheetStatus: string | null; analysis?: unknown }>;
+  sheets?: Array<{ source: string; electionType: string | null; year: string | null; electionName?: string | null; sheetUrl: string | null; sheetStatus: string | null; analysis?: unknown }>;
   form?: { election?: string; form_code?: string; serial_number?: string } | null;
   location?: {
     state?: { name?: string; code?: string };
@@ -341,11 +343,13 @@ export const resultsApi = {
   lookupIrev: async (
     resultId: string,
     office?: string,
-    year?: string
+    year?: string,
+    source?: string
   ): Promise<IrevLookupResponse> => {
     const params = new URLSearchParams();
     if (office) params.set('office', office);
     if (year) params.set('year', year);
+    if (source) params.set('source', source);
     const q = params.toString();
     const response = await apiClient.get<any>(`/admin/results/${resultId}/irev-lookup${q ? `?${q}` : ''}`);
     return (response?.data || response) as IrevLookupResponse;
