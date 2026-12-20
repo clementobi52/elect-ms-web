@@ -30,6 +30,8 @@ import {
 } from "lucide-react";
 import { format } from "date-fns";
 import { IrevReconciliation, Result, resultsApi } from "@/lib/api/results";
+import { API_BASE_URL } from "@/lib/config";
+import { getTenantSlug } from "@/lib/tenant";
 
 interface IrevCompareDialogProps {
   open: boolean;
@@ -109,6 +111,8 @@ export function IrevCompareDialog({
   const [notes, setNotes] = useState("");
   const [history, setHistory] = useState<IrevReconciliation[]>([]);
   const [previewError, setPreviewError] = useState(false);
+  const [previewObjectUrl, setPreviewObjectUrl] = useState<string | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
 
   useEffect(() => {
     if (!open || !resultId) return;
@@ -124,6 +128,9 @@ export function IrevCompareDialog({
     setNotes("");
     setVoteInputs([]);
     setHistory([]);
+    setPreviewError(false);
+    setPreviewObjectUrl(null);
+    setPreviewLoading(false);
 
     resultsApi
       .getResultById(resultId)
@@ -286,12 +293,61 @@ export function IrevCompareDialog({
   const totalElectMs = ourVotes.reduce((sum, vote) => sum + (Number(vote.votes) || 0), 0);
   const totalIrev = comparisonRows.reduce((sum, row) => sum + (row.irevVotes || 0), 0);
   const hasIrevTotal = comparisonRows.some((row) => row.irevVotes != null);
-  const irevPreviewUrl = irevImageBase64 || (irevImageUrl.trim().startsWith("http") ? irevImageUrl.trim() : "");
-  const irevIsPdf = !irevImageBase64 && /\.pdf($|\?)/i.test(irevPreviewUrl);
+  const rawIrevUrl = irevImageUrl.trim();
+  const isRemoteIrevUrl = !irevImageBase64 && /^https?:\/\//i.test(rawIrevUrl);
+  const irevIsPdf = !irevImageBase64 && /\.pdf($|\?)/i.test(rawIrevUrl);
 
   useEffect(() => {
+    let cancelled = false;
+    let objectUrl: string | null = null;
+    const controller = new AbortController();
+
     setPreviewError(false);
-  }, [irevImageUrl, irevImageBase64]);
+    setPreviewObjectUrl(null);
+
+    if (!isRemoteIrevUrl) {
+      setPreviewLoading(false);
+      return () => {
+        cancelled = true;
+        controller.abort();
+      };
+    }
+
+    setPreviewLoading(true);
+    (async () => {
+      try {
+        const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null;
+        const res = await fetch(`${API_BASE_URL}/admin/irev/sheet?url=${encodeURIComponent(rawIrevUrl)}`, {
+          signal: controller.signal,
+          headers: {
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            ...(getTenantSlug() ? { 'X-Tenant-Slug': getTenantSlug() as string } : {}),
+          },
+        });
+        if (!res.ok) {
+          throw new Error(`Preview fetch failed (${res.status})`);
+        }
+        const blob = await res.blob();
+        if (cancelled) return;
+        objectUrl = URL.createObjectURL(blob);
+        setPreviewObjectUrl(objectUrl);
+      } catch (e) {
+        if (!cancelled && !controller.signal.aborted) {
+          setPreviewError(true);
+        }
+      } finally {
+        if (!cancelled) setPreviewLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [rawIrevUrl, irevImageBase64, isRemoteIrevUrl]);
+
+  const irevPreviewUrl = irevImageBase64 || previewObjectUrl || "";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -400,7 +456,12 @@ export function IrevCompareDialog({
                   </CardHeader>
                   <CardContent className="space-y-3">
                     <div className="flex h-56 sm:h-72 xl:h-80 items-center justify-center overflow-hidden rounded-lg border bg-muted">
-                      {irevPreviewUrl && !previewError ? (
+                      {previewLoading ? (
+                        <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                          <Loader2 className="h-6 w-6 animate-spin" />
+                          <p className="text-sm">Loading sheet preview...</p>
+                        </div>
+                      ) : irevPreviewUrl && !previewError ? (
                         irevIsPdf ? (
                           <iframe
                             src={irevPreviewUrl}
@@ -413,16 +474,15 @@ export function IrevCompareDialog({
                             alt="IReV result sheet preview"
                             className="h-full w-full object-contain bg-white"
                             loading="lazy"
-                            referrerPolicy="no-referrer"
                             onError={() => setPreviewError(true)}
                           />
                         )
                       ) : (
                         <div className="text-center text-muted-foreground px-4">
                           <ImageIcon className="mx-auto h-10 w-10 mb-2 opacity-50" />
-                          <p className="text-sm">{irevPreviewUrl ? "Preview unavailable for this file." : "Paste an IReV image URL or upload the sheet"}</p>
-                          {irevPreviewUrl && (
-                            <a href={irevPreviewUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-xs text-primary underline">
+                          <p className="text-sm">{rawIrevUrl ? "Preview unavailable for this file." : "Paste an IReV image URL or upload the sheet"}</p>
+                          {rawIrevUrl && (
+                            <a href={rawIrevUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-xs text-primary underline">
                               Open sheet <ExternalLink className="h-3 w-3" />
                             </a>
                           )}
@@ -433,8 +493,8 @@ export function IrevCompareDialog({
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
                         <Label htmlFor="irev-url">IReV image URL</Label>
-                        {irevPreviewUrl && (
-                          <a href={irevPreviewUrl} target="_blank" rel="noreferrer" className="text-xs text-primary underline inline-flex items-center gap-1">
+                        {rawIrevUrl && (
+                          <a href={rawIrevUrl} target="_blank" rel="noreferrer" className="text-xs text-primary underline inline-flex items-center gap-1">
                             Open original <ExternalLink className="h-3 w-3" />
                           </a>
                         )}
