@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -22,12 +22,15 @@ import {
   Clock,
   ExternalLink,
   FileText,
+  Image as ImageIcon,
+  Link2,
+  Loader2,
   ShieldCheck,
-  Upload,
+  Trash2,
   XCircle,
 } from "lucide-react";
 import { format } from "date-fns";
-import { resultsApi, IrevReconciliation, Result } from "@/lib/api/results";
+import { IrevReconciliation, Result, resultsApi } from "@/lib/api/results";
 
 interface IrevCompareDialogProps {
   open: boolean;
@@ -42,6 +45,8 @@ interface VoteInput {
   votes: string;
 }
 
+type PreviewVerdict = "Match" | "Mismatch" | "Needs review" | "Incomplete";
+
 function formatDate(value?: string | null) {
   if (!value) return "—";
   try {
@@ -51,7 +56,7 @@ function formatDate(value?: string | null) {
   }
 }
 
-function VerdictBadge({ verdict }: { verdict?: IrevReconciliation["verdict"] }) {
+function VerdictBadge({ verdict }: { verdict?: IrevReconciliation["verdict"] | PreviewVerdict }) {
   if (verdict === "Match") {
     return (
       <Badge className="bg-green-100 text-green-800 hover:bg-green-100">
@@ -73,7 +78,16 @@ function VerdictBadge({ verdict }: { verdict?: IrevReconciliation["verdict"] }) 
       </Badge>
     );
   }
+  if (verdict === "Incomplete") {
+    return <Badge variant="outline">Enter IReV figures</Badge>;
+  }
   return <Badge variant="outline">Not checked</Badge>;
+}
+
+function normalizeNumber(value: string) {
+  if (value.trim() === "") return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : null;
 }
 
 export function IrevCompareDialog({
@@ -151,6 +165,39 @@ export function IrevCompareDialog({
     reader.readAsDataURL(file);
   };
 
+  const clearImage = () => {
+    setIrevImageBase64("");
+    setIrevFileName("");
+  };
+
+  const comparisonRows = useMemo(() => {
+    return (result?.votes || []).map((vote, index) => {
+      const entered = voteInputs[index]?.votes ?? "";
+      const irevVotes = normalizeNumber(entered);
+      const electMsVotes = Number(vote.votes || 0);
+      const diff = irevVotes == null ? null : irevVotes - electMsVotes;
+      return {
+        partyName: vote.partyName,
+        electMsVotes,
+        entered,
+        irevVotes,
+        diff,
+      };
+    });
+  }, [result?.votes, voteInputs]);
+
+  const preview = useMemo(() => {
+    const enteredRows = comparisonRows.filter((row) => row.irevVotes != null);
+    if (enteredRows.length === 0) {
+      return { verdict: "Incomplete" as PreviewVerdict, mismatches: [] as typeof comparisonRows };
+    }
+    const mismatches = comparisonRows.filter((row) => row.diff != null && row.diff !== 0);
+    const hasBlank = comparisonRows.some((row) => row.irevVotes == null);
+    if (mismatches.length > 0) return { verdict: "Mismatch" as PreviewVerdict, mismatches };
+    if (hasBlank) return { verdict: "Needs review" as PreviewVerdict, mismatches };
+    return { verdict: "Match" as PreviewVerdict, mismatches };
+  }, [comparisonRows]);
+
   const handleCompare = async () => {
     if (!resultId) return;
 
@@ -180,13 +227,16 @@ export function IrevCompareDialog({
         irevVotes: parsedVotes.length > 0 ? parsedVotes : undefined,
         notes: notes.trim() || undefined,
       });
-      setHistory(response.result?.reconciliations || [
+      const nextHistory = response.result?.reconciliations || [
         response.reconciliation,
         ...history,
-      ]);
+      ];
+      setHistory(nextHistory);
+      if (response.result) setResult(response.result);
       onReconciled?.();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not save comparison");
+      const message = cause instanceof Error ? cause.message : "Could not save comparison";
+      setError(message === "Request failed" ? "Could not save comparison (server unavailable)" : message);
     } finally {
       setSaving(false);
     }
@@ -194,40 +244,75 @@ export function IrevCompareDialog({
 
   const latest = history[0];
   const ourVotes = result?.votes || [];
-  const totalVotes = ourVotes.reduce((sum, vote) => sum + (vote.votes || 0), 0);
+  const totalElectMs = ourVotes.reduce((sum, vote) => sum + (Number(vote.votes) || 0), 0);
+  const totalIrev = comparisonRows.reduce((sum, row) => sum + (row.irevVotes || 0), 0);
+  const hasIrevTotal = comparisonRows.some((row) => row.irevVotes != null);
+  const irevPreviewUrl = irevImageBase64 || (irevImageUrl.trim().startsWith("http") ? irevImageUrl.trim() : "");
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-6xl max-h-[92vh] flex flex-col">
         <DialogHeader className="flex-shrink-0">
-          <DialogTitle className="flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5" />
-            Verify against IReV
-          </DialogTitle>
-          <DialogDescription>
-            {pollingUnitName || result?.pollingUnitName || "Polling unit"} · Compare the
-            Elect-MS record with the published EC8A sheet.
-          </DialogDescription>
+          <div className="flex items-start justify-between gap-4 pr-8">
+            <div>
+              <DialogTitle className="flex items-center gap-2">
+                <ShieldCheck className="h-5 w-5" />
+                Verify against IReV
+              </DialogTitle>
+              <DialogDescription className="mt-1">
+                {pollingUnitName || result?.pollingUnitName || "Polling unit"} · Compare Elect-MS figures with the published EC8A.
+              </DialogDescription>
+            </div>
+            <div className="flex items-center gap-2">
+              <VerdictBadge verdict={latest?.verdict} />
+            </div>
+          </div>
         </DialogHeader>
 
         <ScrollArea className="flex-1 pr-4 -mr-4">
           {loading ? (
-            <div className="py-12 text-center text-muted-foreground">
-              Loading result...
+            <div className="py-16 flex flex-col items-center justify-center gap-3 text-muted-foreground">
+              <Loader2 className="h-6 w-6 animate-spin" />
+              <p className="text-sm">Loading result...</p>
             </div>
           ) : !result ? (
-            <div className="py-12 text-center text-muted-foreground">
+            <div className="py-16 text-center text-sm text-muted-foreground">
               {error || "Result unavailable"}
             </div>
           ) : (
             <div className="space-y-4 py-2">
+              <div className="grid gap-3 sm:grid-cols-4">
+                <div className="rounded-lg border bg-muted/30 p-3">
+                  <p className="text-xs text-muted-foreground">Result status</p>
+                  <div className="mt-1"><Badge variant="outline">{result.status}</Badge></div>
+                </div>
+                <div className="rounded-lg border bg-muted/30 p-3">
+                  <p className="text-xs text-muted-foreground">Submitted</p>
+                  <p className="mt-1 text-sm font-medium">{formatDate(result.submittedAt)}</p>
+                </div>
+                <div className="rounded-lg border bg-muted/30 p-3">
+                  <p className="text-xs text-muted-foreground">Image captured</p>
+                  <p className="mt-1 text-sm font-medium">{formatDate(result.imageCapturedAt)}</p>
+                </div>
+                <div className="rounded-lg border bg-muted/30 p-3">
+                  <p className="text-xs text-muted-foreground">Capture location</p>
+                  <p className="mt-1 text-sm font-medium font-mono text-xs">
+                    {result.captureLatitude != null && result.captureLongitude != null
+                      ? `${result.captureLatitude.toFixed(5)}, ${result.captureLongitude.toFixed(5)}${result.captureAccuracy != null ? ` ±${Math.round(result.captureAccuracy)}m` : ""}`
+                      : "No fix"}
+                  </p>
+                </div>
+              </div>
+
               <div className="grid gap-4 lg:grid-cols-2">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-base">Elect-MS record</CardTitle>
+                <Card className="overflow-hidden">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <FileText className="h-4 w-4" /> Elect-MS sheet
+                    </CardTitle>
                   </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="mx-auto flex h-80 w-full items-center justify-center overflow-hidden rounded-lg border bg-muted">
+                  <CardContent className="space-y-3">
+                    <div className="flex h-64 items-center justify-center overflow-hidden rounded-lg border bg-muted">
                       {result.resultFileUrl ? (
                         <img
                           src={result.resultFileUrl}
@@ -235,80 +320,52 @@ export function IrevCompareDialog({
                           className="h-full w-full object-contain"
                         />
                       ) : (
-                        <FileText className="h-12 w-12 text-muted-foreground" />
-                      )}
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3 text-sm">
-                      <div>
-                        <p className="text-muted-foreground">Status</p>
-                        <Badge variant="outline">{result.status}</Badge>
-                      </div>
-                      <div>
-                        <p className="text-muted-foreground">Submitted</p>
-                        <p>{formatDate(result.submittedAt)}</p>
-                      </div>
-                      <div>
-                        <p className="text-muted-foreground">Image captured</p>
-                        <p>{formatDate(result.imageCapturedAt)}</p>
-                      </div>
-                      <div>
-                        <p className="text-muted-foreground">Capture location</p>
-                        <p className="font-mono text-xs">
-                          {result.captureLatitude != null &&
-                          result.captureLongitude != null
-                            ? `${result.captureLatitude.toFixed(5)}, ${result.captureLongitude.toFixed(5)}`
-                            : "No fix"}
-                          {result.captureAccuracy != null
-                            ? ` ±${Math.round(result.captureAccuracy)}m`
-                            : ""}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="rounded-lg border bg-muted/40 p-3 text-xs">
-                      <p className="text-muted-foreground">Image SHA-256</p>
-                      <p className="break-all font-mono">
-                        {result.imageSha256 || "Not recorded at upload"}
-                      </p>
-                      {result.needsLocationReview && (
-                        <p className="mt-2 flex items-center gap-1 text-yellow-700">
-                          <AlertTriangle className="h-3 w-3" />
-                          Capture location needs review
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="space-y-2">
-                      <p className="text-sm font-medium">Elect-MS tally</p>
-                      <div className="divide-y rounded-lg border">
-                        {ourVotes.map((vote) => (
-                          <div
-                            key={vote.partyId || vote.partyName}
-                            className="flex items-center justify-between px-3 py-2 text-sm"
-                          >
-                            <span>{vote.partyName}</span>
-                            <span className="font-mono font-medium">
-                              {(vote.votes || 0).toLocaleString()}
-                            </span>
-                          </div>
-                        ))}
-                        <div className="flex items-center justify-between bg-muted/40 px-3 py-2 text-sm font-medium">
-                          <span>Total</span>
-                          <span className="font-mono">{totalVotes.toLocaleString()}</span>
+                        <div className="text-center text-muted-foreground">
+                          <ImageIcon className="mx-auto h-10 w-10 mb-2 opacity-50" />
+                          <p className="text-sm">No image</p>
                         </div>
-                      </div>
+                      )}
                     </div>
+                    <div className="rounded-md border bg-muted/30 p-2 text-xs">
+                      <p className="text-muted-foreground">Image SHA-256</p>
+                      <p className="mt-1 break-all font-mono">{result.imageSha256 || "Not recorded at upload"}</p>
+                    </div>
+                    {result.needsLocationReview && (
+                      <p className="flex items-center gap-2 text-xs text-yellow-700">
+                        <AlertTriangle className="h-3.5 w-3.5" />
+                        Capture location needs review
+                      </p>
+                    )}
                   </CardContent>
                 </Card>
 
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-base">INEC IReV EC8A</CardTitle>
+                <Card className="overflow-hidden">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-base flex items-center gap-2">
+                      <Link2 className="h-4 w-4" /> IReV sheet
+                    </CardTitle>
                   </CardHeader>
-                  <CardContent className="space-y-4">
+                  <CardContent className="space-y-3">
+                    <div className="flex h-64 items-center justify-center overflow-hidden rounded-lg border bg-muted">
+                      {irevPreviewUrl ? (
+                        <img
+                          src={irevPreviewUrl}
+                          alt="IReV result sheet preview"
+                          className="h-full w-full object-contain"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).style.display = "none";
+                          }}
+                        />
+                      ) : (
+                        <div className="text-center text-muted-foreground px-4">
+                          <ImageIcon className="mx-auto h-10 w-10 mb-2 opacity-50" />
+                          <p className="text-sm">Paste an IReV image URL or upload the sheet</p>
+                        </div>
+                      )}
+                    </div>
+
                     <div className="space-y-2">
-                      <Label htmlFor="irev-url">IReV result image URL</Label>
+                      <Label htmlFor="irev-url">IReV image URL</Label>
                       <div className="flex gap-2">
                         <Input
                           id="irev-url"
@@ -316,14 +373,9 @@ export function IrevCompareDialog({
                           value={irevImageUrl}
                           onChange={(event) => setIrevImageUrl(event.target.value)}
                         />
-                        {irevImageUrl && (
+                        {irevImageUrl.trim() && (
                           <Button variant="outline" size="icon" asChild>
-                            <a
-                              href={irevImageUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              aria-label="Open IReV image"
-                            >
+                            <a href={irevImageUrl.trim()} target="_blank" rel="noreferrer" aria-label="Open IReV image">
                               <ExternalLink className="h-4 w-4" />
                             </a>
                           </Button>
@@ -332,8 +384,8 @@ export function IrevCompareDialog({
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="irev-file">Or upload the downloaded sheet</Label>
-                      <div className="flex items-center gap-3">
+                      <Label htmlFor="irev-file">Or upload image</Label>
+                      <div className="flex items-center gap-2">
                         <Input
                           id="irev-file"
                           type="file"
@@ -342,84 +394,113 @@ export function IrevCompareDialog({
                           onChange={(event) => handleFile(event.target.files?.[0])}
                         />
                         {irevFileName && (
-                          <span className="truncate text-xs text-muted-foreground">
-                            {irevFileName}
-                          </span>
+                          <>
+                            <span className="truncate text-xs text-muted-foreground max-w-[160px]">{irevFileName}</span>
+                            <Button type="button" variant="ghost" size="icon" onClick={clearImage} aria-label="Remove uploaded image">
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </>
                         )}
                       </div>
-                      {irevImageBase64 && (
-                        <div className="mx-auto flex h-48 w-full items-center justify-center overflow-hidden rounded-lg border bg-muted">
-                          <img
-                            src={irevImageBase64}
-                            alt="IReV result sheet preview"
-                            className="h-full w-full object-contain"
-                          />
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label>Figures read from the IReV sheet</Label>
-                      <div className="divide-y rounded-lg border">
-                        {voteInputs.length === 0 ? (
-                          <p className="px-3 py-4 text-center text-sm text-muted-foreground">
-                            No party tallies on the Elect-MS record.
-                          </p>
-                        ) : (
-                          voteInputs.map((input, index) => (
-                            <div
-                              key={`${input.partyName}-${index}`}
-                              className="flex items-center justify-between gap-3 px-3 py-2"
-                            >
-                              <span className="text-sm">{input.partyName}</span>
-                              <Input
-                                aria-label={`${input.partyName} votes on IReV`}
-                                type="number"
-                                min="0"
-                                placeholder="—"
-                                className="h-8 w-28 text-right font-mono"
-                                value={input.votes}
-                                onChange={(event) =>
-                                  setVoteInputs((current) =>
-                                    current.map((entry, i) =>
-                                      i === index
-                                        ? { ...entry, votes: event.target.value }
-                                        : entry
-                                    )
-                                  )
-                                }
-                              />
-                            </div>
-                          ))
-                        )}
-                      </div>
-                      <p className="text-xs text-muted-foreground">
-                        Leave blank where the sheet is unreadable; the check will be marked
-                        for review.
-                      </p>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="irev-notes">Notes</Label>
-                      <Textarea
-                        id="irev-notes"
-                        rows={3}
-                        placeholder="What did you notice on the IReV sheet?"
-                        value={notes}
-                        onChange={(event) => setNotes(event.target.value)}
-                      />
                     </div>
                   </CardContent>
                 </Card>
               </div>
 
-              <div className="flex items-start gap-2 rounded-lg border border-yellow-200 bg-yellow-50 p-3 text-xs text-yellow-800">
+              <Card>
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <CardTitle className="text-base">Vote comparison</CardTitle>
+                      <p className="text-xs text-muted-foreground mt-1">Enter figures from the IReV sheet. Differences are calculated before saving.</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-muted-foreground">Preview:</span>
+                      <VerdictBadge verdict={preview.verdict} />
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <div className="rounded-lg border overflow-hidden">
+                    <div className="grid grid-cols-[minmax(0,1fr)_110px_140px_110px] gap-3 bg-muted/50 px-3 py-2 text-xs font-medium text-muted-foreground">
+                      <span>Party</span>
+                      <span className="text-right">Elect-MS</span>
+                      <span className="text-right">IReV figure</span>
+                      <span className="text-right">Difference</span>
+                    </div>
+                    <div className="divide-y">
+                      {comparisonRows.length === 0 ? (
+                        <p className="px-3 py-6 text-center text-sm text-muted-foreground">No party tallies on this result.</p>
+                      ) : (
+                        comparisonRows.map((row, index) => (
+                          <div key={`${row.partyName}-${index}`} className="grid grid-cols-[minmax(0,1fr)_110px_140px_110px] items-center gap-3 px-3 py-2">
+                            <span className="text-sm font-medium truncate">{row.partyName}</span>
+                            <span className="text-right font-mono text-sm">{row.electMsVotes.toLocaleString()}</span>
+                            <div className="flex justify-end">
+                              <Input
+                                aria-label={`${row.partyName} votes on IReV`}
+                                type="number"
+                                min="0"
+                                inputMode="numeric"
+                                placeholder="—"
+                                className="h-8 w-28 text-right font-mono"
+                                value={row.entered}
+                                onChange={(event) =>
+                                  setVoteInputs((current) =>
+                                    current.map((entry, i) =>
+                                      i === index ? { ...entry, votes: event.target.value } : entry
+                                    )
+                                  )
+                                }
+                              />
+                            </div>
+                            <div className="text-right font-mono text-sm">
+                              {row.diff == null ? (
+                                <span className="text-muted-foreground">—</span>
+                              ) : row.diff === 0 ? (
+                                <span className="text-green-700">0</span>
+                              ) : (
+                                <span className="text-red-700">{row.diff > 0 ? `+${row.diff}` : row.diff}</span>
+                              )}
+                            </div>
+                          </div>
+                        ))
+                      )}
+                      <div className="grid grid-cols-[minmax(0,1fr)_110px_140px_110px] items-center gap-3 bg-muted/30 px-3 py-2 text-sm font-semibold">
+                        <span>Total</span>
+                        <span className="text-right font-mono">{totalElectMs.toLocaleString()}</span>
+                        <span className="text-right font-mono">{hasIrevTotal ? totalIrev.toLocaleString() : "—"}</span>
+                        <span className="text-right font-mono">
+                          {hasIrevTotal ? (
+                            totalIrev - totalElectMs === 0 ? (
+                              <span className="text-green-700">0</span>
+                            ) : (
+                              <span className="text-red-700">{totalIrev - totalElectMs > 0 ? `+${totalIrev - totalElectMs}` : totalIrev - totalElectMs}</span>
+                            )
+                          ) : (
+                            <span className="text-muted-foreground">—</span>
+                          )}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <div className="space-y-2">
+                <Label htmlFor="irev-notes">Notes</Label>
+                <Textarea
+                  id="irev-notes"
+                  rows={3}
+                  placeholder="Anything notable about the IReV sheet or figures..."
+                  value={notes}
+                  onChange={(event) => setNotes(event.target.value)}
+                />
+              </div>
+
+              <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
                 <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />
-                <p>
-                  A match confirms the published figures agree. It does not prove where or
-                  when the IReV sheet was captured — use the Elect-MS capture evidence for
-                  that.
-                </p>
+                <p>A match confirms the published figures agree. It does not prove where or when the IReV sheet was captured.</p>
               </div>
 
               {error && (
@@ -430,63 +511,54 @@ export function IrevCompareDialog({
 
               {latest && (
                 <Card>
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0">
-                    <CardTitle className="text-base">Latest comparison</CardTitle>
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
+                    <CardTitle className="text-base">Latest saved comparison</CardTitle>
                     <VerdictBadge verdict={latest.verdict} />
                   </CardHeader>
                   <CardContent className="space-y-3">
                     <p className="text-xs text-muted-foreground">
                       Compared {formatDate(latest.comparedAt)}
-                      {latest.irevImageSha256
-                        ? ` · IReV image SHA-256 ${latest.irevImageSha256.slice(0, 16)}…`
-                        : ""}
+                      {latest.irevImageSha256 ? ` · IReV SHA-256 ${latest.irevImageSha256.slice(0, 16)}…` : ""}
                     </p>
                     {latest.differences.length > 0 ? (
-                      <div className="divide-y rounded-lg border">
-                        {latest.differences.map((difference, index) => (
-                          <div
-                            key={`${difference.party}-${index}`}
-                            className="grid grid-cols-[1fr_auto_auto] items-center gap-4 px-3 py-2 text-sm"
-                          >
-                            <span className="font-medium">{difference.party}</span>
-                            <span className="font-mono text-xs text-muted-foreground">
-                              Elect-MS {difference.electMsVotes ?? "—"}
-                            </span>
-                            <span className="font-mono text-xs">
-                              IReV {difference.irevVotes ?? "—"}
-                            </span>
-                          </div>
-                        ))}
+                      <div className="rounded-lg border overflow-hidden">
+                        <div className="grid grid-cols-[minmax(0,1fr)_120px_120px] gap-3 bg-muted/50 px-3 py-2 text-xs font-medium text-muted-foreground">
+                          <span>Party</span>
+                          <span className="text-right">Elect-MS</span>
+                          <span className="text-right">IReV</span>
+                        </div>
+                        <div className="divide-y">
+                          {latest.differences.map((difference, index) => (
+                            <div key={`${difference.party}-${index}`} className="grid grid-cols-[minmax(0,1fr)_120px_120px] gap-3 px-3 py-2 text-sm">
+                              <span className="font-medium">{difference.party}</span>
+                              <span className="text-right font-mono">{difference.electMsVotes ?? "—"}</span>
+                              <span className="text-right font-mono text-red-700">{difference.irevVotes ?? "—"}</span>
+                            </div>
+                          ))}
+                        </div>
                       </div>
                     ) : (
                       <p className="text-sm text-green-700">
                         {latest.verdict === "Match"
-                          ? "Every party tally agrees with the figures entered from IReV."
-                          : "No figures were entered; inspect the two sheets side by side."}
+                          ? "All entered party figures match."
+                          : "No figure differences were saved for this comparison."}
                       </p>
                     )}
-                    {latest.notes && (
-                      <p className="whitespace-pre-wrap text-sm">{latest.notes}</p>
-                    )}
+                    {latest.notes && <p className="whitespace-pre-wrap text-sm text-muted-foreground">{latest.notes}</p>}
                   </CardContent>
                 </Card>
               )}
 
               {history.length > 1 && (
                 <Card>
-                  <CardHeader>
+                  <CardHeader className="pb-3">
                     <CardTitle className="text-base">Previous comparisons</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="divide-y rounded-lg border">
                       {history.slice(1).map((item) => (
-                        <div
-                          key={item.id}
-                          className="flex items-center justify-between px-3 py-2 text-sm"
-                        >
-                          <span className="text-muted-foreground">
-                            {formatDate(item.comparedAt)}
-                          </span>
+                        <div key={item.id} className="flex items-center justify-between px-3 py-2 text-sm">
+                          <span className="text-muted-foreground">{formatDate(item.comparedAt)}</span>
                           <VerdictBadge verdict={item.verdict} />
                         </div>
                       ))}
@@ -498,13 +570,14 @@ export function IrevCompareDialog({
           )}
         </ScrollArea>
 
-        <DialogFooter className="gap-2 flex-shrink-0 pt-4">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Close
-          </Button>
+        <DialogFooter className="gap-2 flex-shrink-0 pt-4 border-t">
+          <div className="mr-auto text-xs text-muted-foreground hidden sm:block">
+            {comparisonRows.some((r) => r.irevVotes != null) ? `${comparisonRows.filter((r) => r.irevVotes != null).length} of ${comparisonRows.length} party figures entered` : "Enter IReV figures to preview the result"}
+          </div>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
           <Button onClick={handleCompare} disabled={saving || loading || !result}>
-            <Upload className="h-4 w-4 mr-1" />
-            {saving ? "Saving..." : "Compare & save"}
+            {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <ShieldCheck className="h-4 w-4 mr-2" />}
+            {saving ? "Saving..." : "Save comparison"}
           </Button>
         </DialogFooter>
       </DialogContent>
