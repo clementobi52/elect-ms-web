@@ -108,6 +108,7 @@ export function IrevCompareDialog({
   const [voteInputs, setVoteInputs] = useState<VoteInput[]>([]);
   const [notes, setNotes] = useState("");
   const [history, setHistory] = useState<IrevReconciliation[]>([]);
+  const [previewError, setPreviewError] = useState(false);
 
   useEffect(() => {
     if (!open || !resultId) return;
@@ -170,6 +171,7 @@ export function IrevCompareDialog({
   const clearImage = () => {
     setIrevImageBase64("");
     setIrevFileName("");
+    setPreviewError(false);
   };
 
   const handleFetchFromIrev = async () => {
@@ -179,10 +181,11 @@ export function IrevCompareDialog({
     setLookupInfo(null);
     try {
       const data = await resultsApi.lookupIrev(resultId);
-      if (data.sheetUrl) setIrevImageUrl(data.sheetUrl);
-      if (!data.sheetUrl && data.sheets?.length) {
-        const first = data.sheets.find((s)=>s.sheetUrl);
-        if (first?.sheetUrl) setIrevImageUrl(first.sheetUrl);
+      const sheetUrl = data.sheetUrl || data.sheets?.find((s)=>s.sheetUrl)?.sheetUrl || '';
+      if (sheetUrl) {
+        setIrevImageUrl(sheetUrl);
+        setIrevImageBase64('');
+        setIrevFileName('');
       }
       if (Array.isArray(data.irevVotes) && data.irevVotes.length > 0) {
         const byName = new Map(
@@ -284,6 +287,11 @@ export function IrevCompareDialog({
   const totalIrev = comparisonRows.reduce((sum, row) => sum + (row.irevVotes || 0), 0);
   const hasIrevTotal = comparisonRows.some((row) => row.irevVotes != null);
   const irevPreviewUrl = irevImageBase64 || (irevImageUrl.trim().startsWith("http") ? irevImageUrl.trim() : "");
+  const irevIsPdf = !irevImageBase64 && /\.pdf($|\?)/i.test(irevPreviewUrl);
+
+  useEffect(() => {
+    setPreviewError(false);
+  }, [irevImageUrl, irevImageBase64]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -391,26 +399,46 @@ export function IrevCompareDialog({
                     </div>
                   </CardHeader>
                   <CardContent className="space-y-3">
-                    <div className="flex h-52 sm:h-64 items-center justify-center overflow-hidden rounded-lg border bg-muted">
-                      {irevPreviewUrl ? (
-                        <img
-                          src={irevPreviewUrl}
-                          alt="IReV result sheet preview"
-                          className="h-full w-full object-contain"
-                          onError={(e) => {
-                            (e.target as HTMLImageElement).style.display = "none";
-                          }}
-                        />
+                    <div className="flex h-56 sm:h-72 xl:h-80 items-center justify-center overflow-hidden rounded-lg border bg-muted">
+                      {irevPreviewUrl && !previewError ? (
+                        irevIsPdf ? (
+                          <iframe
+                            src={irevPreviewUrl}
+                            title="IReV result sheet"
+                            className="h-full w-full bg-white"
+                          />
+                        ) : (
+                          <img
+                            src={irevPreviewUrl}
+                            alt="IReV result sheet preview"
+                            className="h-full w-full object-contain bg-white"
+                            loading="lazy"
+                            referrerPolicy="no-referrer"
+                            onError={() => setPreviewError(true)}
+                          />
+                        )
                       ) : (
                         <div className="text-center text-muted-foreground px-4">
                           <ImageIcon className="mx-auto h-10 w-10 mb-2 opacity-50" />
-                          <p className="text-sm">Paste an IReV image URL or upload the sheet</p>
+                          <p className="text-sm">{irevPreviewUrl ? "Preview unavailable for this file." : "Paste an IReV image URL or upload the sheet"}</p>
+                          {irevPreviewUrl && (
+                            <a href={irevPreviewUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex items-center gap-1 text-xs text-primary underline">
+                              Open sheet <ExternalLink className="h-3 w-3" />
+                            </a>
+                          )}
                         </div>
                       )}
                     </div>
 
                     <div className="space-y-2">
-                      <Label htmlFor="irev-url">IReV image URL</Label>
+                      <div className="flex items-center justify-between gap-2">
+                        <Label htmlFor="irev-url">IReV image URL</Label>
+                        {irevPreviewUrl && (
+                          <a href={irevPreviewUrl} target="_blank" rel="noreferrer" className="text-xs text-primary underline inline-flex items-center gap-1">
+                            Open original <ExternalLink className="h-3 w-3" />
+                          </a>
+                        )}
+                      </div>
                       <div className="flex gap-2">
                         <Input
                           id="irev-url"
