@@ -55,11 +55,32 @@ export interface IrevLookupResponse {
   office: string;
   year?: string;
   sheetUrl?: string | null;
+  sheetStatus?: string | null;
   sourceImage?: string | null;
-  analysis?: any;
-  irevVotes: Array<{ partyName: string; votes: number }>;
-  sheets?: Array<{ electionType: string | null; year: string | null; sheetUrl: string | null; sheetStatus: string | null; analysis?: any }>;
-  transcription?: { pollSummary?: any; validity?: any; transcriptionNotes?: any } | null;
+  analysis?: {
+    status?: string | null;
+    legibility?: string | null;
+    model?: string | null;
+    sum_check_passed?: boolean | null;
+    totals_consistent?: boolean | null;
+    validity_notes?: string | null;
+    discrepancies?: unknown;
+  } | null;
+  irevVotes?: { partyName: string; votes: number; sourceParty?: string }[];
+  sheets?: Array<{ electionType: string | null; year: string | null; sheetUrl: string | null; sheetStatus: string | null; analysis?: unknown }>;
+  form?: { election?: string; form_code?: string; serial_number?: string } | null;
+  location?: {
+    state?: { name?: string; code?: string };
+    lga?: { name?: string; code?: string };
+    registration_area?: { name?: string; code?: string };
+    polling_unit?: { name?: string; code?: string };
+  } | null;
+  pollSummary?: Record<string, string | number | null | undefined> | null;
+  validity?: unknown;
+  transcriptionNotes?: unknown;
+  transcription?: { pollSummary?: unknown; validity?: unknown; transcriptionNotes?: unknown } | null;
+  error?: string;
+  detail?: string;
 }
 
 export interface ReconcileWithIrevInput {

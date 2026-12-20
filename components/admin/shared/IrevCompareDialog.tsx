@@ -29,7 +29,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { format } from "date-fns";
-import { IrevReconciliation, Result, resultsApi } from "@/lib/api/results";
+import { IrevLookupResponse, IrevReconciliation, Result, resultsApi } from "@/lib/api/results";
 import { API_BASE_URL } from "@/lib/config";
 import { getTenantSlug } from "@/lib/tenant";
 
@@ -104,6 +104,7 @@ export function IrevCompareDialog({
   const [lookupLoading, setLookupLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lookupInfo, setLookupInfo] = useState<string | null>(null);
+  const [irevMeta, setIrevMeta] = useState<IrevLookupResponse | null>(null);
   const [irevImageUrl, setIrevImageUrl] = useState("");
   const [irevImageBase64, setIrevImageBase64] = useState("");
   const [irevFileName, setIrevFileName] = useState("");
@@ -121,6 +122,7 @@ export function IrevCompareDialog({
     setLoading(true);
     setError(null);
     setLookupInfo(null);
+    setIrevMeta(null);
     setResult(null);
     setIrevImageUrl("");
     setIrevImageBase64("");
@@ -194,6 +196,7 @@ export function IrevCompareDialog({
         setIrevImageBase64('');
         setIrevFileName('');
       }
+      setIrevMeta(data);
       if (Array.isArray(data.irevVotes) && data.irevVotes.length > 0) {
         const byName = new Map(
           data.irevVotes.map((v) => [String(v.partyName || '').trim().toUpperCase(), v.votes])
@@ -643,6 +646,35 @@ export function IrevCompareDialog({
               {lookupInfo && (
                 <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-800">
                   {lookupInfo}
+                </div>
+              )}
+              {irevMeta && (
+                <div className="rounded-lg border bg-muted/30 p-3 text-xs space-y-2">
+                  <p className="font-medium text-foreground">IReV metadata</p>
+                  <div className="grid gap-1 sm:grid-cols-2">
+                    <p><span className="text-muted-foreground">PU code:</span> {irevMeta.puCode || 'N/A'}</p>
+                    <p><span className="text-muted-foreground">Office/year:</span> {[irevMeta.office, irevMeta.year].filter(Boolean).join(' / ') || 'N/A'}</p>
+                    <p><span className="text-muted-foreground">Form/election:</span> {[irevMeta.form?.form_code, irevMeta.form?.election].filter(Boolean).join(' - ') || 'N/A'}</p>
+                    <p><span className="text-muted-foreground">Sheet status:</span> {irevMeta.sheetStatus || 'N/A'}</p>
+                    <p><span className="text-muted-foreground">Source image:</span> {irevMeta.sourceImage || 'N/A'}</p>
+                    <p><span className="text-muted-foreground">Analysis:</span> {irevMeta.analysis?.status || 'N/A'}{irevMeta.analysis?.legibility ? ` (${irevMeta.analysis.legibility})` : ''}</p>
+                    <p className="sm:col-span-2"><span className="text-muted-foreground">IReV location:</span> {[
+                      irevMeta.location?.state?.name,
+                      irevMeta.location?.lga?.name,
+                      irevMeta.location?.registration_area?.name,
+                      irevMeta.location?.polling_unit?.name,
+                    ].filter(Boolean).join(' / ') || 'N/A'}</p>
+                  </div>
+                  {irevMeta.analysis?.validity_notes && (
+                    <p className="text-amber-700"><span className="font-medium">Validity note:</span> {String(irevMeta.analysis.validity_notes)}</p>
+                  )}
+                  {irevMeta.pollSummary && (
+                    <div className="grid gap-1 sm:grid-cols-2 text-muted-foreground">
+                      {Object.entries(irevMeta.pollSummary).slice(0, 8).map(([k, v]) => (
+                        <p key={k}><span>{k.replace(/^\d+_/, '').replace(/_/g, ' ')}:</span> <span className="text-foreground">{String(v ?? '') || '—'}</span></p>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
 
