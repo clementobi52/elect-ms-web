@@ -893,36 +893,95 @@ export function IrevCompareDialog({
                 </div>
               )}
               {irevMeta && (
-                <div className="rounded-lg border bg-muted/30 p-3 text-xs space-y-2">
-                  <p className="font-medium text-foreground">IReV metadata</p>
-                  <div className="grid gap-1 sm:grid-cols-2">
-                    <p><span className="text-muted-foreground">PU code:</span> {irevMeta.puCode || 'N/A'}</p>
-                    <p><span className="text-muted-foreground">Source:</span> {sourceLabel(irevMeta.source)}</p>
-                    <p><span className="text-muted-foreground">Election:</span> {irevMeta.electionName || 'N/A'}</p>
-                    <p><span className="text-muted-foreground">Verification:</span> {irevMeta.manual ? 'Manually supplied · not independently verified' : 'Automatically retrieved'}</p>
-                    <p><span className="text-muted-foreground">Office/year:</span> {[irevMeta.office, irevMeta.year].filter(Boolean).join(' / ') || 'N/A'}</p>
-                    <p><span className="text-muted-foreground">Form/election:</span> {[irevMeta.form?.form_code, irevMeta.form?.election].filter(Boolean).join(' - ') || 'N/A'}</p>
-                    <p><span className="text-muted-foreground">Sheet status:</span> {irevMeta.sheetStatus || 'N/A'}</p>
-                    <p><span className="text-muted-foreground">Source image:</span> {irevMeta.sourceImage || 'N/A'}</p>
-                    <p><span className="text-muted-foreground">Analysis:</span> {irevMeta.analysis?.status || 'N/A'}{irevMeta.analysis?.legibility ? ` (${irevMeta.analysis.legibility})` : ''}</p>
-                    <p className="sm:col-span-2"><span className="text-muted-foreground">IReV location:</span> {[
-                      irevMeta.location?.state?.name,
-                      irevMeta.location?.lga?.name,
-                      irevMeta.location?.registration_area?.name,
-                      irevMeta.location?.polling_unit?.name,
-                    ].filter(Boolean).join(' / ') || 'N/A'}</p>
-                  </div>
-                  {irevMeta.analysis?.validity_notes && (
-                    <p className="text-amber-700"><span className="font-medium">Validity note:</span> {String(irevMeta.analysis.validity_notes)}</p>
-                  )}
-                  {irevMeta.pollSummary && (
-                    <div className="grid gap-1 sm:grid-cols-2 text-muted-foreground">
-                      {Object.entries(irevMeta.pollSummary).slice(0, 8).map(([k, v]) => (
-                        <p key={k}><span>{k.replace(/^\d+_/, '').replace(/_/g, ' ')}:</span> <span className="text-foreground">{String(v ?? '') || '—'}</span></p>
-                      ))}
+                <Card>
+                  <CardHeader className="pb-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <CardTitle className="text-base">Result sheet metadata</CardTitle>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Source-attributed metadata from the selected sheet. Missing values are shown explicitly; upload time is not the same as retrieval time.
+                        </p>
+                      </div>
+                      {irevMeta.metadata?.verification?.metadataCompleteness && (
+                        <Badge variant="outline">
+                          {irevMeta.metadata.verification.metadataCompleteness.label} ({irevMeta.metadata.verification.metadataCompleteness.score}/{irevMeta.metadata.verification.metadataCompleteness.total})
+                        </Badge>
+                      )}
                     </div>
-                  )}
-                </div>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    {(() => {
+                      const fields = irevMeta.metadata?.fields || [];
+                      const byGroup = (group: string) => fields.filter((f) => f.group === group);
+                      const renderValue = (field: any) => {
+                        if (field?.value === true) return 'Yes';
+                        if (field?.value === false) return 'No';
+                        if (field?.key === 'documentSize' && typeof field?.value === 'number') return `${field.value.toLocaleString()} bytes`;
+                        if (field?.key === 'uploadedAt' || field?.key === 'lastModifiedAt' || field?.key === 'retrievedAt') {
+                          return field?.value ? formatDate(String(field.value)) : field?.availability || 'Not published';
+                        }
+                        if (field?.key === 'documentHash' && typeof field?.value === 'string') return field.value;
+                        return field?.value != null && field?.value !== '' ? String(field.value) : (field?.availability || 'Not published');
+                      };
+                      const renderField = (field: any) => (
+                        <div key={field.key} className="rounded-md border bg-muted/20 p-2">
+                          <div className="flex items-start justify-between gap-2">
+                            <p className="text-muted-foreground">{field.label}</p>
+                            <Badge variant="outline" className="text-[10px] shrink-0">{field.availability || (field.value != null ? 'Available' : 'Not published')}</Badge>
+                          </div>
+                          <p className={`mt-1 text-sm ${field.key === 'documentHash' ? 'font-mono break-all text-xs' : 'font-medium text-foreground'} ${field.value == null ? 'text-muted-foreground font-normal' : ''}`}>
+                            {renderValue(field)}
+                          </p>
+                          <p className="mt-1 text-[11px] text-muted-foreground">
+                            Source: {field.source || 'unknown'}{field.sourceField ? ` · ${field.sourceField}` : ''}{field.derived ? ' · derived' : ' · direct'}
+                          </p>
+                          {field.reason && field.value == null && <p className="mt-1 text-[11px] text-muted-foreground">{field.reason}</p>}
+                        </div>
+                      );
+                      const sections = [
+                        { key: 'election', title: 'A. Election Information', items: byGroup('election') },
+                        { key: 'upload', title: 'B. Upload Information', items: byGroup('upload') },
+                        { key: 'document', title: 'C. Document Information', items: byGroup('document') },
+                        { key: 'location', title: 'D. Location Information', items: byGroup('location') },
+                        { key: 'verification', title: 'E. Verification Information', items: byGroup('verification') },
+                      ].filter((s) => s.items.length > 0);
+
+                      if (sections.length === 0) {
+                        return (
+                          <div className="grid gap-1 sm:grid-cols-2 text-xs">
+                            <p><span className="text-muted-foreground">PU code:</span> {irevMeta.puCode || 'N/A'}</p>
+                            <p><span className="text-muted-foreground">Source:</span> {sourceLabel(irevMeta.source)}</p>
+                            <p><span className="text-muted-foreground">Election:</span> {irevMeta.electionName || 'N/A'}</p>
+                            <p><span className="text-muted-foreground">Verification:</span> {irevMeta.manual ? 'Manually supplied · not independently verified' : 'Automatically retrieved'}</p>
+                          </div>
+                        );
+                      }
+
+                      return (
+                        <div className="space-y-4">
+                          {sections.map((section) => (
+                            <div key={section.key}>
+                              <p className="text-xs font-semibold text-foreground mb-2">{section.title}</p>
+                              <div className="grid gap-2 sm:grid-cols-2">{section.items.map(renderField)}</div>
+                            </div>
+                          ))}
+                        </div>
+                      );
+                    })()}
+
+                    {irevMeta.analysis?.validity_notes && (
+                      <p className="text-xs text-amber-700"><span className="font-medium">Validity note:</span> {String(irevMeta.analysis.validity_notes)}</p>
+                    )}
+                    {irevMeta.diagnostics && irevMeta.diagnostics.length > 0 && (
+                      <div className="rounded-md border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">
+                        <p className="font-medium mb-1">Lookup diagnostics</p>
+                        {irevMeta.diagnostics.map((d, i) => (
+                          <p key={`${d.source}-${i}`}>{d.source}: {d.message}</p>
+                        ))}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
               )}
 
               {error && (

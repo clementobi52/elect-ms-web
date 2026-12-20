@@ -48,6 +48,30 @@ export interface IrevReconciliation {
   comparedAt: string;
 }
 
+export interface IrevMetadataField {
+  key: string;
+  label: string;
+  group: 'upload' | 'election' | 'location' | 'document' | 'verification';
+  value: string | number | boolean | null;
+  source?: string | null;
+  sourceField?: string | null;
+  derived?: boolean;
+  availability?: string;
+  reason?: string | null;
+}
+
+export interface IrevNormalizedMetadata {
+  schemaVersion?: number;
+  source?: { key?: string | null; label?: string | null; manual?: boolean; verified?: boolean | null; retrievedAt?: string | null };
+  election?: { electionName?: string | null; electionType?: string | null; electionYear?: string | null; electionDate?: string | null; resultFormType?: string | null; formSerialNumber?: string | null };
+  location?: { state?: string | null; stateCode?: string | null; lga?: string | null; lgaCode?: string | null; ward?: string | null; wardCode?: string | null; pollingUnit?: string | null; pollingUnitCode?: string | null; sourcePollingUnitCode?: string | null };
+  upload?: { uploadedAt?: string | null; uploadTimezone?: string | null; uploadDevice?: string | null; deviceModel?: string | null; operatingSystem?: string | null; browser?: string | null; uploader?: string | null; lastModifiedAt?: string | null };
+  document?: { documentUrl?: string | null; originalDocumentUrl?: string | null; sourceImageUrl?: string | null; documentFormat?: string | null; documentSize?: number | null; documentHash?: string | null; documentStatus?: string | null; documentAvailability?: string | null; retrievedAt?: string | null; contentType?: string | null; inecPuId?: string | null; inecResultUid?: string | null };
+  verification?: { transcriptionAvailable?: boolean; analysisAvailable?: boolean; analysisStatus?: string | null; analysisLegibility?: string | null; analysisModel?: string | null; sumCheckPassed?: boolean | null; totalsConsistent?: boolean | null; pollSummary?: unknown; validity?: unknown; transcriptionNotes?: unknown; humanVerificationStatus?: string | null; reconciliationStatus?: string | null; source?: string | null; metadataCompleteness?: { score: number; total: number; percentage: number; label: string } | null };
+  fields?: IrevMetadataField[];
+  fieldMap?: Record<string, IrevMetadataField>;
+}
+
 export interface IrevLookupResponse {
   success: boolean;
   source: string;
@@ -62,6 +86,22 @@ export interface IrevLookupResponse {
   originalSheetUrl?: string | null;
   sheetStatus?: string | null;
   sourceImage?: string | null;
+  uploadedAt?: string | null;
+  uploadDevice?: string | null;
+  uploader?: string | null;
+  retrievedAt?: string | null;
+  document?: {
+    url?: string | null;
+    originalUrl?: string | null;
+    format?: string | null;
+    sizeBytes?: number | null;
+    sha256?: string | null;
+    status?: string | null;
+    availability?: string | null;
+    retrievedAt?: string | null;
+    contentType?: string | null;
+  } | null;
+  metadata?: IrevNormalizedMetadata | null;
   diagnostics?: Array<{ source: string; message: string }>;
   analysis?: {
     status?: string | null;
@@ -86,6 +126,10 @@ export interface IrevLookupResponse {
     manual?: boolean;
     verified?: boolean;
     analysis?: unknown;
+    uploadedAt?: string | null;
+    uploadDevice?: string | null;
+    uploader?: string | null;
+    metadata?: IrevNormalizedMetadata | null;
   }>;
   form?: { election?: string; form_code?: string; serial_number?: string } | null;
   location?: {
