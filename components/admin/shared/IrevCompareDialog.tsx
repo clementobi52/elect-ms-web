@@ -251,9 +251,9 @@ export function IrevCompareDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-6xl max-h-[92vh] flex flex-col">
-        <DialogHeader className="flex-shrink-0">
-          <div className="flex items-start justify-between gap-4 pr-8">
+      <DialogContent className="max-w-6xl w-[calc(100vw-2rem)] sm:w-full max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden p-4 sm:p-6">
+        <DialogHeader className="flex-shrink-0 pr-8">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <DialogTitle className="flex items-center gap-2">
                 <ShieldCheck className="h-5 w-5" />
@@ -269,7 +269,7 @@ export function IrevCompareDialog({
           </div>
         </DialogHeader>
 
-        <ScrollArea className="flex-1 pr-4 -mr-4">
+        <ScrollArea className="flex-1 min-h-0 pr-3 -mr-3">
           {loading ? (
             <div className="py-16 flex flex-col items-center justify-center gap-3 text-muted-foreground">
               <Loader2 className="h-6 w-6 animate-spin" />
@@ -281,7 +281,7 @@ export function IrevCompareDialog({
             </div>
           ) : (
             <div className="space-y-4 py-2">
-              <div className="grid gap-3 sm:grid-cols-4">
+              <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4">
                 <div className="rounded-lg border bg-muted/30 p-3">
                   <p className="text-xs text-muted-foreground">Result status</p>
                   <div className="mt-1"><Badge variant="outline">{result.status}</Badge></div>
@@ -312,7 +312,7 @@ export function IrevCompareDialog({
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-3">
-                    <div className="flex h-64 items-center justify-center overflow-hidden rounded-lg border bg-muted">
+                    <div className="flex h-52 sm:h-64 items-center justify-center overflow-hidden rounded-lg border bg-muted">
                       {result.resultFileUrl ? (
                         <img
                           src={result.resultFileUrl}
@@ -346,7 +346,7 @@ export function IrevCompareDialog({
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-3">
-                    <div className="flex h-64 items-center justify-center overflow-hidden rounded-lg border bg-muted">
+                    <div className="flex h-52 sm:h-64 items-center justify-center overflow-hidden rounded-lg border bg-muted">
                       {irevPreviewUrl ? (
                         <img
                           src={irevPreviewUrl}
@@ -385,21 +385,21 @@ export function IrevCompareDialog({
 
                     <div className="space-y-2">
                       <Label htmlFor="irev-file">Or upload image</Label>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                         <Input
                           id="irev-file"
                           type="file"
                           accept="image/*"
-                          className="max-w-xs"
+                          className="w-full sm:max-w-xs"
                           onChange={(event) => handleFile(event.target.files?.[0])}
                         />
                         {irevFileName && (
-                          <>
-                            <span className="truncate text-xs text-muted-foreground max-w-[160px]">{irevFileName}</span>
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="truncate text-xs text-muted-foreground">{irevFileName}</span>
                             <Button type="button" variant="ghost" size="icon" onClick={clearImage} aria-label="Remove uploaded image">
                               <Trash2 className="h-4 w-4" />
                             </Button>
-                          </>
+                          </div>
                         )}
                       </div>
                     </div>
@@ -422,65 +422,69 @@ export function IrevCompareDialog({
                 </CardHeader>
                 <CardContent>
                   <div className="rounded-lg border overflow-hidden">
-                    <div className="grid grid-cols-[minmax(0,1fr)_110px_140px_110px] gap-3 bg-muted/50 px-3 py-2 text-xs font-medium text-muted-foreground">
-                      <span>Party</span>
-                      <span className="text-right">Elect-MS</span>
-                      <span className="text-right">IReV figure</span>
-                      <span className="text-right">Difference</span>
-                    </div>
-                    <div className="divide-y">
-                      {comparisonRows.length === 0 ? (
-                        <p className="px-3 py-6 text-center text-sm text-muted-foreground">No party tallies on this result.</p>
-                      ) : (
-                        comparisonRows.map((row, index) => (
-                          <div key={`${row.partyName}-${index}`} className="grid grid-cols-[minmax(0,1fr)_110px_140px_110px] items-center gap-3 px-3 py-2">
-                            <span className="text-sm font-medium truncate">{row.partyName}</span>
-                            <span className="text-right font-mono text-sm">{row.electMsVotes.toLocaleString()}</span>
-                            <div className="flex justify-end">
-                              <Input
-                                aria-label={`${row.partyName} votes on IReV`}
-                                type="number"
-                                min="0"
-                                inputMode="numeric"
-                                placeholder="—"
-                                className="h-8 w-28 text-right font-mono"
-                                value={row.entered}
-                                onChange={(event) =>
-                                  setVoteInputs((current) =>
-                                    current.map((entry, i) =>
-                                      i === index ? { ...entry, votes: event.target.value } : entry
-                                    )
-                                  )
-                                }
-                              />
-                            </div>
-                            <div className="text-right font-mono text-sm">
-                              {row.diff == null ? (
-                                <span className="text-muted-foreground">—</span>
-                              ) : row.diff === 0 ? (
-                                <span className="text-green-700">0</span>
-                              ) : (
-                                <span className="text-red-700">{row.diff > 0 ? `+${row.diff}` : row.diff}</span>
-                              )}
-                            </div>
-                          </div>
-                        ))
-                      )}
-                      <div className="grid grid-cols-[minmax(0,1fr)_110px_140px_110px] items-center gap-3 bg-muted/30 px-3 py-2 text-sm font-semibold">
-                        <span>Total</span>
-                        <span className="text-right font-mono">{totalElectMs.toLocaleString()}</span>
-                        <span className="text-right font-mono">{hasIrevTotal ? totalIrev.toLocaleString() : "—"}</span>
-                        <span className="text-right font-mono">
-                          {hasIrevTotal ? (
-                            totalIrev - totalElectMs === 0 ? (
-                              <span className="text-green-700">0</span>
-                            ) : (
-                              <span className="text-red-700">{totalIrev - totalElectMs > 0 ? `+${totalIrev - totalElectMs}` : totalIrev - totalElectMs}</span>
-                            )
+                    <div className="overflow-x-auto">
+                      <div className="min-w-[560px]">
+                        <div className="grid grid-cols-[minmax(0,1fr)_100px_140px_100px] gap-3 bg-muted/50 px-3 py-2 text-xs font-medium text-muted-foreground">
+                          <span>Party</span>
+                          <span className="text-right">Elect-MS</span>
+                          <span className="text-right">IReV figure</span>
+                          <span className="text-right">Difference</span>
+                        </div>
+                        <div className="divide-y">
+                          {comparisonRows.length === 0 ? (
+                            <p className="px-3 py-6 text-center text-sm text-muted-foreground">No party tallies on this result.</p>
                           ) : (
-                            <span className="text-muted-foreground">—</span>
+                            comparisonRows.map((row, index) => (
+                              <div key={`${row.partyName}-${index}`} className="grid grid-cols-[minmax(0,1fr)_100px_140px_100px] items-center gap-3 px-3 py-2">
+                                <span className="text-sm font-medium truncate">{row.partyName}</span>
+                                <span className="text-right font-mono text-sm">{row.electMsVotes.toLocaleString()}</span>
+                                <div className="flex justify-end">
+                                  <Input
+                                    aria-label={`${row.partyName} votes on IReV`}
+                                    type="number"
+                                    min="0"
+                                    inputMode="numeric"
+                                    placeholder="—"
+                                    className="h-8 w-full max-w-[120px] text-right font-mono"
+                                    value={row.entered}
+                                    onChange={(event) =>
+                                      setVoteInputs((current) =>
+                                        current.map((entry, i) =>
+                                          i === index ? { ...entry, votes: event.target.value } : entry
+                                        )
+                                      )
+                                    }
+                                  />
+                                </div>
+                                <div className="text-right font-mono text-sm">
+                                  {row.diff == null ? (
+                                    <span className="text-muted-foreground">—</span>
+                                  ) : row.diff === 0 ? (
+                                    <span className="text-green-700">0</span>
+                                  ) : (
+                                    <span className="text-red-700">{row.diff > 0 ? `+${row.diff}` : row.diff}</span>
+                                  )}
+                                </div>
+                              </div>
+                            ))
                           )}
-                        </span>
+                          <div className="grid grid-cols-[minmax(0,1fr)_100px_140px_100px] items-center gap-3 bg-muted/30 px-3 py-2 text-sm font-semibold">
+                            <span>Total</span>
+                            <span className="text-right font-mono">{totalElectMs.toLocaleString()}</span>
+                            <span className="text-right font-mono">{hasIrevTotal ? totalIrev.toLocaleString() : "—"}</span>
+                            <span className="text-right font-mono">
+                              {hasIrevTotal ? (
+                                totalIrev - totalElectMs === 0 ? (
+                                  <span className="text-green-700">0</span>
+                                ) : (
+                                  <span className="text-red-700">{totalIrev - totalElectMs > 0 ? `+${totalIrev - totalElectMs}` : totalIrev - totalElectMs}</span>
+                                )
+                              ) : (
+                                <span className="text-muted-foreground">—</span>
+                              )}
+                            </span>
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -570,7 +574,7 @@ export function IrevCompareDialog({
           )}
         </ScrollArea>
 
-        <DialogFooter className="gap-2 flex-shrink-0 pt-4 border-t">
+        <DialogFooter className="gap-2 flex-shrink-0 pt-4 border-t bg-background">
           <div className="mr-auto text-xs text-muted-foreground hidden sm:block">
             {comparisonRows.some((r) => r.irevVotes != null) ? `${comparisonRows.filter((r) => r.irevVotes != null).length} of ${comparisonRows.length} party figures entered` : "Enter IReV figures to preview the result"}
           </div>
