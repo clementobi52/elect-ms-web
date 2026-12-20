@@ -14,7 +14,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Textarea } from "@/components/ui/textarea";
 import {
   AlertTriangle,
@@ -269,7 +268,7 @@ export function IrevCompareDialog({
           </div>
         </DialogHeader>
 
-        <ScrollArea className="flex-1 min-h-0 pr-3 -mr-3">
+        <div className="min-h-0 overflow-y-auto pr-1">
           {loading ? (
             <div className="py-16 flex flex-col items-center justify-center gap-3 text-muted-foreground">
               <Loader2 className="h-6 w-6 animate-spin" />
@@ -572,7 +571,7 @@ export function IrevCompareDialog({
               )}
             </div>
           )}
-        </ScrollArea>
+        </div>
 
         <DialogFooter className="gap-2 flex-shrink-0 pt-4 border-t bg-background">
           <div className="mr-auto text-xs text-muted-foreground hidden sm:block">
