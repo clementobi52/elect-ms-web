@@ -48,6 +48,20 @@ export interface IrevReconciliation {
   comparedAt: string;
 }
 
+export interface IrevLookupResponse {
+  success: boolean;
+  source: string;
+  puCode: string;
+  office: string;
+  year?: string;
+  sheetUrl?: string | null;
+  sourceImage?: string | null;
+  analysis?: any;
+  irevVotes: Array<{ partyName: string; votes: number }>;
+  sheets?: Array<{ electionType: string | null; year: string | null; sheetUrl: string | null; sheetStatus: string | null; analysis?: any }>;
+  transcription?: { pollSummary?: any; validity?: any; transcriptionNotes?: any } | null;
+}
+
 export interface ReconcileWithIrevInput {
   irevImageUrl?: string;
   irevImageBase64?: string;
@@ -303,6 +317,15 @@ export const resultsApi = {
     };
   },
 
+  lookupIrev: async (
+    resultId: string,
+    office?: string
+  ): Promise<IrevLookupResponse> => {
+    const q = office ? `?office=${encodeURIComponent(office)}` : '';
+    const response = await apiClient.get<any>(`/admin/results/${resultId}/irev-lookup${q}`);
+    return (response?.data || response) as IrevLookupResponse;
+  },
+
   reconcileWithIrev: async (
     resultId: string,
     input: ReconcileWithIrevInput
@@ -426,6 +449,7 @@ export const useResultsApi = () => {
     getAllResults: resultsApi.getAllResults,
     getResultById: resultsApi.getResultById,
     getIrevReconciliations: resultsApi.getIrevReconciliations,
+    lookupIrev: resultsApi.lookupIrev,
     reconcileWithIrev: resultsApi.reconcileWithIrev,
     getPendingResults: resultsApi.getPendingResults,
     getResultsByWard: resultsApi.getResultsByWard,

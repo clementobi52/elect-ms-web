@@ -99,7 +99,9 @@ export function IrevCompareDialog({
   const [result, setResult] = useState<Result | null>(null);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [lookupLoading, setLookupLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [lookupInfo, setLookupInfo] = useState<string | null>(null);
   const [irevImageUrl, setIrevImageUrl] = useState("");
   const [irevImageBase64, setIrevImageBase64] = useState("");
   const [irevFileName, setIrevFileName] = useState("");
@@ -113,6 +115,7 @@ export function IrevCompareDialog({
     let cancelled = false;
     setLoading(true);
     setError(null);
+    setLookupInfo(null);
     setResult(null);
     setIrevImageUrl("");
     setIrevImageBase64("");
@@ -167,6 +170,40 @@ export function IrevCompareDialog({
   const clearImage = () => {
     setIrevImageBase64("");
     setIrevFileName("");
+  };
+
+  const handleFetchFromIrev = async () => {
+    if (!resultId) return;
+    setLookupLoading(true);
+    setError(null);
+    setLookupInfo(null);
+    try {
+      const data = await resultsApi.lookupIrev(resultId);
+      if (data.sheetUrl) setIrevImageUrl(data.sheetUrl);
+      if (!data.sheetUrl && data.sheets?.length) {
+        const first = data.sheets.find((s)=>s.sheetUrl);
+        if (first?.sheetUrl) setIrevImageUrl(first.sheetUrl);
+      }
+      if (Array.isArray(data.irevVotes) && data.irevVotes.length > 0) {
+        const byName = new Map(
+          data.irevVotes.map((v) => [String(v.partyName || '').trim().toUpperCase(), v.votes])
+        );
+        setVoteInputs((current) =>
+          current.map((entry) => {
+            const match = byName.get(entry.partyName.trim().toUpperCase());
+            return match === undefined ? entry : { ...entry, votes: String(match) };
+          })
+        );
+      }
+      const parts = [data.office, data.year ? `(${data.year})` : null, data.puCode ? `PU ${data.puCode}` : null].filter(Boolean);
+      const filled = Array.isArray(data.irevVotes) ? data.irevVotes.length : 0;
+      setLookupInfo(`Loaded IReV ${parts.join(' ')}${filled ? ` · ${filled} party figures filled` : ' · no machine-readable figures found, review the sheet image'}.`);
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : 'Failed to fetch from IReV';
+      setError(message === 'Request failed' ? 'Failed to fetch from IReV' : message);
+    } finally {
+      setLookupLoading(false);
+    }
   };
 
   const comparisonRows = useMemo(() => {
@@ -340,9 +377,18 @@ export function IrevCompareDialog({
 
                 <Card className="overflow-hidden">
                   <CardHeader className="pb-3">
-                    <CardTitle className="text-base flex items-center gap-2">
-                      <Link2 className="h-4 w-4" /> IReV sheet
-                    </CardTitle>
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <CardTitle className="text-base flex items-center gap-2">
+                          <Link2 className="h-4 w-4" /> IReV sheet
+                        </CardTitle>
+                        <p className="text-xs text-muted-foreground mt-1">Fetch the published sheet for this polling unit, or paste a URL manually.</p>
+                      </div>
+                      <Button type="button" variant="secondary" size="sm" onClick={handleFetchFromIrev} disabled={lookupLoading || loading || !result}>
+                        {lookupLoading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <ImageIcon className="h-4 w-4 mr-2" />}
+                        {lookupLoading ? 'Fetching...' : 'Fetch from IReV'}
+                      </Button>
+                    </div>
                   </CardHeader>
                   <CardContent className="space-y-3">
                     <div className="flex h-52 sm:h-64 items-center justify-center overflow-hidden rounded-lg border bg-muted">
@@ -505,6 +551,12 @@ export function IrevCompareDialog({
                 <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />
                 <p>A match confirms the published figures agree. It does not prove where or when the IReV sheet was captured.</p>
               </div>
+
+              {lookupInfo && (
+                <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-800">
+                  {lookupInfo}
+                </div>
+              )}
 
               {error && (
                 <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
