@@ -54,6 +54,43 @@ interface VoteInput {
 }
 
 type PreviewVerdict = "Match" | "Mismatch" | "Needs review" | "Incomplete";
+type IrevSourceMode = "all" | "nigeria2" | "inec" | "manual";
+
+const SOURCE_LABELS: Record<string, string> = {
+  nigeria2: "Nigeria2",
+  inec: "INEC Portal",
+  manual: "Manual IReV URL",
+};
+
+const ALLOWED_IREV_HOSTS = new Set([
+  "irev-results.lon1.digitaloceanspaces.com",
+  "inc-s3-cache.incportals.com",
+  "iiirev.incportals.com",
+  "inec-prod-cache.s3.eu-west-2.amazonaws.com",
+  "inecelectionresults.ng",
+  "nigeria2.com",
+]);
+
+const ALLOWED_IREV_HOST_SUFFIXES = ["digitaloceanspaces.com", "inecelectionresults.ng", "nigeria2.com"];
+
+function isAllowedManualIrevUrl(value: string) {
+  try {
+    const parsed = new URL(value.trim());
+    if (parsed.protocol !== "https:") return false;
+    const host = parsed.hostname.toLowerCase().replace(/\.$/, "");
+    return ALLOWED_IREV_HOSTS.has(host) || ALLOWED_IREV_HOST_SUFFIXES.some((suffix) => host.endsWith(`.${suffix}`));
+  } catch {
+    return false;
+  }
+}
+
+function sourceLabel(source?: string | null) {
+  return (source && SOURCE_LABELS[source]) || "IReV";
+}
+
+function normalizeOffice(value: string) {
+  return value.trim().toLowerCase().replace(/[\s-]+/g, "_");
+}
 
 function formatDate(value?: string | null) {
   if (!value) return "—";
@@ -123,6 +160,9 @@ export function IrevCompareDialog({
   const [previewLoading, setPreviewLoading] = useState(false);
   const [selectedSheetKey, setSelectedSheetKey] = useState("");
   const [sheetChoiceRequired, setSheetChoiceRequired] = useState(false);
+  const [sourceMode, setSourceMode] = useState<IrevSourceMode>("all");
+  const [manualOffice, setManualOffice] = useState("");
+  const [manualYear, setManualYear] = useState("");
 
   useEffect(() => {
     if (!open || !resultId) return;
@@ -144,6 +184,9 @@ export function IrevCompareDialog({
     setPreviewLoading(false);
     setSelectedSheetKey("");
     setSheetChoiceRequired(false);
+    setSourceMode("all");
+    setManualOffice("");
+    setManualYear("");
 
     resultsApi
       .getResultById(resultId)
@@ -199,8 +242,7 @@ export function IrevCompareDialog({
 
   const describeElection = (office?: string | null, year?: string | null, source?: string | null) => {
     const label = String(office || 'Unknown election').replace(/_/g, ' ');
-    const sourceLabel = source === 'inec' ? ' · INEC' : source === 'nigeria2' ? ' · Nigeria2' : '';
-    return `${label}${year ? ` (${year})` : ''}${sourceLabel}`;
+    return `${label}${year ? ` (${year})` : ''} · ${sourceLabel(source)}`;
   };
 
   const applyIrevData = (data: IrevLookupResponse, hint?: string) => {
@@ -231,11 +273,28 @@ export function IrevCompareDialog({
 
   const handleFetchFromIrev = async () => {
     if (!resultId) return;
+    if (sourceMode === 'manual' && !isAllowedManualIrevUrl(irevImageUrl)) {
+      setError('Enter an https result-sheet URL on an approved INEC IReV storage host.');
+      return;
+    }
     setLookupLoading(true);
     setError(null);
     setLookupInfo(null);
     try {
-      const data = await resultsApi.lookupIrev(resultId);
+      const data = sourceMode === 'manual'
+        ? await resultsApi.lookupIrev(
+            resultId,
+            normalizeOffice(manualOffice) || undefined,
+            manualYear.trim() || undefined,
+            'manual',
+            irevImageUrl.trim()
+          )
+        : await resultsApi.lookupIrev(
+            resultId,
+            undefined,
+            undefined,
+            sourceMode === 'all' ? undefined : sourceMode
+          );
       const sheets = data.sheets || [];
       const needsChoice = sheets.length > 1;
       applyIrevData(data, needsChoice ? 'Select the exact election sheet below before saving.' : undefined);
@@ -252,12 +311,18 @@ export function IrevCompareDialog({
   const handleSheetChange = async (value: string) => {
     if (!resultId) return;
     const [source, office, year] = value.split('|');
+    const matchedSheet = (irevMeta?.sheets || []).find(
+      (sheet) => getSheetKey(sheet.source, sheet.electionType, sheet.year) === value
+    );
+    const manualSheetUrl = matchedSheet?.manual
+      ? matchedSheet.sheetUrl || matchedSheet.originalSheetUrl || undefined
+      : undefined;
     setLookupLoading(true);
     setError(null);
     setLookupInfo(null);
     setSheetChoiceRequired(true);
     try {
-      const data = await resultsApi.lookupIrev(resultId, office, year || undefined, source);
+      const data = await resultsApi.lookupIrev(resultId, office, year || undefined, source, manualSheetUrl);
       applyIrevData(data);
       setSelectedSheetKey(getSheetKey(data.source, data.office, data.year));
       setSheetChoiceRequired(false);
@@ -324,15 +389,16 @@ export function IrevCompareDialog({
     setSaving(true);
     setError(null);
     try {
-      const sheetSource = irevMeta
-        ? `IReV sheet: ${describeElection(irevMeta.office, irevMeta.year, irevMeta.source)}`
-        : '';
-      const savedNotes = [sheetSource, notes.trim()].filter(Boolean).join('\n\n');
       const response = await resultsApi.reconcileWithIrev(resultId, {
         irevImageUrl: irevImageUrl.trim() || undefined,
         irevImageBase64: irevImageBase64 || undefined,
         irevVotes: parsedVotes.length > 0 ? parsedVotes : undefined,
-        notes: savedNotes || undefined,
+        notes: notes.trim() || undefined,
+        source: irevMeta?.source || undefined,
+        electionName: irevMeta?.electionName || undefined,
+        office: irevMeta?.office || undefined,
+        year: irevMeta?.year || undefined,
+        puCode: irevMeta?.puCode || undefined,
       });
       const nextHistory = response.result?.reconciliations || [
         response.reconciliation,
@@ -506,16 +572,87 @@ export function IrevCompareDialog({
                       <div>
                         <CardTitle className="text-base flex items-center gap-2">
                           <Link2 className="h-4 w-4" /> IReV sheet
+                          {irevMeta?.manual && (
+                            <Badge variant="outline" className="border-amber-300 bg-amber-50 text-amber-800">Manual · unverified</Badge>
+                          )}
                         </CardTitle>
-                        <p className="text-xs text-muted-foreground mt-1">Fetch the published sheet for this polling unit, or paste a URL manually.</p>
+                        <p className="text-xs text-muted-foreground mt-1">Nigeria2, INEC Portal, or a manually supplied official result-sheet URL.</p>
                       </div>
                       <Button type="button" variant="secondary" size="sm" onClick={handleFetchFromIrev} disabled={lookupLoading || loading || !result}>
                         {lookupLoading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <ImageIcon className="h-4 w-4 mr-2" />}
-                        {lookupLoading ? 'Fetching...' : 'Fetch from IReV'}
+                        {lookupLoading ? 'Loading...' : sourceMode === 'manual' ? 'Load manual sheet' : 'Fetch from IReV'}
                       </Button>
                     </div>
                   </CardHeader>
                   <CardContent className="space-y-3">
+                    <div className="space-y-1">
+                      <Label htmlFor="irev-source">IReV source</Label>
+                      <Select value={sourceMode} onValueChange={(value) => {
+                        setSourceMode(value as IrevSourceMode);
+                        setIrevMeta(null);
+                        setSelectedSheetKey("");
+                        setSheetChoiceRequired(false);
+                        setLookupInfo(null);
+                        setError(null);
+                      }} disabled={lookupLoading}>
+                        <SelectTrigger id="irev-source" className="w-full">
+                          <SelectValue placeholder="Select a source" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All available sources</SelectItem>
+                          <SelectItem value="nigeria2">Nigeria2</SelectItem>
+                          <SelectItem value="inec">INEC Portal</SelectItem>
+                          <SelectItem value="manual">Manual IReV URL</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    {sourceMode === 'manual' && (
+                      <div className="space-y-3 rounded-lg border border-dashed border-amber-300 bg-amber-50/40 p-3">
+                        <div className="space-y-1">
+                          <Label htmlFor="manual-sheet-url">Official IReV sheet URL</Label>
+                          <Input
+                            id="manual-sheet-url"
+                            placeholder="https://irev-results.../sheet.pdf"
+                            value={irevImageUrl}
+                            onChange={(event) => setIrevImageUrl(event.target.value)}
+                          />
+                          {irevImageUrl.trim() && !isAllowedManualIrevUrl(irevImageUrl) && (
+                            <p className="text-xs text-red-700">Use an https URL on an approved INEC IReV storage host.</p>
+                          )}
+                          <p className="text-xs text-muted-foreground">The original URL is preserved and shown as manually supplied.</p>
+                        </div>
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          <div className="space-y-1">
+                            <Label htmlFor="manual-office">Election office</Label>
+                            <Select value={manualOffice || undefined} onValueChange={setManualOffice}>
+                              <SelectTrigger id="manual-office" className="w-full">
+                                <SelectValue placeholder="Not specified" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="presidential">Presidential</SelectItem>
+                                <SelectItem value="governor">Governor</SelectItem>
+                                <SelectItem value="senate">Senate</SelectItem>
+                                <SelectItem value="house_of_reps">House of Representatives</SelectItem>
+                                <SelectItem value="house_of_assembly">House of Assembly</SelectItem>
+                                <SelectItem value="other">Other</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div className="space-y-1">
+                            <Label htmlFor="manual-year">Election year</Label>
+                            <Input
+                              id="manual-year"
+                              placeholder="e.g. 2023"
+                              value={manualYear}
+                              onChange={(event) => setManualYear(event.target.value)}
+                            />
+                          </div>
+                        </div>
+                        <p className="text-xs text-amber-900">A manually supplied sheet is not treated as an authenticated INEC document.</p>
+                      </div>
+                    )}
+
                     {irevMeta && (irevMeta.sheets?.length || 0) > 0 && (
                       <div className="space-y-1">
                         <Label htmlFor="irev-election-sheet">IReV election sheet</Label>
@@ -528,11 +665,18 @@ export function IrevCompareDialog({
                             <SelectValue placeholder="Select the exact election / year" />
                           </SelectTrigger>
                           <SelectContent>
-                            {(irevMeta.sheets || []).map((sheet) => {
+                            {(irevMeta.sheets || []).map((sheet, index) => {
                               const key = getSheetKey(sheet.source, sheet.electionType, sheet.year);
+                              const details = [
+                                sheet.puCode ? `PU ${sheet.puCode}` : null,
+                                sheet.electionName,
+                                sheet.sheetStatus ? `Status: ${sheet.sheetStatus}` : null,
+                              ].filter(Boolean).join(' · ');
                               return (
-                                <SelectItem key={key} value={key}>
+                                <SelectItem key={`${key}-${index}`} value={key}>
                                   {describeElection(sheet.electionType, sheet.year, sheet.source)}
+                                  {sheet.manual ? ' · Manually supplied' : ''}
+                                  {details ? ` — ${details}` : ''}
                                 </SelectItem>
                               );
                             })}
@@ -580,30 +724,43 @@ export function IrevCompareDialog({
                       )}
                     </div>
 
+                    {irevMeta?.manual && (
+                      <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                        <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />
+                        <p>This sheet was supplied manually. Previewing it does not verify that it is an authentic INEC result sheet.</p>
+                      </div>
+                    )}
+
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <Label htmlFor="irev-url">IReV image URL</Label>
+                        <Label htmlFor="irev-url">Sheet URL {irevMeta?.manual ? '(manually supplied)' : '(original)'}</Label>
                         {rawIrevUrl && (
                           <a href={rawIrevUrl} target="_blank" rel="noreferrer" className="text-xs text-primary underline inline-flex items-center gap-1">
                             Open original <ExternalLink className="h-3 w-3" />
                           </a>
                         )}
                       </div>
-                      <div className="flex gap-2">
-                        <Input
-                          id="irev-url"
-                          placeholder="https://.../ec8a.jpg"
-                          value={irevImageUrl}
-                          onChange={(event) => setIrevImageUrl(event.target.value)}
-                        />
-                        {irevImageUrl.trim() && (
-                          <Button variant="outline" size="icon" asChild>
-                            <a href={irevImageUrl.trim()} target="_blank" rel="noreferrer" aria-label="Open IReV image">
-                              <ExternalLink className="h-4 w-4" />
-                            </a>
-                          </Button>
-                        )}
-                      </div>
+                      {sourceMode !== 'manual' ? (
+                        <div className="flex gap-2">
+                          <Input
+                            id="irev-url"
+                            placeholder="https://.../ec8a.jpg"
+                            value={irevImageUrl}
+                            onChange={(event) => setIrevImageUrl(event.target.value)}
+                          />
+                          {irevImageUrl.trim() && (
+                            <Button variant="outline" size="icon" asChild>
+                              <a href={irevImageUrl.trim()} target="_blank" rel="noreferrer" aria-label="Open IReV image">
+                                <ExternalLink className="h-4 w-4" />
+                              </a>
+                            </Button>
+                          )}
+                        </div>
+                      ) : (
+                        <p className="break-all rounded-md border bg-muted/30 p-2 font-mono text-xs text-muted-foreground">
+                          {rawIrevUrl || 'No sheet URL supplied'}
+                        </p>
+                      )}
                     </div>
 
                     <div className="space-y-2">
@@ -727,7 +884,7 @@ export function IrevCompareDialog({
 
               <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
                 <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />
-                <p>A match confirms the published figures agree. It does not prove where or when the IReV sheet was captured.</p>
+                <p>A match confirms the entered figures agree with the sheet. It does not prove authenticity, or where and when the sheet was captured. Manually supplied sheets require independent human verification.</p>
               </div>
 
               {lookupInfo && (
@@ -740,8 +897,9 @@ export function IrevCompareDialog({
                   <p className="font-medium text-foreground">IReV metadata</p>
                   <div className="grid gap-1 sm:grid-cols-2">
                     <p><span className="text-muted-foreground">PU code:</span> {irevMeta.puCode || 'N/A'}</p>
-                    <p><span className="text-muted-foreground">Source:</span> {irevMeta.sourceLabel || irevMeta.source || 'N/A'}</p>
+                    <p><span className="text-muted-foreground">Source:</span> {sourceLabel(irevMeta.source)}</p>
                     <p><span className="text-muted-foreground">Election:</span> {irevMeta.electionName || 'N/A'}</p>
+                    <p><span className="text-muted-foreground">Verification:</span> {irevMeta.manual ? 'Manually supplied · not independently verified' : 'Automatically retrieved'}</p>
                     <p><span className="text-muted-foreground">Office/year:</span> {[irevMeta.office, irevMeta.year].filter(Boolean).join(' / ') || 'N/A'}</p>
                     <p><span className="text-muted-foreground">Form/election:</span> {[irevMeta.form?.form_code, irevMeta.form?.election].filter(Boolean).join(' - ') || 'N/A'}</p>
                     <p><span className="text-muted-foreground">Sheet status:</span> {irevMeta.sheetStatus || 'N/A'}</p>

@@ -52,13 +52,17 @@ export interface IrevLookupResponse {
   success: boolean;
   source: string;
   sourceLabel?: string;
+  manual?: boolean;
+  verified?: boolean;
   puCode: string;
   office: string;
   year?: string;
   electionName?: string | null;
   sheetUrl?: string | null;
+  originalSheetUrl?: string | null;
   sheetStatus?: string | null;
   sourceImage?: string | null;
+  diagnostics?: Array<{ source: string; message: string }>;
   analysis?: {
     status?: string | null;
     legibility?: string | null;
@@ -69,7 +73,20 @@ export interface IrevLookupResponse {
     discrepancies?: unknown;
   } | null;
   irevVotes?: { partyName: string; votes: number; sourceParty?: string }[];
-  sheets?: Array<{ source: string; electionType: string | null; year: string | null; electionName?: string | null; sheetUrl: string | null; sheetStatus: string | null; analysis?: unknown }>;
+  sheets?: Array<{
+    source: string;
+    sourceLabel?: string;
+    puCode?: string;
+    electionType: string | null;
+    year: string | null;
+    electionName?: string | null;
+    sheetUrl: string | null;
+    originalSheetUrl?: string | null;
+    sheetStatus: string | null;
+    manual?: boolean;
+    verified?: boolean;
+    analysis?: unknown;
+  }>;
   form?: { election?: string; form_code?: string; serial_number?: string } | null;
   location?: {
     state?: { name?: string; code?: string };
@@ -90,6 +107,11 @@ export interface ReconcileWithIrevInput {
   irevImageBase64?: string;
   irevVotes?: Array<{ partyName: string; votes: number }>;
   notes?: string;
+  source?: string;
+  electionName?: string;
+  office?: string;
+  year?: string;
+  puCode?: string;
 }
 
 export interface Vote {
@@ -344,12 +366,14 @@ export const resultsApi = {
     resultId: string,
     office?: string,
     year?: string,
-    source?: string
+    source?: string,
+    sheetUrl?: string
   ): Promise<IrevLookupResponse> => {
     const params = new URLSearchParams();
     if (office) params.set('office', office);
     if (year) params.set('year', year);
     if (source) params.set('source', source);
+    if (sheetUrl) params.set('sheetUrl', sheetUrl);
     const q = params.toString();
     const response = await apiClient.get<any>(`/admin/results/${resultId}/irev-lookup${q ? `?${q}` : ''}`);
     return (response?.data || response) as IrevLookupResponse;
