@@ -250,7 +250,7 @@ export function IrevCompareDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-6xl w-[calc(100vw-2rem)] sm:w-full max-h-[calc(100dvh-2rem)] flex flex-col overflow-hidden p-4 sm:p-6">
+      <DialogContent className="w-[calc(100vw-1rem)] max-w-[calc(100vw-1rem)] sm:max-w-[96vw] xl:max-w-[90vw] 2xl:max-w-[1680px] max-h-[calc(100dvh-1.5rem)] flex flex-col overflow-hidden p-4 sm:p-6">
         <DialogHeader className="flex-shrink-0 pr-8">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
@@ -303,7 +303,7 @@ export function IrevCompareDialog({
                 </div>
               </div>
 
-              <div className="grid gap-4 lg:grid-cols-2">
+              <div className="grid gap-4 xl:grid-cols-2">
                 <Card className="overflow-hidden">
                   <CardHeader className="pb-3">
                     <CardTitle className="text-base flex items-center gap-2">
