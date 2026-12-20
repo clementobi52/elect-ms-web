@@ -540,12 +540,12 @@ export function IrevCompareDialog({
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-3">
-                    <div className="flex h-52 sm:h-64 items-center justify-center overflow-hidden rounded-lg border bg-muted">
+                    <div className="flex h-72 sm:h-80 xl:h-96 items-center justify-center overflow-hidden rounded-lg border bg-muted">
                       {result.resultFileUrl ? (
-                        <img
+                        <IrevImageViewer
                           src={result.resultFileUrl}
                           alt="Elect-MS result sheet"
-                          className="h-full w-full object-contain"
+                          originalUrl={result.resultFileUrl}
                         />
                       ) : (
                         <div className="text-center text-muted-foreground">
