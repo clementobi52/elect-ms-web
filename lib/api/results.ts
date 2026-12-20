@@ -340,10 +340,14 @@ export const resultsApi = {
 
   lookupIrev: async (
     resultId: string,
-    office?: string
+    office?: string,
+    year?: string
   ): Promise<IrevLookupResponse> => {
-    const q = office ? `?office=${encodeURIComponent(office)}` : '';
-    const response = await apiClient.get<any>(`/admin/results/${resultId}/irev-lookup${q}`);
+    const params = new URLSearchParams();
+    if (office) params.set('office', office);
+    if (year) params.set('year', year);
+    const q = params.toString();
+    const response = await apiClient.get<any>(`/admin/results/${resultId}/irev-lookup${q ? `?${q}` : ''}`);
     return (response?.data || response) as IrevLookupResponse;
   },
 

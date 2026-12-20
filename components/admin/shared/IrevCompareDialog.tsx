@@ -14,6 +14,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import {
   AlertTriangle,
@@ -114,6 +121,8 @@ export function IrevCompareDialog({
   const [previewError, setPreviewError] = useState(false);
   const [previewObjectUrl, setPreviewObjectUrl] = useState<string | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
+  const [selectedSheetKey, setSelectedSheetKey] = useState("");
+  const [sheetChoiceRequired, setSheetChoiceRequired] = useState(false);
 
   useEffect(() => {
     if (!open || !resultId) return;
@@ -133,6 +142,8 @@ export function IrevCompareDialog({
     setPreviewError(false);
     setPreviewObjectUrl(null);
     setPreviewLoading(false);
+    setSelectedSheetKey("");
+    setSheetChoiceRequired(false);
 
     resultsApi
       .getResultById(resultId)
@@ -183,6 +194,38 @@ export function IrevCompareDialog({
     setPreviewError(false);
   };
 
+  const getSheetKey = (office?: string | null, year?: string | null) =>
+    `${String(office || '').trim().toLowerCase()}|${String(year || '').trim()}`;
+
+  const describeElection = (office?: string | null, year?: string | null) =>
+    `${String(office || 'Unknown election').replace(/_/g, ' ')}${year ? ` (${year})` : ''}`;
+
+  const applyIrevData = (data: IrevLookupResponse, hint?: string) => {
+    const sheetUrl = data.sheetUrl || data.sheets?.find((sheet) => sheet.sheetUrl)?.sheetUrl || '';
+    if (sheetUrl) {
+      setIrevImageUrl(sheetUrl);
+      setIrevImageBase64('');
+      setIrevFileName('');
+    }
+    setIrevMeta(data);
+    if (Array.isArray(data.irevVotes) && data.irevVotes.length > 0) {
+      const byName = new Map(
+        data.irevVotes.map((vote) => [String(vote.partyName || '').trim().toUpperCase(), vote.votes])
+      );
+      setVoteInputs((current) =>
+        current.map((entry) => {
+          const match = byName.get(entry.partyName.trim().toUpperCase());
+          return match === undefined ? entry : { ...entry, votes: String(match) };
+        })
+      );
+    }
+    const parts = [describeElection(data.office, data.year), data.puCode ? `PU ${data.puCode}` : null].filter(Boolean);
+    const filled = Array.isArray(data.irevVotes) ? data.irevVotes.length : 0;
+    setLookupInfo(
+      `Loaded IReV ${parts.join(' ')}${filled ? ` · ${filled} party figures filled` : ' · no machine-readable figures found, review the sheet image'}.${hint ? ` ${hint}` : ''}`
+    );
+  };
+
   const handleFetchFromIrev = async () => {
     if (!resultId) return;
     setLookupLoading(true);
@@ -190,30 +233,34 @@ export function IrevCompareDialog({
     setLookupInfo(null);
     try {
       const data = await resultsApi.lookupIrev(resultId);
-      const sheetUrl = data.sheetUrl || data.sheets?.find((s)=>s.sheetUrl)?.sheetUrl || '';
-      if (sheetUrl) {
-        setIrevImageUrl(sheetUrl);
-        setIrevImageBase64('');
-        setIrevFileName('');
-      }
-      setIrevMeta(data);
-      if (Array.isArray(data.irevVotes) && data.irevVotes.length > 0) {
-        const byName = new Map(
-          data.irevVotes.map((v) => [String(v.partyName || '').trim().toUpperCase(), v.votes])
-        );
-        setVoteInputs((current) =>
-          current.map((entry) => {
-            const match = byName.get(entry.partyName.trim().toUpperCase());
-            return match === undefined ? entry : { ...entry, votes: String(match) };
-          })
-        );
-      }
-      const parts = [data.office, data.year ? `(${data.year})` : null, data.puCode ? `PU ${data.puCode}` : null].filter(Boolean);
-      const filled = Array.isArray(data.irevVotes) ? data.irevVotes.length : 0;
-      setLookupInfo(`Loaded IReV ${parts.join(' ')}${filled ? ` · ${filled} party figures filled` : ' · no machine-readable figures found, review the sheet image'}.`);
+      const sheets = data.sheets || [];
+      const needsChoice = sheets.length > 1;
+      applyIrevData(data, needsChoice ? 'Select the exact election sheet below before saving.' : undefined);
+      setSelectedSheetKey(needsChoice ? '' : getSheetKey(data.office, data.year));
+      setSheetChoiceRequired(needsChoice);
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : 'Failed to fetch from IReV';
       setError(message === 'Request failed' ? 'Failed to fetch from IReV' : message);
+    } finally {
+      setLookupLoading(false);
+    }
+  };
+
+  const handleSheetChange = async (value: string) => {
+    if (!resultId) return;
+    const [office, year] = value.split('|');
+    setLookupLoading(true);
+    setError(null);
+    setLookupInfo(null);
+    setSheetChoiceRequired(true);
+    try {
+      const data = await resultsApi.lookupIrev(resultId, office, year || undefined);
+      applyIrevData(data);
+      setSelectedSheetKey(getSheetKey(data.office, data.year));
+      setSheetChoiceRequired(false);
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : 'Failed to fetch the selected IReV sheet';
+      setError(message === 'Request failed' ? 'Failed to fetch the selected IReV sheet' : message);
     } finally {
       setLookupLoading(false);
     }
@@ -249,6 +296,10 @@ export function IrevCompareDialog({
 
   const handleCompare = async () => {
     if (!resultId) return;
+    if (sheetChoiceRequired) {
+      setError('Select the exact IReV election sheet before saving');
+      return;
+    }
 
     const parsedVotes = voteInputs
       .filter((input) => input.votes.trim() !== "")
@@ -270,11 +321,15 @@ export function IrevCompareDialog({
     setSaving(true);
     setError(null);
     try {
+      const sheetSource = irevMeta
+        ? `IReV sheet: ${describeElection(irevMeta.office, irevMeta.year)}`
+        : '';
+      const savedNotes = [sheetSource, notes.trim()].filter(Boolean).join('\n\n');
       const response = await resultsApi.reconcileWithIrev(resultId, {
         irevImageUrl: irevImageUrl.trim() || undefined,
         irevImageBase64: irevImageBase64 || undefined,
         irevVotes: parsedVotes.length > 0 ? parsedVotes : undefined,
-        notes: notes.trim() || undefined,
+        notes: savedNotes || undefined,
       });
       const nextHistory = response.result?.reconciliations || [
         response.reconciliation,
@@ -458,6 +513,35 @@ export function IrevCompareDialog({
                     </div>
                   </CardHeader>
                   <CardContent className="space-y-3">
+                    {irevMeta && (irevMeta.sheets?.length || 0) > 0 && (
+                      <div className="space-y-1">
+                        <Label htmlFor="irev-election-sheet">IReV election sheet</Label>
+                        <Select
+                          value={selectedSheetKey || undefined}
+                          onValueChange={handleSheetChange}
+                          disabled={lookupLoading}
+                        >
+                          <SelectTrigger id="irev-election-sheet" className="w-full">
+                            <SelectValue placeholder="Select the exact election / year" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {(irevMeta.sheets || []).map((sheet) => {
+                              const key = getSheetKey(sheet.electionType, sheet.year);
+                              return (
+                                <SelectItem key={key} value={key}>
+                                  {describeElection(sheet.electionType, sheet.year)}
+                                </SelectItem>
+                              );
+                            })}
+                          </SelectContent>
+                        </Select>
+                        <p className="text-xs text-muted-foreground">
+                          {sheetChoiceRequired
+                            ? 'More than one election is published for this polling unit. Choose the exact sheet before saving.'
+                            : 'Switch elections to compare against a different published sheet.'}
+                        </p>
+                      </div>
+                    )}
                     <div className="flex h-56 sm:h-72 xl:h-80 items-center justify-center overflow-hidden rounded-lg border bg-muted">
                       {previewLoading ? (
                         <div className="flex flex-col items-center gap-2 text-muted-foreground">
@@ -750,7 +834,7 @@ export function IrevCompareDialog({
             {comparisonRows.some((r) => r.irevVotes != null) ? `${comparisonRows.filter((r) => r.irevVotes != null).length} of ${comparisonRows.length} party figures entered` : "Enter IReV figures to preview the result"}
           </div>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
-          <Button onClick={handleCompare} disabled={saving || loading || !result}>
+          <Button onClick={handleCompare} disabled={saving || loading || !result || sheetChoiceRequired}>
             {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <ShieldCheck className="h-4 w-4 mr-2" />}
             {saving ? "Saving..." : "Save comparison"}
           </Button>
