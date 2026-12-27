@@ -51,6 +51,9 @@ interface PollingUnitsMapProps {
   agents?: MapAgent[];
   height?: string;
   role?: 'ward' | 'zone' | 'state' | 'lga' | 'situation' | 'system';
+  title?: string;
+  subtitle?: string;
+  maxMarkers?: number;
   showAgents?: boolean;
   onRefresh?: () => void;
   refreshing?: boolean;
@@ -98,6 +101,9 @@ export function PollingUnitsMap({
   agents = [],
   height = '600px',
   role = 'ward',
+  title = 'Polling Unit & Agent Map',
+  subtitle,
+  maxMarkers = role === 'lga' ? 1000 : Number.MAX_SAFE_INTEGER,
   showAgents = true,
   onRefresh,
   refreshing = false,
@@ -112,7 +118,9 @@ export function PollingUnitsMap({
   const [showUnits, setShowUnits] = useState(true);
   const [showAgentLayer, setShowAgentLayer] = useState(showAgents);
   const [onlineOnly, setOnlineOnly] = useState(false);
-  const [showLabels, setShowLabels] = useState(true);
+  const [showLabels, setShowLabels] = useState(
+    () => role !== 'lga' || pollingUnits.length + agents.length <= 120
+  );
 
   const unitsWithCoords = pollingUnits.filter(u => hasCoords(u.location));
   const agentsWithCoords = agents.filter(a => hasCoords(a.lastKnownLocation));
@@ -130,8 +138,12 @@ export function PollingUnitsMap({
     if (!map.current) return;
     clearMarkers();
 
-    if (showUnits) {
-      unitsWithCoords.forEach(unit => {
+    let budget = maxMarkers;
+    const visibleUnits = showUnits ? unitsWithCoords.slice(0, budget) : [];
+    budget -= visibleUnits.length;
+    const visibleAgentPins = showAgentLayer ? visibleAgents.slice(0, Math.max(0, budget)) : [];
+
+    visibleUnits.forEach(unit => {
         const lat = Number(unit.location!.latitude);
         const lng = Number(unit.location!.longitude);
         const online = unit.agentStatus === 'Online';
@@ -170,11 +182,9 @@ export function PollingUnitsMap({
           .setPopup(popup)
           .addTo(map.current!);
         markers.current.push(marker);
-      });
-    }
+    });
 
-    if (showAgentLayer) {
-      visibleAgents.forEach(agent => {
+    visibleAgentPins.forEach(agent => {
         const lat = Number(agent.lastKnownLocation!.latitude);
         const lng = Number(agent.lastKnownLocation!.longitude);
         const online = (agent.status || '').toLowerCase() === 'online';
@@ -213,8 +223,7 @@ export function PollingUnitsMap({
           .setPopup(popup)
           .addTo(map.current!);
         markers.current.push(marker);
-      });
-    }
+    });
 
     const allPoints: [number, number][] = [
       ...(showUnits ? unitsWithCoords.map(u => [Number(u.location!.longitude), Number(u.location!.latitude)] as [number, number]) : []),
@@ -238,7 +247,7 @@ export function PollingUnitsMap({
       }
       hasFitted.current = true;
     }
-  }, [showUnits, showAgentLayer, showLabels, visibleAgents, unitsWithCoords, clearMarkers]);
+  }, [showUnits, showAgentLayer, showLabels, visibleAgents, unitsWithCoords, maxMarkers, clearMarkers]);
 
   // Initialize map
   useEffect(() => {
@@ -286,20 +295,27 @@ export function PollingUnitsMap({
     map.current.once('idle', addMarkers);
   };
 
-  const totalOnMap = (showUnits ? unitsWithCoords.length : 0) + (showAgentLayer ? visibleAgents.length : 0);
+  const desiredOnMap = (showUnits ? unitsWithCoords.length : 0) + (showAgentLayer ? visibleAgents.length : 0);
+  const totalOnMap = Math.min(desiredOnMap, maxMarkers);
+  const hiddenMarkers = desiredOnMap - totalOnMap;
 
   return (
     <Card className="overflow-hidden">
       <CardHeader className="border-b bg-white/50 backdrop-blur-sm">
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle>Polling Unit &amp; Agent Map</CardTitle>
+            <CardTitle>{title}</CardTitle>
             <CardDescription>
-              {`${unitsWithCoords.length} polling units · ${agentsWithCoords.length} agents with location`}
+              {subtitle || `${unitsWithCoords.length} polling units · ${agentsWithCoords.length} agents with location`}
             </CardDescription>
           </div>
           <div className="flex items-center gap-2">
             <Badge variant="secondary">{totalOnMap} on map</Badge>
+            {hiddenMarkers > 0 && (
+              <Badge variant="outline">
+                {hiddenMarkers} more outside marker limit
+              </Badge>
+            )}
             {onRefresh && (
               <Button variant="ghost" size="sm" onClick={onRefresh} disabled={refreshing} className="gap-1">
                 {refreshing ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}

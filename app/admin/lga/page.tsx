@@ -43,7 +43,7 @@ import { ResultStatusCards } from '@/components/admin/ward/ResultStatusCards';
 import { PendingResultsTab } from '@/components/admin/ward/PendingResultsTab';
 import { PollingUnitsTab } from '@/components/admin/ward/PollingUnitsTab';
 import { AgentsTab } from '@/components/admin/ward/AgentsTab';
-import { WardAgentsMap } from '@/components/admin/ward/WardAgentsMap';
+import { LgaAgentsMap } from '@/components/admin/ward/LgaAgentsMap';
 import { IncidentsTab } from '@/components/admin/ward/IncidentsTab';
 import { PartiesQuickRef } from '@/components/admin/ward/PartiesQuickRef';
 
@@ -99,6 +99,7 @@ export default function LgaAdminDashboard() {
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [unreadMessageCount, setUnreadMessageCount] = useState(0);
   const [isConnected, setIsConnected] = useState(false);
+  const [mapRefreshKey, setMapRefreshKey] = useState(0);
   const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const wardQuery = selectedWard === ALL_WARDS ? '' : `?wardId=${encodeURIComponent(selectedWard)}`;
@@ -179,6 +180,7 @@ export default function LgaAdminDashboard() {
     } finally {
       setLoading(false);
       setRefreshing(false);
+      setMapRefreshKey((k) => k + 1);
     }
   }, [user, wardQuery, selectedWard, toast]);
 
@@ -443,7 +445,7 @@ export default function LgaAdminDashboard() {
           </TabsContent>
 
           <TabsContent value="map">
-            <WardAgentsMap height="calc(100vh - 340px)" />
+            <LgaAgentsMap wardId={selectedWard} refreshKey={mapRefreshKey} height="calc(100vh - 340px)" />
           </TabsContent>
 
           <TabsContent value="incidents">
