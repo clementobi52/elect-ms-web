@@ -120,13 +120,20 @@ export const UsersTab: React.FC<UsersTabProps> = ({
           name: user.pollingUnitName || 'Not Assigned',
           details: `Agent assigned to monitor polling unit`,
         };
-      case 'Ward Admin':
+      case 'Ward Admin': {
+        const explicit = Array.isArray((user as any).assignedWardIds) ? (user as any).assignedWardIds : [];
+        const name = explicit.length > 0
+          ? `${explicit.length} selected ward${explicit.length === 1 ? '' : 's'}`
+          : (user.wardName || user.lgaName || 'Not Assigned');
         return {
-          type: 'Ward',
-          id: user.wardId,
-          name: user.wardName || 'Not Assigned',
-          details: `Administrator for ward`,
+          type: 'Ward Scope',
+          id: (user as any).lgaId || user.wardId,
+          name,
+          details: explicit.length > 0
+            ? `Administrator for selected wards in assigned LGA`
+            : `Administrator for ward/LGA`,
         };
+      }
       case 'LGA Admin':
         return {
           type: 'LGA',
