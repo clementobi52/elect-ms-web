@@ -82,6 +82,7 @@ import {
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import AdminHeader from '@/components/admin/AdminHeader';
+import { LgaWardScopePicker } from '@/components/admin/LgaWardScopePicker';
 import { withTenantHeaders } from '@/lib/tenant';
 import { API_BASE_URL } from '@/lib/config';
 
@@ -266,6 +267,8 @@ export default function AdminUsersPage() {
   const [pollingUnits, setPollingUnits] = useState<{ id: string; name: string }[]>([]);
   const [states, setStates] = useState<{ id: string; name: string }[]>([]);
   const [lgas, setLgas] = useState<{ id: string; name: string }[]>([]);
+  const [allLgaWards, setAllLgaWards] = useState(true);
+  const [assignedWardIds, setAssignedWardIds] = useState<string[]>([]);
 
 
   const roleOptions = [
@@ -483,6 +486,9 @@ export default function AdminUsersPage() {
           zoneId: formData.zoneId || undefined,
           lgaId: formData.lgaId || undefined,
           stateId: formData.stateId || undefined,
+          ...(formData.role === 'LGA Admin'
+            ? { allLgaWards, assignedWardIds: allLgaWards ? undefined : assignedWardIds }
+            : {}),
         })
       });
 
@@ -550,6 +556,9 @@ export default function AdminUsersPage() {
           lgaId: formData.lgaId || undefined,
           stateId: formData.stateId || undefined,
           status: formData.status || 'Active',
+          ...(formData.role === 'LGA Admin'
+            ? { allLgaWards, assignedWardIds: allLgaWards ? undefined : assignedWardIds }
+            : {}),
         })
       });
 
@@ -630,11 +639,13 @@ export default function AdminUsersPage() {
       stateId: '',
       status: 'Active',
     });
+    setAllLgaWards(true);
+    setAssignedWardIds([]);
     setFormError(null);
     setSelectedUser(null);
   };
 
-  const openEditDialog = (user: User) => {
+  const openEditDialog = async (user: User) => {
     setSelectedUser(user);
     setFormData({
       name: user.name,
@@ -650,6 +661,25 @@ export default function AdminUsersPage() {
     });
     setFormError(null);
     setIsEditDialogOpen(true);
+
+    if (user.role === 'LGA Admin') {
+      try {
+        const token = localStorage.getItem('authToken');
+        const res = await fetch(`${API_BASE_URL}/admin/lga-admin/assignments?adminId=${user.id}`, {
+          headers: withTenantHeaders({ 'Authorization': `Bearer ${token}` })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setAllLgaWards(data.allWards !== false);
+          setAssignedWardIds(data.assignedWardIds || []);
+        }
+      } catch (error) {
+        console.error('Error fetching LGA Admin assignments:', error);
+      }
+    } else {
+      setAllLgaWards(true);
+      setAssignedWardIds([]);
+    }
   };
 
   const openDeleteDialog = (user: User) => {
@@ -1433,7 +1463,11 @@ export default function AdminUsersPage() {
                         id="lga"
                         className="w-full mt-1 px-3 py-2 bg-background border rounded-md"
                         value={formData.lgaId}
-                        onChange={(e) => setFormData({ ...formData, lgaId: e.target.value })}
+                        onChange={(e) => {
+                          setFormData({ ...formData, lgaId: e.target.value });
+                          setAssignedWardIds([]);
+                          setAllLgaWards(true);
+                        }}
                       >
                         <option value="">Select an LGA...</option>
                         {lgas
@@ -1443,6 +1477,15 @@ export default function AdminUsersPage() {
                           ))}
                       </select>
                     </div>
+                    <LgaWardScopePicker
+                      lgaId={formData.lgaId}
+                      allWards={allLgaWards}
+                      assignedWardIds={assignedWardIds}
+                      onChange={(next) => {
+                        setAllLgaWards(next.allWards);
+                        setAssignedWardIds(next.assignedWardIds);
+                      }}
+                    />
                   </div>
                 )}
               </div>
@@ -1623,7 +1666,11 @@ export default function AdminUsersPage() {
                         id="editLga"
                         className="w-full mt-1 px-3 py-2 bg-background border rounded-md"
                         value={formData.lgaId}
-                        onChange={(e) => setFormData({ ...formData, lgaId: e.target.value })}
+                        onChange={(e) => {
+                          setFormData({ ...formData, lgaId: e.target.value });
+                          setAssignedWardIds([]);
+                          setAllLgaWards(true);
+                        }}
                       >
                         <option value="">Select an LGA...</option>
                         {lgas
@@ -1633,6 +1680,15 @@ export default function AdminUsersPage() {
                           ))}
                       </select>
                     </div>
+                    <LgaWardScopePicker
+                      lgaId={formData.lgaId}
+                      allWards={allLgaWards}
+                      assignedWardIds={assignedWardIds}
+                      onChange={(next) => {
+                        setAllLgaWards(next.allWards);
+                        setAssignedWardIds(next.assignedWardIds);
+                      }}
+                    />
                   </div>
                 )}
               </div>

@@ -648,7 +648,10 @@ updateIncidentStatus: async (
    */
   getIncidentsByWard: async (wardId: string): Promise<IncidentsResponse> => {
     try {
-      const response = await apiClient.get<any>(`/admin/ward/${wardId}/incidents`);
+      const endpoint = wardId === 'my-wards'
+        ? '/admin/my-wards/incidents'
+        : `/admin/ward/${wardId}/incidents`;
+      const response = await apiClient.get<any>(endpoint);
       return handleIncidentsResponse(response);
     } catch (error) {
       console.error('❌ Error fetching ward incidents:', error);

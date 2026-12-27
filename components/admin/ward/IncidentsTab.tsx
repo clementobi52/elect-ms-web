@@ -107,9 +107,11 @@ export function IncidentsTab({
   const loadIncidents = async () => {
     setLoading(true);
     try {
-      const response = wardId 
-        ? await incidentsApi.getIncidentsByWard(wardId)
-        : await incidentsApi.getIncidents();
+      const response = wardId === 'my-wards'
+        ? await incidentsApi.getIncidentsByWard('my-wards')
+        : wardId
+          ? await incidentsApi.getIncidentsByWard(wardId)
+          : await incidentsApi.getIncidents();
       
       if (response.success && response.incidents) {
         setIncidents(response.incidents as unknown as Incident[]);

@@ -94,6 +94,7 @@ export function AgentsTab({ wardId }: AgentsTabProps) {
   const [isConnected, setIsConnected] = useState(false);
 
   const targetWardId = wardId || user?.wardId;
+  const isMyWards = targetWardId === 'my-wards';
 
   // ✅ Listen for agent status updates from socket
   useEffect(() => {
@@ -104,6 +105,7 @@ export function AgentsTab({ wardId }: AgentsTabProps) {
     // ✅ Handler for ward data update
     const handleWardDataUpdate = (data: any) => {
       console.log('📢 AgentsTab: Socket ward-data-update received:', data);
+      if (isMyWards) return;
       if (data && data.agents) {
         const processedAgents = data.agents.map((agent: any) => {
           const isOnline = agent.status === 'Online' || agent.status === 'online';
@@ -196,7 +198,9 @@ export function AgentsTab({ wardId }: AgentsTabProps) {
         throw new Error("No authentication token found");
       }
 
-      const url = `${API_BASE_URL}/admin/ward/${targetWardId}/agents`;
+      const url = isMyWards
+        ? `${API_BASE_URL}/admin/my-wards/agents`
+        : `${API_BASE_URL}/admin/ward/${targetWardId}/agents`;
       console.log("📡 Fetching agents from:", url);
 
       const response = await fetch(url, {

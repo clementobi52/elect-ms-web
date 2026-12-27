@@ -58,6 +58,7 @@ export function PollingUnitsTab({ wardId }: PollingUnitsTabProps) {
   const [socket, setSocket] = useState<Socket | null>(null);
 
   const targetWardId = wardId || user?.wardId;
+  const isMyWards = targetWardId === 'my-wards';
 
   // ✅ Socket.IO setup
   const setupSocket = useCallback(() => {
@@ -87,16 +88,20 @@ export function PollingUnitsTab({ wardId }: PollingUnitsTabProps) {
       console.log('✅ PollingUnitsTab: Socket.IO connected');
       setIsConnected(true);
 
-      newSocket.emit('join-ward', {
-        wardId: targetWardId,
-        userId: user?.id,
-        role: user?.role,
-        userName: user?.name,
-      });
+      if (isMyWards) {
+        newSocket.emit('join-lga-wards', { wardIds: user?.assignedWardIds || [] });
+      } else {
+        newSocket.emit('join-ward', {
+          wardId: targetWardId,
+          userId: user?.id,
+          role: user?.role,
+          userName: user?.name,
+        });
 
-      newSocket.emit('request-polling-units-data', {
-        wardId: targetWardId,
-      });
+        newSocket.emit('request-polling-units-data', {
+          wardId: targetWardId,
+        });
+      }
     });
 
     newSocket.on('disconnect', (reason) => {
@@ -109,19 +114,23 @@ export function PollingUnitsTab({ wardId }: PollingUnitsTabProps) {
       setIsConnected(false);
     });
 
-    newSocket.io.on('reconnect', (attempt) => {
-      console.log('🔁 PollingUnitsTab: Socket.IO reconnected after', attempt, 'attempts');
-      setIsConnected(true);
-      newSocket.emit('join-ward', {
-        wardId: targetWardId,
-        userId: user?.id,
-        role: user?.role,
-        userName: user?.name,
+      newSocket.io.on('reconnect', (attempt) => {
+        console.log('🔁 PollingUnitsTab: Socket.IO reconnected after', attempt, 'attempts');
+        setIsConnected(true);
+        if (isMyWards) {
+          newSocket.emit('join-lga-wards', { wardIds: user?.assignedWardIds || [] });
+        } else {
+          newSocket.emit('join-ward', {
+            wardId: targetWardId,
+            userId: user?.id,
+            role: user?.role,
+            userName: user?.name,
+          });
+          newSocket.emit('request-polling-units-data', {
+            wardId: targetWardId,
+          });
+        }
       });
-      newSocket.emit('request-polling-units-data', {
-        wardId: targetWardId,
-      });
-    });
 
     newSocket.io.on('reconnect_attempt', (attempt) => {
       console.log('🔁 PollingUnitsTab: Reconnection attempt:', attempt);
@@ -279,7 +288,7 @@ export function PollingUnitsTab({ wardId }: PollingUnitsTabProps) {
     }
 
     // If Socket.IO is connected, request data via socket
-    if (socket && isConnected) {
+    if (socket && isConnected && !isMyWards) {
       socket.emit('request-polling-units-data', {
         wardId: targetWardId,
       });
@@ -308,7 +317,10 @@ export function PollingUnitsTab({ wardId }: PollingUnitsTabProps) {
         throw new Error('No authentication token found');
       }
 
-      const response = await fetch(`${API_BASE_URL}/admin/ward/${targetWardId}/polling-units`, {
+      const url = isMyWards
+        ? `${API_BASE_URL}/admin/my-wards/polling-units`
+        : `${API_BASE_URL}/admin/ward/${targetWardId}/polling-units`;
+      const response = await fetch(url, {
         headers: withTenantHeaders({
           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',

@@ -117,6 +117,12 @@ const navItems: NavItem[] = [
         icon: <Map className="h-5 w-5" />,
         roles: ['Situation Room Admin', 'System Admin'],
       },
+      {
+        title: 'LGA Admin Access',
+        getHref: () => '/admin/state/lga-admins',
+        icon: <Shield className="h-5 w-5" />,
+        roles: ['State Admin'],
+      },
     ],
     getHref: function (role: string): string {
       throw new Error('Function not implemented.');
