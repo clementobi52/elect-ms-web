@@ -15,9 +15,16 @@ interface LgaWardScopePickerProps {
   allWards: boolean;
   assignedWardIds: string[];
   onChange: (next: { allWards: boolean; assignedWardIds: string[] }) => void;
+  assignmentsEndpoint?: string;
 }
 
-export function LgaWardScopePicker({ lgaId, allWards, assignedWardIds, onChange }: LgaWardScopePickerProps) {
+export function LgaWardScopePicker({
+  lgaId,
+  allWards,
+  assignedWardIds,
+  onChange,
+  assignmentsEndpoint = '/admin/lga-admin/assignments',
+}: LgaWardScopePickerProps) {
   const [availableWards, setAvailableWards] = useState<WardOption[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -31,7 +38,7 @@ export function LgaWardScopePicker({ lgaId, allWards, assignedWardIds, onChange 
       setLoading(true);
       try {
         const token = localStorage.getItem('authToken');
-        const res = await fetch(`${API_BASE_URL}/admin/lga-admin/assignments?lgaId=${lgaId}`, {
+        const res = await fetch(`${API_BASE_URL}${assignmentsEndpoint}?lgaId=${lgaId}`, {
           headers: withTenantHeaders({ Authorization: `Bearer ${token}` }),
         });
         if (res.ok && !cancelled) {
@@ -46,7 +53,7 @@ export function LgaWardScopePicker({ lgaId, allWards, assignedWardIds, onChange 
     };
     load();
     return () => { cancelled = true; };
-  }, [lgaId]);
+  }, [lgaId, assignmentsEndpoint]);
 
   if (!lgaId) return null;
 

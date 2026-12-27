@@ -20,6 +20,13 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 // Import components
 import { StatsCards } from '@/components/admin/ward/StatsCards';
@@ -27,7 +34,7 @@ import { ResultStatusCards } from '@/components/admin/ward/ResultStatusCards';
 import { PendingResultsTab } from '@/components/admin/ward/PendingResultsTab';
 import { PollingUnitsTab } from '@/components/admin/ward/PollingUnitsTab';
 import { AgentsTab } from '@/components/admin/ward/AgentsTab';
-import { WardAgentsMap } from '@/components/admin/ward/WardAgentsMap';
+import { LgaAgentsMap } from '@/components/admin/ward/LgaAgentsMap';
 import { IncidentsTab } from '@/components/admin/ward/IncidentsTab';
 import { PartiesQuickRef } from '@/components/admin/ward/PartiesQuickRef';
 import { NotificationsPanel } from '@/components/admin/NotificationsPanel';
@@ -55,13 +62,33 @@ const isValidUUID = (id: string): boolean => {
   return UUID_REGEX.test(id);
 };
 
+const ALL_WARDS = 'my-wards';
+
+interface AssignedWard {
+  id: string;
+  name: string;
+  code?: string;
+}
+
+interface WardScope {
+  lgaId: string | null;
+  lgaName: string | null;
+  allWards: boolean;
+  assignedWardIds: string[];
+  wards: AssignedWard[];
+}
+
 export default function WardAdminDashboard() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [wardName, setWardName] = useState<string>('');
+  const [scope, setScope] = useState<WardScope | null>(null);
+  const [selectedWard, setSelectedWard] = useState<string>(ALL_WARDS);
+  const [mapRefreshKey, setMapRefreshKey] = useState(0);
   const isSystemAdmin = user?.role === ROLES.SYSTEM_ADMIN;
+  const hasLgaScope = Boolean((user as any)?.lgaId);
   
   // Messaging Modal State
   const [showMessagingModal, setShowMessagingModal] = useState(false);
@@ -146,6 +173,10 @@ export default function WardAdminDashboard() {
     }
   };
 
+  const selectedWardId = selectedWard === ALL_WARDS ? null : selectedWard;
+  const wardQuery = selectedWardId ? `?wardId=${encodeURIComponent(selectedWardId)}` : '';
+  const targetWardId = selectedWardId || (user?.wardId as string | undefined) || ALL_WARDS;
+
   // ✅ Handle agent status update
   const handleAgentStatusUpdate = useCallback((payload: any) => {
     console.log('👤 Agent status update payload:', payload);
@@ -155,7 +186,7 @@ export default function WardAdminDashboard() {
       return;
     }
 
-    if (user?.wardId && payload.wardId && payload.wardId !== user.wardId) {
+    if (selectedWardId && payload.wardId && payload.wardId !== selectedWardId) {
       return;
     }
 
@@ -211,7 +242,7 @@ export default function WardAdminDashboard() {
     }
     
     console.log('⚠️ Unrecognized agent status payload format:', payload);
-  }, [user]);
+  }, [selectedWardId]);
 
   // ✅ Handle ward data update
   const handleWardDataUpdate = useCallback((payload: any) => {
@@ -439,23 +470,27 @@ export default function WardAdminDashboard() {
       console.log(`🔌 Socket connection status: ${connected}`);
       setIsConnected(connected);
       
-      if (connected && user?.wardId) {
-        sendSocketMessage('join-ward', {
-          wardId: user.wardId,
-          userId: user.id,
-          role: user.role,
-          userName: user.name
-        });
-        
-        sendSocketMessage('request-ward-data', {
-          wardId: user.wardId
-        });
-        
-        // ✅ Request incidents when connected
-        sendSocketMessage('request-incidents', {
-          wardId: user.wardId,
-          userId: user.id
-        });
+      if (connected) {
+        if (hasLgaScope && selectedWard === ALL_WARDS) {
+          sendSocketMessage('join-lga-wards', {
+            wardIds: (scope?.wards || []).map(w => w.id),
+            userId: user?.id,
+            role: user?.role,
+            userName: user?.name
+          });
+        } else if (targetWardId && targetWardId !== ALL_WARDS) {
+          sendSocketMessage('join-ward', {
+            wardId: targetWardId,
+            userId: user?.id,
+            role: user?.role,
+            userName: user?.name
+          });
+        }
+
+        if (targetWardId && targetWardId !== ALL_WARDS) {
+          sendSocketMessage('request-ward-data', { wardId: targetWardId });
+          sendSocketMessage('request-incidents', { wardId: targetWardId, userId: user?.id });
+        }
       }
     });
 
@@ -615,19 +650,21 @@ export default function WardAdminDashboard() {
 
     if (socket && socket.connected) {
       setIsConnected(true);
-      if (user?.wardId) {
+      if (hasLgaScope && selectedWard === ALL_WARDS) {
+        sendSocketMessage('join-lga-wards', {
+          wardIds: (scope?.wards || []).map(w => w.id),
+          userId: user?.id,
+          role: user?.role,
+          userName: user?.name
+        });
+      } else if (targetWardId && targetWardId !== ALL_WARDS) {
         sendSocketMessage('join-ward', {
-          wardId: user.wardId,
-          userId: user.id,
-          role: user.role,
-          userName: user.name
+          wardId: targetWardId,
+          userId: user?.id,
+          role: user?.role,
+          userName: user?.name
         });
-        
-        // ✅ Request incidents on initial connection
-        sendSocketMessage('request-incidents', {
-          wardId: user.wardId,
-          userId: user.id
-        });
+        sendSocketMessage('request-incidents', { wardId: targetWardId, userId: user?.id });
       }
     }
 
@@ -636,7 +673,7 @@ export default function WardAdminDashboard() {
       if (unsubMessages) unsubMessages();
       setSocketInitialized(false);
     };
-  }, [user, handleWardDataUpdate, handleAgentStatusUpdate, handleNewResult, handleResultApproved, handleResultRejected, handleNewIncident, handleIncidentUpdated, handleNewMessage]);
+  }, [user, hasLgaScope, selectedWard, targetWardId, scope, handleWardDataUpdate, handleAgentStatusUpdate, handleNewResult, handleResultApproved, handleResultRejected, handleNewIncident, handleIncidentUpdated, handleNewMessage]);
 
   const fetchAllData = async (showRefreshToast = false) => {
     if (isSystemAdmin) {
@@ -644,7 +681,7 @@ export default function WardAdminDashboard() {
       return;
     }
 
-    if (!user?.wardId) {
+    if (!user?.wardId && !hasLgaScope) {
       console.error('No ward ID found');
       setLoading(false);
       return;
@@ -668,50 +705,100 @@ export default function WardAdminDashboard() {
         'Content-Type': 'application/json'
       });
 
-      const [dashboardRes, statsRes, resultsRes, partiesRes, incidentsRes, wardRes] = await Promise.all([
-        fetch(`${API_BASE_URL}/protected/dashboard`, { headers }),
-        fetch(`${API_BASE_URL}/admin/ward/${user.wardId}/stats`, { headers }),
-        fetch(`${API_BASE_URL}/admin/ward/${user.wardId}/pending-results`, { headers }),
-        fetch(`${API_BASE_URL}/parties`, { headers }),
-        fetch(`${API_BASE_URL}/admin/ward/${user.wardId}/incidents`, { headers }),
-        fetch(`${API_BASE_URL}/admin/wards/${user.wardId}`, { headers })
-      ]);
+      if (hasLgaScope) {
+        const scopeRes = await fetch(`${API_BASE_URL}/admin/my-wards/scope`, { headers });
+        if (!scopeRes.ok) throw new Error('Failed to fetch ward scope');
+        const scopeData = await scopeRes.json();
+        setScope(scopeData);
+        setWardName(scopeData.lgaName || 'My Wards');
 
-      if (!dashboardRes.ok) {
-        throw new Error('Failed to fetch dashboard data');
-      }
+        const effectiveWard = selectedWard === ALL_WARDS ? '' : `?wardId=${encodeURIComponent(selectedWard)}`;
+        const [dashboardRes, statsRes, resultsRes, partiesRes, incidentsRes] = await Promise.all([
+          fetch(`${API_BASE_URL}/admin/my-wards/dashboard${effectiveWard}`, { headers }),
+          fetch(`${API_BASE_URL}/admin/my-wards/stats${effectiveWard}`, { headers }),
+          fetch(`${API_BASE_URL}/admin/my-wards/pending-results${effectiveWard}`, { headers }),
+          fetch(`${API_BASE_URL}/parties`, { headers }),
+          fetch(`${API_BASE_URL}/admin/my-wards/incidents${effectiveWard}`, { headers }),
+        ]);
 
-      const dashboardData = await dashboardRes.json();
-      setDashboardData(dashboardData);
+        if (!dashboardRes.ok) throw new Error('Failed to fetch dashboard data');
+        const dashboardData = await dashboardRes.json();
+        setDashboardData({
+          pollingAgents: (dashboardData.agents || []).map((a: any) => ({
+            id: a.id,
+            name: a.name,
+            email: a.email,
+            status: a.status,
+            updatedAt: a.updatedAt,
+            assignedPollingUnit: a.pollingUnit ? { id: a.pollingUnit.id, name: a.pollingUnit.name } : undefined,
+            ward: a.ward,
+            lga: a.lga,
+            lastKnownLocation: a.lastKnownLatitude != null && a.lastKnownLongitude != null
+              ? { latitude: Number(a.lastKnownLatitude), longitude: Number(a.lastKnownLongitude) }
+              : undefined,
+            resultsSubmitted: a.resultsSubmitted || 0,
+          })),
+        } as any);
 
-      if (wardRes.ok) {
-        const wardData = await wardRes.json();
-        setWardName(wardData.name);
-      }
+        if (statsRes.ok) setWardStats(await statsRes.json());
+        if (resultsRes.ok) {
+          const resultsData = await resultsRes.json();
+          setPendingResults(Array.isArray(resultsData) ? resultsData : resultsData?.results || resultsData?.data || []);
+        }
+        if (partiesRes.ok) {
+          const partiesData = await partiesRes.json();
+          const partyMap: Record<string, Party> = {};
+          (partiesData.parties || []).forEach((party: Party) => { partyMap[party.id] = party; });
+          setParties(partyMap);
+          setPartiesList(partiesData.parties || []);
+        }
+        if (incidentsRes.ok) setIncidents(await incidentsRes.json());
+      } else {
+        const [dashboardRes, statsRes, resultsRes, partiesRes, incidentsRes, wardRes] = await Promise.all([
+          fetch(`${API_BASE_URL}/protected/dashboard`, { headers }),
+          fetch(`${API_BASE_URL}/admin/ward/${user!.wardId}/stats`, { headers }),
+          fetch(`${API_BASE_URL}/admin/ward/${user!.wardId}/pending-results`, { headers }),
+          fetch(`${API_BASE_URL}/parties`, { headers }),
+          fetch(`${API_BASE_URL}/admin/ward/${user!.wardId}/incidents`, { headers }),
+          fetch(`${API_BASE_URL}/admin/wards/${user!.wardId}`, { headers })
+        ]);
 
-      if (statsRes.ok) {
-        const statsData = await statsRes.json();
-        setWardStats(statsData);
-      }
+        if (!dashboardRes.ok) {
+          throw new Error('Failed to fetch dashboard data');
+        }
 
-      if (resultsRes.ok) {
-        const resultsData = await resultsRes.json();
-        setPendingResults(Array.isArray(resultsData) ? resultsData : resultsData?.results || resultsData?.data || []);
-      }
+        const dashboardData = await dashboardRes.json();
+        setDashboardData(dashboardData);
 
-      if (partiesRes.ok) {
-        const partiesData = await partiesRes.json();
-        const partyMap: Record<string, Party> = {};
-        partiesData.parties.forEach((party: Party) => {
-          partyMap[party.id] = party;
-        });
-        setParties(partyMap);
-        setPartiesList(partiesData.parties);
-      }
+        if (wardRes.ok) {
+          const wardData = await wardRes.json();
+          setWardName(wardData.name);
+        }
 
-      if (incidentsRes.ok) {
-        const incidentsData = await incidentsRes.json();
-        setIncidents(incidentsData);
+        if (statsRes.ok) {
+          const statsData = await statsRes.json();
+          setWardStats(statsData);
+        }
+
+        if (resultsRes.ok) {
+          const resultsData = await resultsRes.json();
+          setPendingResults(Array.isArray(resultsData) ? resultsData : resultsData?.results || resultsData?.data || []);
+        }
+
+        if (partiesRes.ok) {
+          const partiesData = await partiesRes.json();
+          const partyMap: Record<string, Party> = {};
+          partiesData.parties.forEach((party: Party) => {
+            partyMap[party.id] = party;
+          });
+          setParties(partyMap);
+          setPartiesList(partiesData.parties);
+        }
+
+        if (incidentsRes.ok) {
+          const incidentsData = await incidentsRes.json();
+          setIncidents(incidentsData);
+        }
       }
 
       await fetchUnreadCount();
@@ -766,7 +853,7 @@ export default function WardAdminDashboard() {
         unsubscribeMessages();
       }
     };
-  }, [user]);
+  }, [user, selectedWard]);
 
   // Transform polling agents for UI
   const pollingUnits: PollingUnit[] = dashboardData?.pollingAgents?.map((agent, index) => {
@@ -1063,13 +1150,29 @@ export default function WardAdminDashboard() {
           </div>
         )}
 
-        <div className="flex justify-between items-center">
+        <div className="flex justify-between items-center gap-3 flex-wrap">
           <div className="flex items-center gap-2">
             <h2 className="text-2xl font-bold">Overview</h2>
             <Badge variant="outline" className="ml-2">
               {isConnected ? 'Live Updates' : 'Offline'}
             </Badge>
           </div>
+          {hasLgaScope && scope?.wards?.length ? (
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-muted-foreground">Ward scope</span>
+              <Select value={selectedWard} onValueChange={(v) => { setSelectedWard(v); setMapRefreshKey(k => k + 1); }}>
+                <SelectTrigger className="w-[260px]">
+                  <SelectValue placeholder="Select ward" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL_WARDS}>All assigned wards ({scope.wards.length})</SelectItem>
+                  {scope.wards.map((w) => (
+                    <SelectItem key={w.id} value={w.id}>{w.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
         </div>
 
         <StatsCards stats={wardStats} />
@@ -1111,15 +1214,27 @@ export default function WardAdminDashboard() {
           </TabsContent>
 
           <TabsContent value="polling-units">
-            <PollingUnitsTab wardId={user?.wardId} />
+            <PollingUnitsTab wardId={hasLgaScope ? targetWardId : user?.wardId} />
           </TabsContent>
 
           <TabsContent value="agents">
-            <AgentsTab wardId={user?.wardId} />
+            <AgentsTab wardId={hasLgaScope ? targetWardId : user?.wardId} />
           </TabsContent>
 
           <TabsContent value="map">
-            <WardAgentsMap height="calc(100vh - 340px)" />
+            {hasLgaScope ? (
+              <LgaAgentsMap
+                wardId={selectedWard}
+                refreshKey={mapRefreshKey}
+                height="calc(100vh - 340px)"
+              />
+            ) : (
+              <LgaAgentsMap
+                wardId={user?.wardId || ''}
+                refreshKey={mapRefreshKey}
+                height="calc(100vh - 340px)"
+              />
+            )}
           </TabsContent>
 
           <TabsContent value="incidents">

@@ -46,11 +46,11 @@ export const roleOptions: RoleOption[] = [
     value: 'Ward Admin',
     label: 'Ward Admin',
     icon: Building2,
-    scope: 'Single ward',
-    requiredAssignment: 'ward',
+    scope: 'All or selected wards in one LGA',
+    requiredAssignment: 'lga',
     permissions: [
-      'View polling units, agents and incidents in the ward',
-      'Review and approve results for the ward',
+      'View polling units, agents and incidents across assigned wards',
+      'Review and approve results within assigned wards',
     ],
     classes: {
       border: 'border-green-500',

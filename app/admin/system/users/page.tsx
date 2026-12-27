@@ -469,6 +469,17 @@ export default function AdminUsersPage() {
         return;
       }
 
+      if (['LGA Admin', 'Ward Admin'].includes(formData.role)) {
+        if (!formData.lgaId) {
+          setFormError('Please select an LGA');
+          return;
+        }
+        if (!allLgaWards && assignedWardIds.length === 0) {
+          setFormError('Select at least one ward, or enable "Manage all wards in this LGA"');
+          return;
+        }
+      }
+
       const token = localStorage.getItem('authToken');
       const response = await fetch(`${API_BASE_URL}/admin/system/create-user`, {
         method: 'POST',
@@ -486,7 +497,7 @@ export default function AdminUsersPage() {
           zoneId: formData.zoneId || undefined,
           lgaId: formData.lgaId || undefined,
           stateId: formData.stateId || undefined,
-          ...(formData.role === 'LGA Admin'
+          ...(['LGA Admin', 'Ward Admin'].includes(formData.role)
             ? { allLgaWards, assignedWardIds: allLgaWards ? undefined : assignedWardIds }
             : {}),
         })
@@ -539,6 +550,17 @@ export default function AdminUsersPage() {
         return;
       }
 
+      if (['LGA Admin', 'Ward Admin'].includes(formData.role)) {
+        if (!formData.lgaId) {
+          setFormError('Please select an LGA');
+          return;
+        }
+        if (!allLgaWards && assignedWardIds.length === 0) {
+          setFormError('Select at least one ward, or enable "Manage all wards in this LGA"');
+          return;
+        }
+      }
+
       const token = localStorage.getItem('authToken');
       const response = await fetch(`${API_BASE_URL}/admin/system/users/${selectedUser.id}`, {
         method: 'PUT',
@@ -556,7 +578,7 @@ export default function AdminUsersPage() {
           lgaId: formData.lgaId || undefined,
           stateId: formData.stateId || undefined,
           status: formData.status || 'Active',
-          ...(formData.role === 'LGA Admin'
+          ...(['LGA Admin', 'Ward Admin'].includes(formData.role)
             ? { allLgaWards, assignedWardIds: allLgaWards ? undefined : assignedWardIds }
             : {}),
         })
@@ -662,10 +684,11 @@ export default function AdminUsersPage() {
     setFormError(null);
     setIsEditDialogOpen(true);
 
-    if (user.role === 'LGA Admin') {
+    if (['LGA Admin', 'Ward Admin'].includes(user.role)) {
       try {
         const token = localStorage.getItem('authToken');
-        const res = await fetch(`${API_BASE_URL}/admin/lga-admin/assignments?adminId=${user.id}`, {
+        const endpoint = user.role === 'Ward Admin' ? '/admin/ward-admin/assignments' : '/admin/lga-admin/assignments';
+        const res = await fetch(`${API_BASE_URL}${endpoint}?adminId=${user.id}`, {
           headers: withTenantHeaders({ 'Authorization': `Bearer ${token}` })
         });
         if (res.ok) {
@@ -675,7 +698,7 @@ export default function AdminUsersPage() {
           setAssignedWardIds(allWards ? [] : (data.assignedWardIds || []));
         }
       } catch (error) {
-        console.error('Error fetching LGA Admin assignments:', error);
+        console.error('Error fetching ward scope assignments:', error);
       }
     } else {
       setAllLgaWards(true);
@@ -1409,19 +1432,51 @@ export default function AdminUsersPage() {
                 )}
 
                 {formData.role === 'Ward Admin' && (
-                  <div>
-                    <Label htmlFor="ward">Ward *</Label>
-                    <select
-                      id="ward"
-                      className="w-full mt-1 px-3 py-2 bg-background border rounded-md"
-                      value={formData.wardId}
-                      onChange={(e) => setFormData({ ...formData, wardId: e.target.value })}
-                    >
-                      <option value="">Select a ward...</option>
-                      {wards.map((ward) => (
-                        <option key={ward.id} value={ward.id}>{ward.name}</option>
-                      ))}
-                    </select>
+                  <div className="space-y-3">
+                    <div>
+                      <Label htmlFor="wardAdminState">State</Label>
+                      <select
+                        id="wardAdminState"
+                        className="w-full mt-1 px-3 py-2 bg-background border rounded-md"
+                        value={formData.stateId}
+                        onChange={(e) => setFormData({ ...formData, stateId: e.target.value, lgaId: '' })}
+                      >
+                        <option value="">All states</option>
+                        {states.map((state) => (
+                          <option key={state.id} value={state.id}>{state.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <Label htmlFor="wardAdminLga">LGA *</Label>
+                      <select
+                        id="wardAdminLga"
+                        className="w-full mt-1 px-3 py-2 bg-background border rounded-md"
+                        value={formData.lgaId}
+                        onChange={(e) => {
+                          setFormData({ ...formData, lgaId: e.target.value });
+                          setAssignedWardIds([]);
+                          setAllLgaWards(true);
+                        }}
+                      >
+                        <option value="">Select an LGA...</option>
+                        {lgas
+                          .filter((lga: any) => !formData.stateId || lga.state_id === formData.stateId || lga.stateId === formData.stateId)
+                          .map((lga) => (
+                            <option key={lga.id} value={lga.id}>{lga.name}</option>
+                          ))}
+                      </select>
+                    </div>
+                    <LgaWardScopePicker
+                      lgaId={formData.lgaId}
+                      allWards={allLgaWards}
+                      assignedWardIds={assignedWardIds}
+                      assignmentsEndpoint="/admin/ward-admin/assignments"
+                      onChange={(next) => {
+                        setAllLgaWards(next.allWards);
+                        setAssignedWardIds(next.assignedWardIds);
+                      }}
+                    />
                   </div>
                 )}
 
@@ -1612,19 +1667,51 @@ export default function AdminUsersPage() {
                 )}
 
                 {formData.role === 'Ward Admin' && (
-                  <div>
-                    <Label htmlFor="editWard">Ward</Label>
-                    <select
-                      id="editWard"
-                      className="w-full mt-1 px-3 py-2 bg-background border rounded-md"
-                      value={formData.wardId}
-                      onChange={(e) => setFormData({ ...formData, wardId: e.target.value })}
-                    >
-                      <option value="">Select a ward...</option>
-                      {wards.map((ward) => (
-                        <option key={ward.id} value={ward.id}>{ward.name}</option>
-                      ))}
-                    </select>
+                  <div className="space-y-3">
+                    <div>
+                      <Label htmlFor="editWardAdminState">State</Label>
+                      <select
+                        id="editWardAdminState"
+                        className="w-full mt-1 px-3 py-2 bg-background border rounded-md"
+                        value={formData.stateId}
+                        onChange={(e) => setFormData({ ...formData, stateId: e.target.value, lgaId: '' })}
+                      >
+                        <option value="">All states</option>
+                        {states.map((state) => (
+                          <option key={state.id} value={state.id}>{state.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <Label htmlFor="editWardAdminLga">LGA</Label>
+                      <select
+                        id="editWardAdminLga"
+                        className="w-full mt-1 px-3 py-2 bg-background border rounded-md"
+                        value={formData.lgaId}
+                        onChange={(e) => {
+                          setFormData({ ...formData, lgaId: e.target.value });
+                          setAssignedWardIds([]);
+                          setAllLgaWards(true);
+                        }}
+                      >
+                        <option value="">Select an LGA...</option>
+                        {lgas
+                          .filter((lga: any) => !formData.stateId || lga.state_id === formData.stateId || lga.stateId === formData.stateId)
+                          .map((lga) => (
+                            <option key={lga.id} value={lga.id}>{lga.name}</option>
+                          ))}
+                      </select>
+                    </div>
+                    <LgaWardScopePicker
+                      lgaId={formData.lgaId}
+                      allWards={allLgaWards}
+                      assignedWardIds={assignedWardIds}
+                      assignmentsEndpoint="/admin/ward-admin/assignments"
+                      onChange={(next) => {
+                        setAllLgaWards(next.allWards);
+                        setAssignedWardIds(next.assignedWardIds);
+                      }}
+                    />
                   </div>
                 )}
 

@@ -143,13 +143,14 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
       });
     }
 
-    if (user.role === 'LGA Admin' && user.lgaId) {
+    if (['LGA Admin', 'Ward Admin'].includes(user.role) && user.lgaId) {
       let cancelled = false;
+      const endpoint = user.role === 'Ward Admin' ? '/admin/ward-admin/assignments' : '/admin/lga-admin/assignments';
       const loadAssignments = async () => {
         try {
           const token = localStorage.getItem('authToken');
           const res = await fetch(
-            `${API_BASE_URL}/admin/lga-admin/assignments?adminId=${user.id}`,
+            `${API_BASE_URL}${endpoint}?adminId=${user.id}`,
             { headers: withTenantHeaders({ Authorization: `Bearer ${token}` }) }
           );
           if (res.ok && !cancelled) {
@@ -365,9 +366,15 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
         setError('Please select a polling unit');
         return;
       }
-      if (formData.role === 'Ward Admin' && !formData.wardId) {
-        setError('Please select a ward');
-        return;
+      if (formData.role === 'Ward Admin') {
+        if (!formData.lgaId) {
+          setError('Please select an LGA');
+          return;
+        }
+        if (!formData.allLgaWards && formData.assignedWardIds.length === 0) {
+          setError('Select at least one ward, or enable "Manage all wards in this LGA"');
+          return;
+        }
       }
       if (formData.role === 'LGA Admin') {
         if (!formData.lgaId) {
@@ -406,10 +413,11 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
           if (formData.zoneId) payload.zoneId = formData.zoneId;
         }
       } else if (formData.role === 'Ward Admin') {
-        payload.wardId = formData.wardId;
-        // ✅ Include zoneId if auto-detected or manually set
-        if (formData.zoneId) {
-          payload.zoneId = formData.zoneId;
+        payload.lgaId = formData.lgaId;
+        payload.allLgaWards = formData.allLgaWards;
+        payload.assignedWardIds = formData.allLgaWards ? [] : formData.assignedWardIds;
+        if (formData.stateId) {
+          payload.stateId = formData.stateId;
         }
       } else if (formData.role === 'LGA Admin') {
         payload.lgaId = formData.lgaId;
@@ -816,63 +824,59 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
 
               {isWardAdmin && (
                 <div className="mt-2 space-y-3">
-                  {/* Zone filter */}
                   <div>
                     <Label className="text-xs font-medium text-gray-600 flex items-center gap-1">
-                      <Users className="h-3.5 w-3.5" />
-                      Filter by Zone
+                      <Map className="h-3.5 w-3.5" />
+                      State
                     </Label>
                     <SearchableSelectServer
-                      value={filterZoneId}
-                      onChange={handleZoneFilterChange}
-                      fetchOptions={searchZones}
-                      placeholder="All zones"
+                      value={filterStateId}
+                      onChange={(value) => {
+                        setFilterStateId(value);
+                        setFormData(prev => ({ ...prev, lgaId: '', stateId: value, allLgaWards: true, assignedWardIds: [] }));
+                      }}
+                      fetchOptions={searchStates}
+                      placeholder="All states"
                       searchPlaceholder="Type to search..."
                       emptyMessage="No states found"
                       className="mt-1"
-                      initialOptions={zones.slice(0, 20)}
                     />
                     <p className="text-xs text-gray-400 mt-1">
-                      Optional - narrows the ward list below
+                      Optional - narrows the LGA list below
                     </p>
                   </div>
 
                   <div>
                     <Label className="text-xs font-medium text-gray-600 flex items-center gap-1">
                       <Building2 className="h-3.5 w-3.5" />
-                      Ward <span className="text-red-500">*</span>
+                      LGA <span className="text-red-500">*</span>
                     </Label>
                     <SearchableSelectServer
-                      value={formData.wardId}
-                      onChange={handleWardChange}
-                      fetchOptions={searchWards}
-                      fetchParams={filterZoneId ? { zoneId: filterZoneId } : undefined}
-                      placeholder={filterZoneId ? 'Select a ward in zone...' : 'Search ward...'}
+                      value={formData.lgaId}
+                      onChange={(value) => setFormData(prev => ({
+                        ...prev,
+                        lgaId: value,
+                        allLgaWards: true,
+                        assignedWardIds: [],
+                      }))}
+                      fetchOptions={searchLgas}
+                      fetchParams={filterStateId ? { stateId: filterStateId } : undefined}
+                      placeholder={filterStateId ? 'Select an LGA in state...' : 'Search LGA...'}
                       searchPlaceholder="Type to search..."
-                      emptyMessage="No wards found"
+                      emptyMessage="No LGAs found"
                       className="mt-1"
-                      initialOptions={wards.slice(0, 20)}
                     />
-                    
-                    {/* ✅ Show auto-detected zone for Ward Admin */}
-                    {formData.wardId && autoDetectedZone && (
-                      <div className="mt-2 p-2 bg-green-50 border border-green-200 rounded-md flex items-center gap-2">
-                        <CheckCircle className="h-4 w-4 text-green-500" />
-                        <span className="text-sm text-green-700">
-                          Zone auto-detected: <strong>{autoDetectedZone.name}</strong>
-                        </span>
-                      </div>
-                    )}
-                    
-                    {formData.wardId && !autoDetectedZone && (
-                      <div className="mt-2 p-2 bg-yellow-50 border border-yellow-200 rounded-md flex items-center gap-2">
-                        <AlertTriangle className="h-4 w-4 text-yellow-500" />
-                        <span className="text-sm text-yellow-700">
-                          No state found for this ward. Please select manually.
-                        </span>
-                      </div>
-                    )}
                   </div>
+
+                  <LgaWardScopePicker
+                    lgaId={formData.lgaId}
+                    allWards={formData.allLgaWards}
+                    assignedWardIds={formData.assignedWardIds}
+                    assignmentsEndpoint="/admin/ward-admin/assignments"
+                    onChange={({ allWards, assignedWardIds }) =>
+                      setFormData(prev => ({ ...prev, allLgaWards: allWards, assignedWardIds }))
+                    }
+                  />
                 </div>
               )}
 
@@ -1074,7 +1078,7 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
                 <Info className="h-4 w-4 text-gray-500" />
                 <span className="text-sm text-gray-600">
                   {formData.role === 'Polling Agent' && 'Assign a polling unit to this agent'}
-                  {formData.role === 'Ward Admin' && 'Assign a single ward to this admin'}
+                  {formData.role === 'Ward Admin' && 'Assign all or selected wards within one LGA'}
                   {formData.role === 'LGA Admin' && (formData.allLgaWards
                     ? 'This LGA Admin manages all wards in the selected LGA'
                     : `This LGA Admin manages ${formData.assignedWardIds.length} selected ward(s) in the LGA`)}
