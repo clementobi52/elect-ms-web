@@ -2,12 +2,13 @@
 
 import { Ward, Pagination } from '@/components/admin/system-admin/types';
 import { withTenantHeaders } from '@/lib/tenant';
+import { apiClient } from '@/lib/api/client';
 import { API_BASE_URL, AGENT_ONLINE_WINDOW_MS } from '@/lib/config';
 
 
 // Helper to get auth headers
 const getHeaders = () => {
-  const token = localStorage.getItem('authToken');
+  const token = apiClient.getAuthToken();
   return {
     'Authorization': `Bearer ${token}`,
     'Content-Type': 'application/json',
@@ -26,7 +27,7 @@ const handleResponse = async (response: Response) => {
 // ==================== MAIN DATA FETCHING ====================
 
 export const fetchAllData = async (API_BASE_URL: string) => {
-  const token = localStorage.getItem('authToken');
+  const token = apiClient.getAuthToken();
   
   if (!token) {
     throw new Error('No authentication token found');
@@ -153,7 +154,7 @@ export interface LgaRecord {
 }
 
 export const fetchStates = async (API_BASE_URL: string): Promise<StateRecord[]> => {
-  const token = localStorage.getItem('authToken');
+  const token = apiClient.getAuthToken();
   const response = await fetch(`${API_BASE_URL}/admin/system/states?limit=1000`, {
     headers: withTenantHeaders({ 'Authorization': `Bearer ${token}` })
   });
@@ -165,7 +166,7 @@ export const fetchStates = async (API_BASE_URL: string): Promise<StateRecord[]> 
 };
 
 export const fetchLgas = async (API_BASE_URL: string): Promise<LgaRecord[]> => {
-  const token = localStorage.getItem('authToken');
+  const token = apiClient.getAuthToken();
   const response = await fetch(`${API_BASE_URL}/admin/system/lgas?limit=1000`, {
     headers: withTenantHeaders({ 'Authorization': `Bearer ${token}` })
   });
@@ -179,7 +180,7 @@ export const fetchLgas = async (API_BASE_URL: string): Promise<LgaRecord[]> => {
 // ==================== ZONES ====================
 
 export const fetchZonesPaginated = async (API_BASE_URL: string, page: number) => {
-  const token = localStorage.getItem('authToken');
+  const token = apiClient.getAuthToken();
   const response = await fetch(`${API_BASE_URL}/admin/system/zones/paginated?page=${page}&limit=10`, {
     headers: withTenantHeaders({ 'Authorization': `Bearer ${token}` })
   });
@@ -191,7 +192,7 @@ export const fetchZonesPaginated = async (API_BASE_URL: string, page: number) =>
 };
 
 export const createZone = async (API_BASE_URL: string, name: string) => {
-  const token = localStorage.getItem('authToken');
+  const token = apiClient.getAuthToken();
   const response = await fetch(`${API_BASE_URL}/admin/system/zones`, {
     method: 'POST',
     headers: withTenantHeaders({
@@ -204,7 +205,7 @@ export const createZone = async (API_BASE_URL: string, name: string) => {
 };
 
 export const updateZone = async (API_BASE_URL: string, id: string, name: string) => {
-  const token = localStorage.getItem('authToken');
+  const token = apiClient.getAuthToken();
   const response = await fetch(`${API_BASE_URL}/admin/system/zones/${id}`, {
     method: 'PUT',
     headers: withTenantHeaders({
@@ -217,7 +218,7 @@ export const updateZone = async (API_BASE_URL: string, id: string, name: string)
 };
 
 export const deleteZone = async (API_BASE_URL: string, id: string) => {
-  const token = localStorage.getItem('authToken');
+  const token = apiClient.getAuthToken();
   const response = await fetch(`${API_BASE_URL}/admin/system/zones/${id}`, {
     method: 'DELETE',
     headers: withTenantHeaders({ 'Authorization': `Bearer ${token}` })
@@ -233,7 +234,7 @@ export const fetchWardsPaginated = async (
   filters?: any
 ): Promise<{ data: Ward[]; pagination: Pagination }> => {
   try {
-    const token = localStorage.getItem('authToken');
+    const token = apiClient.getAuthToken();
     if (!token) {
       console.warn('No auth token found');
       return { data: [], pagination: { page: 1, limit: 10, total: 0, totalPages: 0 } };
@@ -307,7 +308,7 @@ export const fetchWardsPaginated = async (
 };
 
 export const updateWard = async (API_BASE_URL: string, id: string, name: string) => {
-  const token = localStorage.getItem('authToken');
+  const token = apiClient.getAuthToken();
   const response = await fetch(`${API_BASE_URL}/admin/system/wards/${id}`, {
     method: 'PUT',
     headers: withTenantHeaders({
@@ -320,7 +321,7 @@ export const updateWard = async (API_BASE_URL: string, id: string, name: string)
 };
 
 export const deleteWard = async (API_BASE_URL: string, id: string) => {
-  const token = localStorage.getItem('authToken');
+  const token = apiClient.getAuthToken();
   const response = await fetch(`${API_BASE_URL}/admin/system/wards/${id}`, {
     method: 'DELETE',
     headers: withTenantHeaders({ 'Authorization': `Bearer ${token}` })
@@ -329,7 +330,7 @@ export const deleteWard = async (API_BASE_URL: string, id: string) => {
 };
 
 export const fetchWardsInZone = async (API_BASE_URL: string, zoneId: string) => {
-  const token = localStorage.getItem('authToken');
+  const token = apiClient.getAuthToken();
   const response = await fetch(`${API_BASE_URL}/admin/system/zones/${zoneId}/wards`, {
     headers: withTenantHeaders({ 'Authorization': `Bearer ${token}` })
   });
@@ -341,7 +342,7 @@ export const fetchWardsInZone = async (API_BASE_URL: string, zoneId: string) => 
 };
 
 export const createWard = async (API_BASE_URL: string, data: { name: string; zoneId: string }) => {
-  const token = localStorage.getItem('authToken');
+  const token = apiClient.getAuthToken();
   const response = await fetch(`${API_BASE_URL}/admin/system/wards`, {
     method: 'POST',
     headers: withTenantHeaders({
@@ -361,7 +362,7 @@ export const fetchPollingUnits = async (
   filters: any = {}
 ): Promise<any> => {
   try {
-    const token = localStorage.getItem('authToken');
+    const token = apiClient.getAuthToken();
     if (!token) {
       throw new Error('No authentication token found');
     }
@@ -455,13 +456,13 @@ export const fetchPollingUnits = async (
       stats: data.stats || {},
       filters: data.filters || {},
     };
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('❌ API Error in fetchPollingUnits:', error);
-    
-    if (error.name === 'AbortError') {
+    const err = error as { name?: string; message?: string };
+    if (err.name === 'AbortError') {
       throw new Error('Request timed out. The server is taking too long to respond. Please try again with fewer filters.');
     }
-    if (error.message.includes('Failed to fetch') || error.message.includes('NetworkError')) {
+    if (String(err.message || '').includes('Failed to fetch') || String(err.message || '').includes('NetworkError')) {
       throw new Error('Network error. Please check your connection.');
     }
     throw error;
@@ -473,7 +474,7 @@ export const fetchUnassignedPollingUnits = async (
   page: number = 1
 ): Promise<any> => {
   try {
-    const token = localStorage.getItem('authToken');
+    const token = apiClient.getAuthToken();
     if (!token) {
       throw new Error('No authentication token found');
     }
@@ -525,7 +526,7 @@ export const fetchUnassignedPollingUnits = async (
 };
 
 export const createPollingUnit = async (API_BASE_URL: string, data: any) => {
-  const token = localStorage.getItem('authToken');
+  const token = apiClient.getAuthToken();
   const response = await fetch(`${API_BASE_URL}/admin/polling-units`, {
     method: 'POST',
     headers: withTenantHeaders({
@@ -538,7 +539,7 @@ export const createPollingUnit = async (API_BASE_URL: string, data: any) => {
 };
 
 export const updatePollingUnit = async (API_BASE_URL: string, id: string, data: any) => {
-  const token = localStorage.getItem('authToken');
+  const token = apiClient.getAuthToken();
   const response = await fetch(`${API_BASE_URL}/admin/polling-units/${id}`, {
     method: 'PUT',
     headers: withTenantHeaders({
@@ -551,7 +552,7 @@ export const updatePollingUnit = async (API_BASE_URL: string, id: string, data: 
 };
 
 export const deletePollingUnit = async (API_BASE_URL: string, id: string) => {
-  const token = localStorage.getItem('authToken');
+  const token = apiClient.getAuthToken();
   const response = await fetch(`${API_BASE_URL}/admin/polling-units/${id}`, {
     method: 'DELETE',
     headers: withTenantHeaders({ 'Authorization': `Bearer ${token}` })
@@ -560,7 +561,7 @@ export const deletePollingUnit = async (API_BASE_URL: string, id: string) => {
 };
 
 export const bulkImportPollingUnits = async (API_BASE_URL: string, pollingUnits: any[]) => {
-  const token = localStorage.getItem('authToken');
+  const token = apiClient.getAuthToken();
   const response = await fetch(`${API_BASE_URL}/admin/polling-units/bulk-import`, {
     method: 'POST',
     headers: withTenantHeaders({
@@ -575,7 +576,7 @@ export const bulkImportPollingUnits = async (API_BASE_URL: string, pollingUnits:
 // ==================== USERS ====================
 
 export const createUser = async (API_BASE_URL: string, userData: any) => {
-  const token = localStorage.getItem('authToken');
+  const token = apiClient.getAuthToken();
   const response = await fetch(`${API_BASE_URL}/admin/system/create-user`, {
     method: 'POST',
     headers: withTenantHeaders({
@@ -588,7 +589,7 @@ export const createUser = async (API_BASE_URL: string, userData: any) => {
 };
 
 export const updateUser = async (API_BASE_URL: string, id: string, userData: any) => {
-  const token = localStorage.getItem('authToken');
+  const token = apiClient.getAuthToken();
   const response = await fetch(`${API_BASE_URL}/admin/system/users/${id}`, {
     method: 'PUT',
     headers: withTenantHeaders({
@@ -601,7 +602,7 @@ export const updateUser = async (API_BASE_URL: string, id: string, userData: any
 };
 
 export const deleteUser = async (API_BASE_URL: string, id: string) => {
-  const token = localStorage.getItem('authToken');
+  const token = apiClient.getAuthToken();
   const response = await fetch(`${API_BASE_URL}/admin/system/users/${id}`, {
     method: 'DELETE',
     headers: withTenantHeaders({ 'Authorization': `Bearer ${token}` })
@@ -620,7 +621,7 @@ export const fetchAgents = async (
   filters: any = {}
 ): Promise<any> => {
   try {
-    const token = localStorage.getItem('authToken');
+    const token = apiClient.getAuthToken();
     if (!token) {
       throw new Error('No authentication token found');
     }
@@ -709,7 +710,7 @@ export const fetchAgents = async (
  */
 export const fetchAgentById = async (baseUrl: string, id: string): Promise<any> => {
   try {
-    const token = localStorage.getItem('authToken');
+    const token = apiClient.getAuthToken();
     if (!token) {
       throw new Error('No authentication token found');
     }
@@ -747,7 +748,7 @@ export const fetchAgentById = async (baseUrl: string, id: string): Promise<any> 
  */
 export const updateAgent = async (baseUrl: string, id: string, agentData: any): Promise<any> => {
   try {
-    const token = localStorage.getItem('authToken');
+    const token = apiClient.getAuthToken();
     if (!token) {
       throw new Error('No authentication token found');
     }
@@ -786,7 +787,7 @@ export const updateAgent = async (baseUrl: string, id: string, agentData: any): 
  */
 export const deleteAgent = async (baseUrl: string, id: string): Promise<any> => {
   try {
-    const token = localStorage.getItem('authToken');
+    const token = apiClient.getAuthToken();
     if (!token) {
       throw new Error('No authentication token found');
     }
@@ -829,7 +830,7 @@ export interface PartyData {
 }
 
 export const fetchParties = async (API_BASE_URL: string) => {
-  const token = localStorage.getItem('authToken');
+  const token = apiClient.getAuthToken();
   const response = await fetch(`${API_BASE_URL}/parties`, {
     headers: withTenantHeaders({ 'Authorization': `Bearer ${token}` })
   });
@@ -842,7 +843,7 @@ export const fetchParties = async (API_BASE_URL: string) => {
 };
 
 export const createParty = async (API_BASE_URL: string, data: PartyData) => {
-  const token = localStorage.getItem('authToken');
+  const token = apiClient.getAuthToken();
   const response = await fetch(`${API_BASE_URL}/parties/add`, {
     method: 'POST',
     headers: withTenantHeaders({
@@ -860,7 +861,7 @@ export const createParty = async (API_BASE_URL: string, data: PartyData) => {
 };
 
 export const updateParty = async (API_BASE_URL: string, id: string, data: PartyData) => {
-  const token = localStorage.getItem('authToken');
+  const token = apiClient.getAuthToken();
   const response = await fetch(`${API_BASE_URL}/parties/${id}`, {
     method: 'PUT',
     headers: withTenantHeaders({
@@ -878,7 +879,7 @@ export const updateParty = async (API_BASE_URL: string, id: string, data: PartyD
 };
 
 export const deleteParty = async (API_BASE_URL: string, id: string) => {
-  const token = localStorage.getItem('authToken');
+  const token = apiClient.getAuthToken();
   const response = await fetch(`${API_BASE_URL}/parties/${id}`, {
     method: 'DELETE',
     headers: withTenantHeaders({ 'Authorization': `Bearer ${token}` })
@@ -897,7 +898,7 @@ export const deleteParty = async (API_BASE_URL: string, id: string) => {
  * Fetch system stats
  */
 export const fetchSystemStats = async (API_BASE_URL: string) => {
-  const token = localStorage.getItem('authToken');
+  const token = apiClient.getAuthToken();
   const response = await fetch(`${API_BASE_URL}/admin/system/stats`, {
     headers: withTenantHeaders({ 'Authorization': `Bearer ${token}` }),
   });
@@ -913,7 +914,7 @@ export const fetchSystemStats = async (API_BASE_URL: string) => {
  */
 export const fetchPollingUnitStats = async (baseUrl: string): Promise<any> => {
   try {
-    const token = localStorage.getItem('authToken');
+    const token = apiClient.getAuthToken();
     if (!token) {
       throw new Error('No authentication token found');
     }
@@ -952,7 +953,7 @@ export const fetchPollingUnitStats = async (baseUrl: string): Promise<any> => {
       },
       cached: data.cached || false
     };
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('❌ Error fetching polling unit stats:', error);
     return {
       success: false,
@@ -966,7 +967,7 @@ export const fetchPollingUnitStats = async (baseUrl: string): Promise<any> => {
         pendingResults: 0,
         rejectedResults: 0,
       },
-      error: error.message
+      error: (error as any)?.message || 'Failed to fetch stats'
     };
   }
 };
@@ -985,7 +986,7 @@ export const fetchCompletePollingUnitStats = async (baseUrl: string): Promise<{
   rejectedResults: number;
 }> => {
   try {
-    const token = localStorage.getItem('authToken');
+    const token = apiClient.getAuthToken();
     if (!token) {
       throw new Error('No authentication token found');
     }
@@ -1003,14 +1004,14 @@ export const fetchCompletePollingUnitStats = async (baseUrl: string): Promise<{
     ]);
 
     let total = 0;
-    if (statsRes.ok) {
-      const statsData = await statsRes.json();
+    if (statsRes && 'ok' in statsRes && statsRes.ok && 'json' in statsRes) {
+      const statsData = await (statsRes as Response).json();
       total = statsData.stats?.total || 0;
     }
 
     let withAgents = 0;
-    if (agentsRes.ok) {
-      const agentsData = await agentsRes.json();
+    if (agentsRes && 'ok' in agentsRes && agentsRes.ok && 'json' in agentsRes) {
+      const agentsData = await (agentsRes as Response).json();
       withAgents = agentsData.users?.filter((u: any) => u.pollingUnitId).length || 0;
     }
 
@@ -1019,8 +1020,8 @@ export const fetchCompletePollingUnitStats = async (baseUrl: string): Promise<{
     let rejectedResults = 0;
     let withResults = 0;
 
-    if (resultsRes.ok) {
-      const resultsData = await resultsRes.json();
+    if (resultsRes && 'ok' in resultsRes && resultsRes.ok && 'json' in resultsRes) {
+      const resultsData = await (resultsRes as Response).json();
       verifiedResults = resultsData.stats?.verified || 0;
       pendingResults = resultsData.stats?.pending || 0;
       rejectedResults = resultsData.stats?.rejected || 0;
@@ -1037,7 +1038,7 @@ export const fetchCompletePollingUnitStats = async (baseUrl: string): Promise<{
       pendingResults,
       rejectedResults,
     };
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('❌ Error fetching complete polling unit stats:', error);
     return {
       total: 0,
@@ -1055,7 +1056,7 @@ export const fetchCompletePollingUnitStats = async (baseUrl: string): Promise<{
 // ==================== SYSTEM LOGS ====================
 
 export const fetchSystemLogs = async (API_BASE_URL: string, page: number, filters: any) => {
-  const token = localStorage.getItem('authToken');
+  const token = apiClient.getAuthToken();
   let url = `${API_BASE_URL}/admin/system/logs?page=${page}&limit=20`;
   
   if (filters.action && filters.action !== 'all') {

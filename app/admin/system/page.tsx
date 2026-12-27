@@ -320,19 +320,36 @@ export default function SystemAdminDashboard() {
     }
   };
 
-  const getAssignmentDisplay = (user: User | null) => {
+  const getAssignmentDisplay = (user: any | null) => {
     if (!user) return '-';
-    if (user.pollingUnit) return user.pollingUnit.name;
-    if (user.ward) return user.ward.name;
-    if (user.zone) return user.zone.name;
+    if (user.pollingUnit?.name) return user.pollingUnit.name;
+    if (user.role === 'Ward Admin') {
+      if (Array.isArray(user.assignedWardIds) && user.assignedWardIds.length > 0) {
+        return `${user.assignedWardIds.length} selected ward${user.assignedWardIds.length === 1 ? '' : 's'}`;
+      }
+      if (user.ward?.name) return user.ward.name;
+      if (user.lga?.name) return `${user.lga.name} (no wards selected)`;
+    }
+    if (user.role === 'LGA Admin') {
+      if (user.allLgaWards === false && Array.isArray(user.assignedWardIds) && user.assignedWardIds.length > 0) {
+        return `${user.lga?.name || 'LGA'} (${user.assignedWardIds.length} wards)`;
+      }
+      if (user.lga?.name) return `${user.lga.name} (all wards)`;
+    }
+    if (user.state?.name) return user.state.name;
+    if (user.ward?.name) return user.ward.name;
+    if (user.zone?.name) return user.zone.name;
     return '-';
   };
 
-  const getLocationDisplay = (user: User | null) => {
+  const getLocationDisplay = (user: any | null) => {
     if (!user) return '-';
     if (user.pollingUnit?.ward?.zone) return `${user.pollingUnit.ward.zone.name} / ${user.pollingUnit.ward.name}`;
     if (user.ward?.zone) return `${user.ward.zone.name} / ${user.ward.name}`;
-    if (user.zone) return user.zone.name;
+    if (user.lga?.name && user.state?.name) return `${user.state.name} / ${user.lga.name}`;
+    if (user.lga?.name) return user.lga.name;
+    if (user.state?.name) return user.state.name;
+    if (user.zone?.name) return user.zone.name;
     return '-';
   };
 
