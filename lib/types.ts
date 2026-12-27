@@ -67,6 +67,8 @@ export interface User {
   lgaId?: string | null;
   stateId?: string | null;
   zoneId?: string | null;
+  allLgaWards?: boolean;
+  assignedWardIds?: string[];
   status?: 'active' | 'inactive' | 'pending' | 'Active' | 'Inactive' | 'Pending' | 'Suspended';
   pollingUnit?: PollingUnit;
   ward?: Ward;

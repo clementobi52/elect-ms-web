@@ -39,6 +39,8 @@ import { cn } from '@/lib/utils';
 import { User, Zone, Ward, PollingUnit } from '@/lib/types';
 import { withTenantHeaders } from '@/lib/tenant';
 import { API_BASE_URL } from '@/lib/config';
+import { LgaWardScopePicker } from '@/components/admin/LgaWardScopePicker';
+import { getRoleOption, roleOptions } from './userRoleConfig';
 
 interface EditUserDialogProps {
   open: boolean;
@@ -51,20 +53,11 @@ interface EditUserDialogProps {
   onRefresh: () => void;
 }
 
-const roleOptions = [
-  { value: 'Polling Agent', label: 'Polling Agent', icon: MapPin, color: 'blue' },
-  { value: 'Ward Admin', label: 'Ward Admin', icon: Building2, color: 'green' },
-  { value: 'LGA Admin', label: 'LGA Admin', icon: Building2, color: 'teal' },
-  { value: 'State Admin', label: 'State Admin', icon: Map, color: 'purple' },
-  { value: 'Situation Room Admin', label: 'Situation Room Admin', icon: Shield, color: 'orange' },
-  { value: 'System Admin', label: 'System Admin', icon: Shield, color: 'red' },
-];
-
 const statusOptions = [
-  { value: 'Active', label: 'Active', color: 'green' },
-  { value: 'Inactive', label: 'Inactive', color: 'gray' },
-  { value: 'Pending', label: 'Pending', color: 'yellow' },
-  { value: 'Suspended', label: 'Suspended', color: 'red' },
+  { value: 'Active', label: 'Active', border: 'border-green-500', bg: 'bg-green-50', ring: 'ring-green-200', text: 'text-green-700' },
+  { value: 'Inactive', label: 'Inactive', border: 'border-gray-400', bg: 'bg-gray-100', ring: 'ring-gray-200', text: 'text-gray-700' },
+  { value: 'Pending', label: 'Pending', border: 'border-yellow-500', bg: 'bg-yellow-50', ring: 'ring-yellow-200', text: 'text-yellow-700' },
+  { value: 'Suspended', label: 'Suspended', border: 'border-red-500', bg: 'bg-red-50', ring: 'ring-red-200', text: 'text-red-700' },
 ];
 
 export const EditUserDialog: React.FC<EditUserDialogProps> = ({
@@ -104,49 +97,75 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
     lgaId: '',
     stateId: '',
     zoneId: '',
+    allLgaWards: true,
+    assignedWardIds: [] as string[],
     status: 'Active',
   });
 
   // Populate form when user changes
   useEffect(() => {
-    if (user) {
-      // Get polling unit name if exists
-      const pollingUnitName = user.pollingUnit?.name || '';
-      setSelectedPollingUnitName(pollingUnitName);
-      
-      // Get ward name if exists
-      const wardName = user.ward?.name || '';
-      setSelectedWardName(wardName);
-      
-      setFormData({
-        name: user.name || '',
-        email: user.email || '',
-        username: user.username || '',
-        role: user.role || '',
-        pollingUnitId: user.pollingUnitId || '',
-        wardId: user.wardId || '',
-        lgaId: user.lgaId || '',
-        stateId: user.stateId || '',
-        zoneId: user.zoneId || '',
-        status: user.status || 'Active',
-      });
+    if (!open || !user) return;
 
-      // Set auto-detected values if user already has them
-      if (user.ward) {
-        setAutoDetectedWard({
-          id: user.ward.id,
-          name: user.ward.name,
-          zoneId: user.ward.zoneId || null
-        });
-      }
-      if (user.zone) {
-        setAutoDetectedZone({
-          id: user.zone.id,
-          name: user.zone.name
-        });
-      }
+    const pollingUnitName = user.pollingUnit?.name || '';
+    setSelectedPollingUnitName(pollingUnitName);
+
+    const wardName = user.ward?.name || '';
+    setSelectedWardName(wardName);
+
+    setFormData({
+      name: user.name || '',
+      email: user.email || '',
+      username: user.username || '',
+      role: user.role || '',
+      pollingUnitId: user.pollingUnitId || '',
+      wardId: user.wardId || '',
+      lgaId: user.lgaId || '',
+      stateId: user.stateId || '',
+      zoneId: user.zoneId || '',
+      allLgaWards: user.allLgaWards !== false,
+      assignedWardIds: user.assignedWardIds || [],
+      status: user.status || 'Active',
+    });
+
+    if (user.ward) {
+      setAutoDetectedWard({
+        id: user.ward.id,
+        name: user.ward.name,
+        zoneId: user.ward.zoneId || undefined
+      });
     }
-  }, [user]);
+    if (user.zone) {
+      setAutoDetectedZone({
+        id: user.zone.id,
+        name: user.zone.name
+      });
+    }
+
+    if (user.role === 'LGA Admin' && user.lgaId) {
+      let cancelled = false;
+      const loadAssignments = async () => {
+        try {
+          const token = localStorage.getItem('authToken');
+          const res = await fetch(
+            `${API_BASE_URL}/admin/lga-admin/assignments?adminId=${user.id}`,
+            { headers: withTenantHeaders({ Authorization: `Bearer ${token}` }) }
+          );
+          if (res.ok && !cancelled) {
+            const data = await res.json();
+            setFormData(prev => ({
+              ...prev,
+              allLgaWards: data.allWards !== false,
+              assignedWardIds: data.assignedWardIds || [],
+            }));
+          }
+        } catch (error) {
+          console.error('Error fetching LGA Admin ward assignments:', error);
+        }
+      };
+      loadAssignments();
+      return () => { cancelled = true; };
+    }
+  }, [open, user]);
 
   // Reset form when dialog closes
   useEffect(() => {
@@ -195,7 +214,7 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
           setAutoDetectedWard({
             id: ward.id,
             name: ward.name,
-            zoneId: ward.zoneId || null
+            zoneId: ward.zoneId || undefined
           });
           setFormData(prev => ({ ...prev, wardId: ward.id }));
           setIsManualOverride(false);
@@ -222,7 +241,7 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
           const zoneName = pollingUnit.zone?.name || pollingUnit.ward?.zone?.name || 'Unknown Zone';
           toast({
             title: "✅ Auto-detected",
-            description: `Ward: ${pollingUnit.ward.name}, State: ${zoneName}`,
+            description: `Ward: ${pollingUnit.ward.name}, Zone: ${zoneName}`,
           });
         } else if (pollingUnit.ward) {
           toast({
@@ -291,8 +310,8 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
             });
             setFormData(prev => ({ ...prev, zoneId: zone.id }));
             toast({
-              title: "✅ State Auto-detected",
-              description: `State: ${zone.name}`,
+              title: "✅ Zone Auto-detected",
+              description: `Zone: ${zone.name}`,
             });
           }
         } else {
@@ -347,9 +366,15 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
         setError('Please select a ward');
         return;
       }
-      if (formData.role === 'LGA Admin' && !formData.lgaId) {
-        setError('Please select an LGA');
-        return;
+      if (formData.role === 'LGA Admin') {
+        if (!formData.lgaId) {
+          setError('Please select an LGA');
+          return;
+        }
+        if (!formData.allLgaWards && formData.assignedWardIds.length === 0) {
+          setError('Select at least one ward, or enable "Manage all wards in this LGA"');
+          return;
+        }
       }
       if (formData.role === 'State Admin' && !formData.stateId) {
         setError('Please select a state');
@@ -385,13 +410,13 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
         }
       } else if (formData.role === 'LGA Admin') {
         payload.lgaId = formData.lgaId;
+        payload.allLgaWards = formData.allLgaWards;
+        payload.assignedWardIds = formData.allLgaWards ? [] : formData.assignedWardIds;
         if (formData.stateId) {
           payload.stateId = formData.stateId;
         }
       } else if (formData.role === 'State Admin') {
         payload.stateId = formData.stateId;
-      } else if (formData.role === 'Zone Admin') {
-        payload.zoneId = formData.zoneId;
       }
 
       console.log('📤 Updating user with payload:', payload);
@@ -442,6 +467,8 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
       lgaId: '',
       stateId: '',
       zoneId: '',
+      allLgaWards: true,
+      assignedWardIds: [],
     });
     setAutoDetectedWard(null);
     setAutoDetectedZone(null);
@@ -452,6 +479,8 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
     setFilterWardId('');
     setFilterStateId('');
   };
+
+  const selectedRole = getRoleOption(formData.role);
 
   if (!user) return null;
 
@@ -591,13 +620,13 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
                         className={cn(
                           "p-2 rounded-lg border-2 text-center transition-all duration-200",
                           isSelected
-                            ? `border-${status.color}-500 bg-${status.color}-50 ring-2 ring-${status.color}-200`
+                            ? `${status.border} ${status.bg} ring-2 ${status.ring}`
                             : "border-gray-200 hover:border-gray-300 hover:bg-gray-50"
                         )}
                       >
                         <span className={cn(
                           "text-sm font-medium",
-                          isSelected ? `text-${status.color}-700` : "text-gray-700"
+                          isSelected ? status.text : "text-gray-700"
                         )}>
                           {status.label}
                         </span>
@@ -631,36 +660,54 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
                         type="button"
                         onClick={() => handleRoleChange(role.value)}
                         className={cn(
-                          "p-2 rounded-lg border-2 text-left transition-all duration-200",
+                          "p-2 rounded-lg border-2 text-left transition-all duration-200 flex items-center gap-2",
                           isSelected
-                            ? `border-${role.color}-500 bg-${role.color}-50 ring-2 ring-${role.color}-200`
-                            : "border-gray-200 hover:border-gray-300 hover:bg-gray-50",
-                          "flex items-center gap-2"
+                            ? `${role.classes.border} ${role.classes.bg} ring-2 ${role.classes.ring}`
+                            : "border-gray-200 hover:border-gray-300 hover:bg-gray-50"
                         )}
                       >
                         <div className={cn(
                           "p-1.5 rounded-md",
-                          isSelected ? `bg-${role.color}-100 text-${role.color}-600` : "bg-gray-100 text-gray-500"
+                          isSelected ? `${role.classes.iconBg} ${role.classes.iconText}` : "bg-gray-100 text-gray-500"
                         )}>
                           <Icon className="h-4 w-4" />
                         </div>
                         <span className={cn(
                           "text-sm font-medium",
-                          isSelected ? `text-${role.color}-700` : "text-gray-700"
+                          isSelected ? role.classes.text : "text-gray-700"
                         )}>
                           {role.label}
                         </span>
                         {isSelected && (
-                          <CheckCircle className={cn(
-                            "h-3.5 w-3.5 ml-auto",
-                            `text-${role.color}-500`
-                          )} />
+                          <CheckCircle className={cn("h-3.5 w-3.5 ml-auto", role.classes.check)} />
                         )}
                       </button>
                     );
                   })}
                 </div>
               </div>
+
+              {selectedRole && (
+                <div className="rounded-lg border border-gray-200 bg-gray-50 p-3 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-gray-700 flex items-center gap-1">
+                      <Shield className="h-3.5 w-3.5" />
+                      Permissions &amp; Scope
+                    </span>
+                    <Badge variant="outline" className={cn("text-[10px]", selectedRole.classes.badge)}>
+                      {selectedRole.scope}
+                    </Badge>
+                  </div>
+                  <ul className="space-y-1">
+                    {selectedRole.permissions.map((permission) => (
+                      <li key={permission} className="text-xs text-gray-600 flex items-start gap-1.5">
+                        <CheckCircle className="h-3 w-3 text-green-500 mt-0.5 flex-shrink-0" />
+                        <span>{permission}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
               {/* Role-specific assignment */}
               {isPollingAgent && (
@@ -669,18 +716,17 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
                   <div>
                     <Label className="text-xs font-medium text-gray-600 flex items-center gap-1">
                       <Users className="h-3.5 w-3.5" />
-                      Filter by State
+                      Filter by Zone
                     </Label>
                     <SearchableSelectServer
                       value={filterZoneId}
                       onChange={handleZoneFilterChange}
                       fetchOptions={searchZones}
-                      placeholder="All states"
+                      placeholder="All zones"
                       searchPlaceholder="Type to search..."
                       emptyMessage="No states found"
                       className="mt-1"
                       initialOptions={zones.slice(0, 20)}
-                      portal={true}
                     />
                     <p className="text-xs text-gray-400 mt-1">
                       Optional - narrows the ward and polling unit lists below
@@ -698,12 +744,11 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
                       onChange={handleWardFilterChange}
                       fetchOptions={searchWards}
                       fetchParams={filterZoneId ? { zoneId: filterZoneId } : undefined}
-                      placeholder={filterZoneId ? 'Select a ward in state...' : 'All wards'}
+                      placeholder={filterZoneId ? 'Select a ward in zone...' : 'All wards'}
                       searchPlaceholder="Type to search..."
                       emptyMessage="No wards found"
                       className="mt-1"
                       initialOptions={wards.slice(0, 20)}
-                      portal={true}
                     />
                   </div>
 
@@ -745,14 +790,13 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
                           filterWardId
                             ? 'Select polling unit in ward...'
                             : filterZoneId
-                              ? 'Select polling unit in state...'
+                              ? 'Select polling unit in zone...'
                               : 'Search polling unit...'
                         }
                         searchPlaceholder="Type to search..."
                         emptyMessage="No polling units found"
                         className="mt-1"
                         initialOptions={pollingUnits.slice(0, 20)}
-                        portal={true}
                       />
                     )}
                     
@@ -760,7 +804,7 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
                       {filterWardId
                         ? 'Listed for the selected ward'
                         : filterZoneId
-                          ? 'Listed for the selected state'
+                          ? 'Listed for the selected zone'
                           : `${pollingUnits.length.toLocaleString()} polling units available`}
                     </p>
                   </div>
@@ -773,18 +817,17 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
                   <div>
                     <Label className="text-xs font-medium text-gray-600 flex items-center gap-1">
                       <Users className="h-3.5 w-3.5" />
-                      Filter by State
+                      Filter by Zone
                     </Label>
                     <SearchableSelectServer
                       value={filterZoneId}
                       onChange={handleZoneFilterChange}
                       fetchOptions={searchZones}
-                      placeholder="All states"
+                      placeholder="All zones"
                       searchPlaceholder="Type to search..."
                       emptyMessage="No states found"
                       className="mt-1"
                       initialOptions={zones.slice(0, 20)}
-                      portal={true}
                     />
                     <p className="text-xs text-gray-400 mt-1">
                       Optional - narrows the ward list below
@@ -801,12 +844,11 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
                       onChange={handleWardChange}
                       fetchOptions={searchWards}
                       fetchParams={filterZoneId ? { zoneId: filterZoneId } : undefined}
-                      placeholder={filterZoneId ? 'Select a ward in state...' : 'Search ward...'}
+                      placeholder={filterZoneId ? 'Select a ward in zone...' : 'Search ward...'}
                       searchPlaceholder="Type to search..."
                       emptyMessage="No wards found"
                       className="mt-1"
                       initialOptions={wards.slice(0, 20)}
-                      portal={true}
                     />
                     
                     {/* ✅ Show auto-detected zone for Ward Admin */}
@@ -814,7 +856,7 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
                       <div className="mt-2 p-2 bg-green-50 border border-green-200 rounded-md flex items-center gap-2">
                         <CheckCircle className="h-4 w-4 text-green-500" />
                         <span className="text-sm text-green-700">
-                          State auto-detected: <strong>{autoDetectedZone.name}</strong>
+                          Zone auto-detected: <strong>{autoDetectedZone.name}</strong>
                         </span>
                       </div>
                     )}
@@ -845,7 +887,6 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
                     searchPlaceholder="Type to search..."
                     emptyMessage="No states found"
                     className="mt-1"
-                    portal={true}
                   />
                 </div>
               )}
@@ -864,11 +905,10 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
                         setFormData(prev => ({ ...prev, lgaId: '', stateId: value }));
                       }}
                       fetchOptions={searchStates}
-                      placeholder="All states"
+                      placeholder="All zones"
                       searchPlaceholder="Type to search..."
                       emptyMessage="No states found"
                       className="mt-1"
-                      portal={true}
                     />
                     <p className="text-xs text-gray-400 mt-1">
                       Optional - narrows the LGA list below
@@ -882,35 +922,28 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
                     </Label>
                     <SearchableSelectServer
                       value={formData.lgaId}
-                      onChange={(value) => setFormData({ ...formData, lgaId: value })}
+                      onChange={(value) => setFormData(prev => ({
+                        ...prev,
+                        lgaId: value,
+                        allLgaWards: true,
+                        assignedWardIds: [],
+                      }))}
                       fetchOptions={searchLgas}
                       fetchParams={filterStateId ? { stateId: filterStateId } : undefined}
                       placeholder={filterStateId ? 'Select an LGA in state...' : 'Search LGA...'}
                       searchPlaceholder="Type to search..."
                       emptyMessage="No LGAs found"
                       className="mt-1"
-                      portal={true}
                     />
                   </div>
-                </div>
-              )}
 
-              {formData.role === 'Zone Admin' && (
-                <div className="mt-2">
-                  <Label className="text-xs font-medium text-gray-600 flex items-center gap-1">
-                    <Users className="h-3.5 w-3.5" />
-                    Zone <span className="text-red-500">*</span>
-                  </Label>
-                  <SearchableSelectServer
-                    value={formData.zoneId}
-                    onChange={(value) => setFormData({ ...formData, zoneId: value })}
-                    fetchOptions={searchZones}
-                    placeholder="Search state..."
-                    searchPlaceholder="Type to search..."
-                    emptyMessage="No states found"
-                    className="mt-1"
-                    initialOptions={zones.slice(0, 20)}
-                    portal={true}
+                  <LgaWardScopePicker
+                    lgaId={formData.lgaId}
+                    allWards={formData.allLgaWards}
+                    assignedWardIds={formData.assignedWardIds}
+                    onChange={({ allWards, assignedWardIds }) =>
+                      setFormData(prev => ({ ...prev, allLgaWards: allWards, assignedWardIds }))
+                    }
                   />
                 </div>
               )}
@@ -958,7 +991,7 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
                   <div className="flex items-center justify-between p-2 bg-white rounded-md border border-gray-100">
                     <div className="flex items-center gap-2">
                       <Users className="h-4 w-4 text-gray-500" />
-                      <span className="text-sm font-medium text-gray-600">State</span>
+                      <span className="text-sm font-medium text-gray-600">Zone</span>
                     </div>
                     {autoDetectedZone ? (
                       <Badge className="bg-green-100 text-green-700 border-green-200 flex items-center gap-1">
@@ -999,13 +1032,12 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
                           emptyMessage="No wards found"
                           className="mt-0.5"
                           initialOptions={wards.slice(0, 20)}
-                          portal={true}
                         />
                       </div>
                     )}
                     {!autoDetectedZone && (
                       <div>
-                        <Label className="text-xs text-gray-600">Select State</Label>
+                        <Label className="text-xs text-gray-600">Select Zone</Label>
                         <SearchableSelectServer
                           value={formData.zoneId}
                           onChange={(value) => {
@@ -1018,7 +1050,6 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
                           emptyMessage="No states found"
                           className="mt-0.5"
                           initialOptions={zones.slice(0, 20)}
-                          portal={true}
                         />
                       </div>
                     )}
@@ -1028,23 +1059,25 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
 
               <p className="text-xs text-blue-600 mt-2 flex items-center gap-1">
                 <Info className="h-3 w-3" />
-                Ward and State are automatically assigned based on the selected polling unit
+                Ward and Zone are automatically assigned based on the selected polling unit
               </p>
             </div>
           )}
 
-          {/* Current Assignment Info - Show for non-agent roles */}
-          {!isPollingAgent && formData.role && (
+          {/* Current Assignment Info */}
+          {formData.role && (
             <div className="mt-4 p-3 bg-gray-50 rounded-lg border border-gray-200">
               <div className="flex items-center gap-2">
                 <Info className="h-4 w-4 text-gray-500" />
                 <span className="text-sm text-gray-600">
-                  {formData.role === 'Ward Admin' && 'Assign a ward to this admin'}
-                  {formData.role === 'LGA Admin' && 'Assign an LGA to this admin'}
+                  {formData.role === 'Polling Agent' && 'Assign a polling unit to this agent'}
+                  {formData.role === 'Ward Admin' && 'Assign a single ward to this admin'}
+                  {formData.role === 'LGA Admin' && (formData.allLgaWards
+                    ? 'This LGA Admin manages all wards in the selected LGA'
+                    : `This LGA Admin manages ${formData.assignedWardIds.length} selected ward(s) in the LGA`)}
                   {formData.role === 'State Admin' && 'Assign a state to this admin'}
-                  {formData.role === 'Zone Admin' && 'Assign a zone to this admin'}
-                  {(formData.role === 'Situation Room Admin' || formData.role === 'System Admin') && 
-                    'This role does not require specific assignments'}
+                  {(formData.role === 'Situation Room Admin' || formData.role === 'System Admin') &&
+                    'This role does not require specific geographic assignments'}
                 </span>
               </div>
             </div>

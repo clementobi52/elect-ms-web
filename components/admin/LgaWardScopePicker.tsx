@@ -19,6 +19,7 @@ interface LgaWardScopePickerProps {
 
 export function LgaWardScopePicker({ lgaId, allWards, assignedWardIds, onChange }: LgaWardScopePickerProps) {
   const [availableWards, setAvailableWards] = useState<WardOption[]>([]);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (!lgaId) {
@@ -27,6 +28,7 @@ export function LgaWardScopePicker({ lgaId, allWards, assignedWardIds, onChange 
     }
     let cancelled = false;
     const load = async () => {
+      setLoading(true);
       try {
         const token = localStorage.getItem('authToken');
         const res = await fetch(`${API_BASE_URL}/admin/lga-admin/assignments?lgaId=${lgaId}`, {
@@ -38,6 +40,8 @@ export function LgaWardScopePicker({ lgaId, allWards, assignedWardIds, onChange 
         }
       } catch (error) {
         console.error('Error fetching LGA wards:', error);
+      } finally {
+        if (!cancelled) setLoading(false);
       }
     };
     load();
@@ -53,8 +57,12 @@ export function LgaWardScopePicker({ lgaId, allWards, assignedWardIds, onChange 
     onChange({ allWards: false, assignedWardIds: next });
   };
 
+  const validAssignedCount = availableWards.length
+    ? assignedWardIds.filter((id) => availableWards.some((ward) => ward.id === id)).length
+    : assignedWardIds.length;
+
   return (
-    <div className="space-y-3 rounded-md border p-3">
+    <div className="space-y-3 rounded-md border border-gray-200 bg-gray-50/60 p-3">
       <div className="flex items-center gap-2">
         <input
           id="allLgaWards"
@@ -64,26 +72,53 @@ export function LgaWardScopePicker({ lgaId, allWards, assignedWardIds, onChange 
             allWards: e.target.checked,
             assignedWardIds: e.target.checked ? [] : assignedWardIds,
           })}
+          className="h-4 w-4 rounded border-gray-300"
         />
-        <Label htmlFor="allLgaWards" className="cursor-pointer">
+        <Label htmlFor="allLgaWards" className="cursor-pointer text-xs font-medium text-gray-700">
           Manage all wards in this LGA
         </Label>
       </div>
 
       {!allWards && (
         <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs text-muted-foreground">
+              Selected wards {validAssignedCount > 0 ? `(${validAssignedCount} of ${availableWards.length})` : ''}
+            </p>
+            {availableWards.length > 0 && (
+              <div className="flex items-center gap-2 text-xs">
+                <button
+                  type="button"
+                  onClick={() => onChange({ allWards: false, assignedWardIds: availableWards.map((ward) => ward.id) })}
+                  className="text-blue-600 hover:text-blue-800 hover:underline"
+                >
+                  Select all
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onChange({ allWards: false, assignedWardIds: [] })}
+                  className="text-gray-500 hover:text-gray-700 hover:underline"
+                >
+                  Clear
+                </button>
+              </div>
+            )}
+          </div>
           <p className="text-xs text-muted-foreground">
-            Select the wards this LGA Admin can access. Agents and results are limited to these wards.
+            Agents, polling units and results are limited to the wards selected here.
           </p>
-          <div className="max-h-48 overflow-y-auto space-y-1">
-            {availableWards.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No wards found for this LGA.</p>
+          <div className="max-h-48 overflow-y-auto space-y-1 rounded border border-gray-200 bg-white p-2">
+            {loading ? (
+              <p className="text-xs text-muted-foreground">Loading wards...</p>
+            ) : availableWards.length === 0 ? (
+              <p className="text-xs text-muted-foreground">No wards found for this LGA.</p>
             ) : availableWards.map((ward) => (
-              <label key={ward.id} className="flex items-center gap-2 text-sm cursor-pointer">
+              <label key={ward.id} className="flex items-center gap-2 text-sm cursor-pointer rounded px-1 py-0.5 hover:bg-gray-50">
                 <input
                   type="checkbox"
                   checked={assignedWardIds.includes(ward.id)}
                   onChange={() => toggleWard(ward.id)}
+                  className="h-3.5 w-3.5 rounded border-gray-300"
                 />
                 {ward.name}
               </label>
