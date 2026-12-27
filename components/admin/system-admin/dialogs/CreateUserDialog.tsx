@@ -296,8 +296,8 @@ export const CreateUserDialog: React.FC<CreateUserDialogProps> = ({
           setError('Please select an LGA');
           return;
         }
-        if (!formData.allLgaWards && formData.assignedWardIds.length === 0) {
-          setError('Select at least one ward, or enable "Manage all wards in this LGA"');
+        if (formData.assignedWardIds.length === 0) {
+          setError('Select at least one ward for this Ward Admin');
           return;
         }
       }
@@ -333,8 +333,8 @@ export const CreateUserDialog: React.FC<CreateUserDialogProps> = ({
         payload.pollingUnitId = formData.pollingUnitId;
       } else if (formData.role === 'Ward Admin') {
         payload.lgaId = formData.lgaId;
-        payload.allLgaWards = formData.allLgaWards;
-        payload.assignedWardIds = formData.allLgaWards ? [] : formData.assignedWardIds;
+        payload.allLgaWards = false;
+        payload.assignedWardIds = formData.assignedWardIds;
         if (formData.stateId) {
           payload.stateId = formData.stateId;
         }
@@ -396,7 +396,7 @@ export const CreateUserDialog: React.FC<CreateUserDialogProps> = ({
       stateId: '',
       lgaId: '',
       zoneId: '',
-      allLgaWards: true,
+      allLgaWards: value === 'Ward Admin' ? false : true,
       assignedWardIds: [],
     });
     setAutoDetectedWard(null);
@@ -725,7 +725,7 @@ export const CreateUserDialog: React.FC<CreateUserDialogProps> = ({
                       value={filterStateId}
                       onChange={(value) => {
                         setFilterStateId(value);
-                        setFormData(prev => ({ ...prev, lgaId: '', stateId: value, allLgaWards: true, assignedWardIds: [] }));
+                        setFormData(prev => ({ ...prev, lgaId: '', stateId: value, allLgaWards: false, assignedWardIds: [] }));
                       }}
                       fetchOptions={searchStates}
                       placeholder="All states"
@@ -748,7 +748,7 @@ export const CreateUserDialog: React.FC<CreateUserDialogProps> = ({
                       onChange={(value) => setFormData(prev => ({
                         ...prev,
                         lgaId: value,
-                        allLgaWards: true,
+                        allLgaWards: false,
                         assignedWardIds: [],
                       }))}
                       fetchOptions={searchLgas}
@@ -762,11 +762,12 @@ export const CreateUserDialog: React.FC<CreateUserDialogProps> = ({
 
                   <LgaWardScopePicker
                     lgaId={formData.lgaId}
-                    allWards={formData.allLgaWards}
+                    allWards={false}
                     assignedWardIds={formData.assignedWardIds}
                     assignmentsEndpoint="/admin/ward-admin/assignments"
-                    onChange={({ allWards, assignedWardIds }) =>
-                      setFormData(prev => ({ ...prev, allLgaWards: allWards, assignedWardIds }))
+                    allowAllWards={false}
+                    onChange={({ assignedWardIds }) =>
+                      setFormData(prev => ({ ...prev, allLgaWards: false, assignedWardIds }))
                     }
                   />
                 </div>

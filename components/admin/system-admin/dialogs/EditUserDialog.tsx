@@ -124,7 +124,7 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
       lgaId: user.lgaId || '',
       stateId: user.stateId || '',
       zoneId: user.zoneId || '',
-      allLgaWards: isLgaAllWards(user.allLgaWards),
+      allLgaWards: user.role === 'Ward Admin' ? false : isLgaAllWards(user.allLgaWards),
       assignedWardIds: isLgaAllWards(user.allLgaWards) ? [] : (user.assignedWardIds || []),
       status: user.status || 'Active',
     });
@@ -156,10 +156,13 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
           if (res.ok && !cancelled) {
             const data = await res.json();
             const allWards = data.allWards !== false && data.allWards !== 'false';
+            const isWardAdmin = user.role === 'Ward Admin';
             setFormData(prev => ({
               ...prev,
-              allLgaWards: allWards,
-              assignedWardIds: allWards ? [] : (data.assignedWardIds || []),
+              allLgaWards: isWardAdmin ? false : allWards,
+              assignedWardIds: allWards && isWardAdmin
+                ? (data.availableWards || []).map((ward: { id: string }) => ward.id)
+                : (allWards ? [] : (data.assignedWardIds || [])),
             }));
           }
         } catch (error) {
@@ -371,8 +374,8 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
           setError('Please select an LGA');
           return;
         }
-        if (!formData.allLgaWards && formData.assignedWardIds.length === 0) {
-          setError('Select at least one ward, or enable "Manage all wards in this LGA"');
+        if (formData.assignedWardIds.length === 0) {
+          setError('Select at least one ward for this Ward Admin');
           return;
         }
       }
@@ -414,8 +417,8 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
         }
       } else if (formData.role === 'Ward Admin') {
         payload.lgaId = formData.lgaId;
-        payload.allLgaWards = formData.allLgaWards;
-        payload.assignedWardIds = formData.allLgaWards ? [] : formData.assignedWardIds;
+        payload.allLgaWards = false;
+        payload.assignedWardIds = formData.assignedWardIds;
         if (formData.stateId) {
           payload.stateId = formData.stateId;
         }
@@ -478,7 +481,7 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
       lgaId: '',
       stateId: '',
       zoneId: '',
-      allLgaWards: true,
+      allLgaWards: value === 'Ward Admin' ? false : true,
       assignedWardIds: [],
     });
     setAutoDetectedWard(null);
@@ -833,7 +836,7 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
                       value={filterStateId}
                       onChange={(value) => {
                         setFilterStateId(value);
-                        setFormData(prev => ({ ...prev, lgaId: '', stateId: value, allLgaWards: true, assignedWardIds: [] }));
+                        setFormData(prev => ({ ...prev, lgaId: '', stateId: value, allLgaWards: false, assignedWardIds: [] }));
                       }}
                       fetchOptions={searchStates}
                       placeholder="All states"
@@ -856,7 +859,7 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
                       onChange={(value) => setFormData(prev => ({
                         ...prev,
                         lgaId: value,
-                        allLgaWards: true,
+                        allLgaWards: false,
                         assignedWardIds: [],
                       }))}
                       fetchOptions={searchLgas}
@@ -870,11 +873,12 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
 
                   <LgaWardScopePicker
                     lgaId={formData.lgaId}
-                    allWards={formData.allLgaWards}
+                    allWards={false}
                     assignedWardIds={formData.assignedWardIds}
                     assignmentsEndpoint="/admin/ward-admin/assignments"
-                    onChange={({ allWards, assignedWardIds }) =>
-                      setFormData(prev => ({ ...prev, allLgaWards: allWards, assignedWardIds }))
+                    allowAllWards={false}
+                    onChange={({ assignedWardIds }) =>
+                      setFormData(prev => ({ ...prev, allLgaWards: false, assignedWardIds }))
                     }
                   />
                 </div>
@@ -1078,7 +1082,7 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
                 <Info className="h-4 w-4 text-gray-500" />
                 <span className="text-sm text-gray-600">
                   {formData.role === 'Polling Agent' && 'Assign a polling unit to this agent'}
-                  {formData.role === 'Ward Admin' && 'Assign all or selected wards within one LGA'}
+                  {formData.role === 'Ward Admin' && 'Assign selected wards within one LGA'}
                   {formData.role === 'LGA Admin' && (formData.allLgaWards
                     ? 'This LGA Admin manages all wards in the selected LGA'
                     : `This LGA Admin manages ${formData.assignedWardIds.length} selected ward(s) in the LGA`)}

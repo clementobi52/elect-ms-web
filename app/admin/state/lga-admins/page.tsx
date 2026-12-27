@@ -21,6 +21,7 @@ interface AdminAssignment {
   id: string;
   name: string;
   email: string;
+  role?: string;
   allWards: boolean;
   assignedWardIds: string[];
   wards: { id: string; name: string }[];
@@ -171,13 +172,18 @@ function AdminAssignmentCard({
   saving: boolean;
   onSave: (admin: AdminAssignment, allWards: boolean, assignedWardIds: string[]) => Promise<void>;
 }) {
-  const [allWards, setAllWards] = useState(admin.allWards);
-  const [assignedWardIds, setAssignedWardIds] = useState(admin.assignedWardIds);
+  const isWardAdmin = admin.role === 'Ward Admin';
+  const [allWards, setAllWards] = useState(isWardAdmin ? false : admin.allWards);
+  const [assignedWardIds, setAssignedWardIds] = useState(
+    isWardAdmin && admin.allWards ? admin.availableWards.map((ward) => ward.id) : admin.assignedWardIds
+  );
 
   useEffect(() => {
-    setAllWards(admin.allWards);
-    setAssignedWardIds(admin.assignedWardIds);
-  }, [admin]);
+    setAllWards(isWardAdmin ? false : admin.allWards);
+    setAssignedWardIds(
+      isWardAdmin && admin.allWards ? admin.availableWards.map((ward) => ward.id) : admin.assignedWardIds
+    );
+  }, [admin, isWardAdmin]);
 
   return (
     <Card>
@@ -188,6 +194,7 @@ function AdminAssignmentCard({
             <Badge variant="outline">{admin.email}</Badge>
           </CardTitle>
           <p className="text-xs text-muted-foreground mt-1">
+            {admin.role ? `${admin.role} • ` : ''}
             {admin.allWards
               ? `All ${admin.availableWards.length} wards`
               : `${admin.wards.length} of ${admin.availableWards.length} wards`}
@@ -204,10 +211,11 @@ function AdminAssignmentCard({
       <CardContent>
         <LgaWardScopePicker
           lgaId={lgaId}
-          allWards={allWards}
+          allWards={admin.role === 'Ward Admin' ? false : allWards}
           assignedWardIds={assignedWardIds}
+          allowAllWards={admin.role !== 'Ward Admin'}
           onChange={(next) => {
-            setAllWards(next.allWards);
+            setAllWards(admin.role === 'Ward Admin' ? false : next.allWards);
             setAssignedWardIds(next.assignedWardIds);
           }}
         />

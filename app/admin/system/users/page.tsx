@@ -474,7 +474,11 @@ export default function AdminUsersPage() {
           setFormError('Please select an LGA');
           return;
         }
-        if (!allLgaWards && assignedWardIds.length === 0) {
+        if (formData.role === 'Ward Admin' && assignedWardIds.length === 0) {
+          setFormError('Select at least one ward for this Ward Admin');
+          return;
+        }
+        if (formData.role === 'LGA Admin' && !allLgaWards && assignedWardIds.length === 0) {
           setFormError('Select at least one ward, or enable "Manage all wards in this LGA"');
           return;
         }
@@ -497,9 +501,11 @@ export default function AdminUsersPage() {
           zoneId: formData.zoneId || undefined,
           lgaId: formData.lgaId || undefined,
           stateId: formData.stateId || undefined,
-          ...(['LGA Admin', 'Ward Admin'].includes(formData.role)
-            ? { allLgaWards, assignedWardIds: allLgaWards ? undefined : assignedWardIds }
-            : {}),
+          ...(formData.role === 'Ward Admin'
+            ? { allLgaWards: false, assignedWardIds }
+            : formData.role === 'LGA Admin'
+              ? { allLgaWards, assignedWardIds: allLgaWards ? undefined : assignedWardIds }
+              : {}),
         })
       });
 
@@ -555,7 +561,11 @@ export default function AdminUsersPage() {
           setFormError('Please select an LGA');
           return;
         }
-        if (!allLgaWards && assignedWardIds.length === 0) {
+        if (formData.role === 'Ward Admin' && assignedWardIds.length === 0) {
+          setFormError('Select at least one ward for this Ward Admin');
+          return;
+        }
+        if (formData.role === 'LGA Admin' && !allLgaWards && assignedWardIds.length === 0) {
           setFormError('Select at least one ward, or enable "Manage all wards in this LGA"');
           return;
         }
@@ -578,9 +588,11 @@ export default function AdminUsersPage() {
           lgaId: formData.lgaId || undefined,
           stateId: formData.stateId || undefined,
           status: formData.status || 'Active',
-          ...(['LGA Admin', 'Ward Admin'].includes(formData.role)
-            ? { allLgaWards, assignedWardIds: allLgaWards ? undefined : assignedWardIds }
-            : {}),
+          ...(formData.role === 'Ward Admin'
+            ? { allLgaWards: false, assignedWardIds }
+            : formData.role === 'LGA Admin'
+              ? { allLgaWards, assignedWardIds: allLgaWards ? undefined : assignedWardIds }
+              : {}),
         })
       });
 
@@ -682,6 +694,8 @@ export default function AdminUsersPage() {
       status: user.status || 'Active',
     });
     setFormError(null);
+    setAllLgaWards(user.role !== 'Ward Admin');
+    setAssignedWardIds([]);
     setIsEditDialogOpen(true);
 
     if (['LGA Admin', 'Ward Admin'].includes(user.role)) {
@@ -694,8 +708,11 @@ export default function AdminUsersPage() {
         if (res.ok) {
           const data = await res.json();
           const allWards = data.allWards !== false && data.allWards !== 'false';
-          setAllLgaWards(allWards);
-          setAssignedWardIds(allWards ? [] : (data.assignedWardIds || []));
+          const isWardAdmin = user.role === 'Ward Admin';
+          setAllLgaWards(isWardAdmin ? false : allWards);
+          setAssignedWardIds(allWards && isWardAdmin
+            ? (data.availableWards || []).map((ward: { id: string }) => ward.id)
+            : (allWards ? [] : (data.assignedWardIds || [])));
         }
       } catch (error) {
         console.error('Error fetching ward scope assignments:', error);
@@ -1405,7 +1422,18 @@ export default function AdminUsersPage() {
                     id="userRole"
                     className="w-full mt-1 px-3 py-2 bg-background border rounded-md"
                     value={formData.role}
-                    onChange={(e) => setFormData({ ...formData, role: e.target.value })}
+                    onChange={(e) => {
+                      setFormData({
+                        ...formData,
+                        role: e.target.value,
+                        lgaId: '',
+                        stateId: '',
+                        wardId: '',
+                        pollingUnitId: '',
+                      });
+                      setAllLgaWards(e.target.value !== 'Ward Admin');
+                      setAssignedWardIds([]);
+                    }}
                   >
                     <option value="">Select a role...</option>
                     {roleOptions.map((role) => (
@@ -1456,7 +1484,7 @@ export default function AdminUsersPage() {
                         onChange={(e) => {
                           setFormData({ ...formData, lgaId: e.target.value });
                           setAssignedWardIds([]);
-                          setAllLgaWards(true);
+                          setAllLgaWards(false);
                         }}
                       >
                         <option value="">Select an LGA...</option>
@@ -1469,11 +1497,12 @@ export default function AdminUsersPage() {
                     </div>
                     <LgaWardScopePicker
                       lgaId={formData.lgaId}
-                      allWards={allLgaWards}
+                      allWards={false}
                       assignedWardIds={assignedWardIds}
                       assignmentsEndpoint="/admin/ward-admin/assignments"
+                      allowAllWards={false}
                       onChange={(next) => {
-                        setAllLgaWards(next.allWards);
+                        setAllLgaWards(false);
                         setAssignedWardIds(next.assignedWardIds);
                       }}
                     />
@@ -1625,7 +1654,18 @@ export default function AdminUsersPage() {
                     id="editUserRole"
                     className="w-full mt-1 px-3 py-2 bg-background border rounded-md"
                     value={formData.role}
-                    onChange={(e) => setFormData({ ...formData, role: e.target.value })}
+                    onChange={(e) => {
+                      setFormData({
+                        ...formData,
+                        role: e.target.value,
+                        lgaId: '',
+                        stateId: '',
+                        wardId: '',
+                        pollingUnitId: '',
+                      });
+                      setAllLgaWards(e.target.value !== 'Ward Admin');
+                      setAssignedWardIds([]);
+                    }}
                   >
                     <option value="">Select a role...</option>
                     {roleOptions.map((role) => (
@@ -1691,7 +1731,7 @@ export default function AdminUsersPage() {
                         onChange={(e) => {
                           setFormData({ ...formData, lgaId: e.target.value });
                           setAssignedWardIds([]);
-                          setAllLgaWards(true);
+                          setAllLgaWards(false);
                         }}
                       >
                         <option value="">Select an LGA...</option>
@@ -1704,11 +1744,12 @@ export default function AdminUsersPage() {
                     </div>
                     <LgaWardScopePicker
                       lgaId={formData.lgaId}
-                      allWards={allLgaWards}
+                      allWards={false}
                       assignedWardIds={assignedWardIds}
                       assignmentsEndpoint="/admin/ward-admin/assignments"
+                      allowAllWards={false}
                       onChange={(next) => {
-                        setAllLgaWards(next.allWards);
+                        setAllLgaWards(false);
                         setAssignedWardIds(next.assignedWardIds);
                       }}
                     />

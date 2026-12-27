@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { Label } from '@/components/ui/label';
 import { withTenantHeaders } from '@/lib/tenant';
 import { API_BASE_URL } from '@/lib/config';
@@ -16,6 +16,7 @@ interface LgaWardScopePickerProps {
   assignedWardIds: string[];
   onChange: (next: { allWards: boolean; assignedWardIds: string[] }) => void;
   assignmentsEndpoint?: string;
+  allowAllWards?: boolean;
 }
 
 export function LgaWardScopePicker({
@@ -24,7 +25,9 @@ export function LgaWardScopePicker({
   assignedWardIds,
   onChange,
   assignmentsEndpoint = '/admin/lga-admin/assignments',
+  allowAllWards = true,
 }: LgaWardScopePickerProps) {
+  const checkboxId = useId();
   const [availableWards, setAvailableWards] = useState<WardOption[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -73,27 +76,29 @@ export function LgaWardScopePicker({
 
   return (
     <div className="space-y-3 rounded-md border border-gray-200 bg-gray-50/60 p-3">
-      <div className="flex items-center gap-2">
-        <input
-          id="allLgaWards"
-          type="checkbox"
-          checked={allWards}
-          onChange={(e) => onChange({
-            allWards: e.target.checked,
-            assignedWardIds: [],
-          })}
-          className="h-4 w-4 rounded border-gray-300"
-        />
-        <Label htmlFor="allLgaWards" className="cursor-pointer text-xs font-medium text-gray-700">
-          Manage all wards in this LGA
-        </Label>
-      </div>
+      {allowAllWards && (
+        <div className="flex items-center gap-2">
+          <input
+            id={checkboxId}
+            type="checkbox"
+            checked={allWards}
+            onChange={(e) => onChange({
+              allWards: e.target.checked,
+              assignedWardIds: [],
+            })}
+            className="h-4 w-4 rounded border-gray-300"
+          />
+          <Label htmlFor={checkboxId} className="cursor-pointer text-xs font-medium text-gray-700">
+            Manage all wards in this LGA
+          </Label>
+        </div>
+      )}
 
-      {!allWards && (
+      {(!allowAllWards || !allWards) && (
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs text-muted-foreground">
-              Selected wards {validAssignedCount > 0 ? `(${validAssignedCount} of ${availableWards.length})` : ''}
+              {allowAllWards ? 'Selected wards' : 'Select wards'} {validAssignedCount > 0 ? `(${validAssignedCount} of ${availableWards.length})` : ''}
             </p>
             {availableWards.length > 0 && (
               <div className="flex items-center gap-2 text-xs">
