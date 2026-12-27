@@ -85,6 +85,7 @@ import AdminHeader from '@/components/admin/AdminHeader';
 import { LgaWardScopePicker } from '@/components/admin/LgaWardScopePicker';
 import { withTenantHeaders } from '@/lib/tenant';
 import { API_BASE_URL } from '@/lib/config';
+import { apiClient } from '@/lib/api/client';
 
 // ============================================
 // TYPES
@@ -286,7 +287,7 @@ export default function AdminUsersPage() {
 
   const fetchOptions = useCallback(async () => {
     try {
-      const token = localStorage.getItem('authToken');
+      const token = apiClient.getAuthToken();
       if (!token) {
         console.warn('No auth token found');
         return;
@@ -356,7 +357,7 @@ export default function AdminUsersPage() {
       const url = `/admin/system/users?${params.toString()}`;
       console.log('📡 Fetching URL:', url);
 
-      const token = localStorage.getItem('authToken');
+      const token = apiClient.getAuthToken();
       const response = await fetch(`${API_BASE_URL}${url}`, {
         headers: withTenantHeaders({
           'Authorization': `Bearer ${token}`,
@@ -484,7 +485,7 @@ export default function AdminUsersPage() {
         }
       }
 
-      const token = localStorage.getItem('authToken');
+      const token = apiClient.getAuthToken();
       const response = await fetch(`${API_BASE_URL}/admin/system/create-user`, {
         method: 'POST',
         headers: withTenantHeaders({
@@ -511,7 +512,7 @@ export default function AdminUsersPage() {
 
       const data = await response.json();
 
-      if (data.message || data.success) {
+      if (response.ok && (data.success || data.message)) {
         toast({
           title: "✅ User Created",
           description: `User "${formData.name}" has been created successfully.`,
@@ -520,7 +521,7 @@ export default function AdminUsersPage() {
         resetForm();
         fetchData(false);
       } else {
-        throw new Error(data.message || 'Failed to create user');
+        throw new Error(data.error || data.message || 'Failed to create user');
       }
     } catch (error: any) {
       setFormError(error.message || 'Failed to create user');
@@ -571,7 +572,7 @@ export default function AdminUsersPage() {
         }
       }
 
-      const token = localStorage.getItem('authToken');
+      const token = apiClient.getAuthToken();
       const response = await fetch(`${API_BASE_URL}/admin/system/users/${selectedUser.id}`, {
         method: 'PUT',
         headers: withTenantHeaders({
@@ -598,7 +599,7 @@ export default function AdminUsersPage() {
 
       const data = await response.json();
 
-      if (data.success || data.message) {
+      if (response.ok && (data.success || data.message)) {
         toast({
           title: "✅ User Updated",
           description: `User has been updated successfully.`,
@@ -607,7 +608,7 @@ export default function AdminUsersPage() {
         resetForm();
         fetchData(false);
       } else {
-        throw new Error(data.message || 'Failed to update user');
+        throw new Error(data.error || data.message || 'Failed to update user');
       }
     } catch (error: any) {
       setFormError(error.message || 'Failed to update user');
@@ -625,7 +626,7 @@ export default function AdminUsersPage() {
     try {
       if (!selectedUser) return;
 
-      const token = localStorage.getItem('authToken');
+      const token = apiClient.getAuthToken();
       const response = await fetch(`${API_BASE_URL}/admin/system/users/${selectedUser.id}`, {
         method: 'DELETE',
         headers: withTenantHeaders({
@@ -700,7 +701,7 @@ export default function AdminUsersPage() {
 
     if (['LGA Admin', 'Ward Admin'].includes(user.role)) {
       try {
-        const token = localStorage.getItem('authToken');
+        const token = apiClient.getAuthToken();
         const endpoint = user.role === 'Ward Admin' ? '/admin/ward-admin/assignments' : '/admin/lga-admin/assignments';
         const res = await fetch(`${API_BASE_URL}${endpoint}?adminId=${user.id}`, {
           headers: withTenantHeaders({ 'Authorization': `Bearer ${token}` })

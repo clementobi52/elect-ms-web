@@ -4,6 +4,7 @@ import React, { useEffect, useId, useState } from 'react';
 import { Label } from '@/components/ui/label';
 import { withTenantHeaders } from '@/lib/tenant';
 import { API_BASE_URL } from '@/lib/config';
+import { apiClient } from '@/lib/api/client';
 
 interface WardOption {
   id: string;
@@ -30,26 +31,35 @@ export function LgaWardScopePicker({
   const checkboxId = useId();
   const [availableWards, setAvailableWards] = useState<WardOption[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!lgaId) {
       setAvailableWards([]);
+      setLoadError(null);
       return;
     }
     let cancelled = false;
     const load = async () => {
       setLoading(true);
+      setLoadError(null);
       try {
-        const token = localStorage.getItem('authToken');
-        const res = await fetch(`${API_BASE_URL}${assignmentsEndpoint}?lgaId=${lgaId}`, {
+        const token = apiClient.getAuthToken();
+        const res = await fetch(`${API_BASE_URL}${assignmentsEndpoint}?lgaId=${encodeURIComponent(lgaId)}`, {
           headers: withTenantHeaders({ Authorization: `Bearer ${token}` }),
         });
-        if (res.ok && !cancelled) {
-          const data = await res.json();
-          setAvailableWards(data.availableWards || []);
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.error || data.message || `Failed to load wards (${res.status})`);
         }
-      } catch (error) {
+        const data = await res.json();
+        if (!cancelled) setAvailableWards(data.availableWards || []);
+      } catch (error: any) {
         console.error('Error fetching LGA wards:', error);
+        if (!cancelled) {
+          setAvailableWards([]);
+          setLoadError(error?.message || 'Could not load wards for this LGA');
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -60,19 +70,20 @@ export function LgaWardScopePicker({
 
   if (!lgaId) return null;
 
+  const availableIds = new Set(availableWards.map((ward) => ward.id));
+  const currentIds = availableWards.length
+    ? assignedWardIds.filter((id) => availableIds.has(id))
+    : assignedWardIds;
+  const selectedSet = new Set(currentIds);
+
   const toggleWard = (wardId: string) => {
-    const current = availableWards.length
-      ? assignedWardIds.filter((id) => availableWards.some((ward) => ward.id === id))
-      : assignedWardIds;
-    const next = current.includes(wardId)
-      ? current.filter((id) => id !== wardId)
-      : [...current, wardId];
+    const next = selectedSet.has(wardId)
+      ? currentIds.filter((id) => id !== wardId)
+      : [...currentIds, wardId];
     onChange({ allWards: false, assignedWardIds: next });
   };
 
-  const validAssignedCount = availableWards.length
-    ? assignedWardIds.filter((id) => availableWards.some((ward) => ward.id === id)).length
-    : assignedWardIds.length;
+  const validAssignedCount = currentIds.length;
 
   return (
     <div className="space-y-3 rounded-md border border-gray-200 bg-gray-50/60 p-3">
@@ -125,13 +136,15 @@ export function LgaWardScopePicker({
           <div className="max-h-48 overflow-y-auto space-y-1 rounded border border-gray-200 bg-white p-2">
             {loading ? (
               <p className="text-xs text-muted-foreground">Loading wards...</p>
+            ) : loadError ? (
+              <p className="text-xs text-destructive">{loadError}</p>
             ) : availableWards.length === 0 ? (
               <p className="text-xs text-muted-foreground">No wards found for this LGA.</p>
             ) : availableWards.map((ward) => (
               <label key={ward.id} className="flex items-center gap-2 text-sm cursor-pointer rounded px-1 py-0.5 hover:bg-gray-50">
                 <input
                   type="checkbox"
-                  checked={assignedWardIds.includes(ward.id)}
+                  checked={selectedSet.has(ward.id)}
                   onChange={() => toggleWard(ward.id)}
                   className="h-3.5 w-3.5 rounded border-gray-300"
                 />

@@ -39,6 +39,7 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { withTenantHeaders } from '@/lib/tenant';
 import { API_BASE_URL } from '@/lib/config';
+import { apiClient } from '@/lib/api/client';
 import { LgaWardScopePicker } from '@/components/admin/LgaWardScopePicker';
 import { getRoleOption, roleOptions } from './userRoleConfig';
 
@@ -127,7 +128,7 @@ export const CreateUserDialog: React.FC<CreateUserDialogProps> = ({
 
     setIsFetchingPollingUnit(true);
     try {
-      const token = localStorage.getItem('authToken');
+      const token = apiClient.getAuthToken();
       
       const response = await fetch(
         `${API_BASE_URL}/admin/system/polling-units/${pollingUnitId}`,
@@ -316,7 +317,7 @@ export const CreateUserDialog: React.FC<CreateUserDialogProps> = ({
         return;
       }
 
-      const token = localStorage.getItem('authToken');
+      const token = apiClient.getAuthToken();
       
       const payload: any = {
         name: formData.name.trim(),
@@ -373,7 +374,7 @@ export const CreateUserDialog: React.FC<CreateUserDialogProps> = ({
         onSuccess();
         onOpenChange(false);
       } else {
-        throw new Error(data.message || 'Failed to create user');
+        throw new Error(data.error || data.message || 'Failed to create user');
       }
     } catch (error: any) {
       setError(error.message || 'Failed to create user');

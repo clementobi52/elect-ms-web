@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import { withTenantHeaders } from '@/lib/tenant';
 import { API_BASE_URL } from '@/lib/config';
+import { apiClient } from '@/lib/api/client';
 
 interface LgaOption {
   id: string;
@@ -39,7 +40,7 @@ export default function StateLgaAdminsPage() {
 
   const fetchLgas = useCallback(async () => {
     try {
-      const token = localStorage.getItem('authToken');
+      const token = apiClient.getAuthToken();
       const query = user?.stateId ? `?stateId=${user.stateId}` : '';
       const res = await fetch(`${API_BASE_URL}/admin/lgas${query}`, {
         headers: withTenantHeaders({ Authorization: `Bearer ${token}` }),
@@ -60,7 +61,7 @@ export default function StateLgaAdminsPage() {
     }
     setLoading(true);
     try {
-      const token = localStorage.getItem('authToken');
+      const token = apiClient.getAuthToken();
       const res = await fetch(`${API_BASE_URL}/admin/lga-admin/assignments?lgaId=${lgaId}`, {
         headers: withTenantHeaders({ Authorization: `Bearer ${token}` }),
       });
@@ -81,7 +82,7 @@ export default function StateLgaAdminsPage() {
   const saveAssignment = async (admin: AdminAssignment, allWards: boolean, assignedWardIds: string[]) => {
     setSavingId(admin.id);
     try {
-      const token = localStorage.getItem('authToken');
+      const token = apiClient.getAuthToken();
       const res = await fetch(`${API_BASE_URL}/admin/lga-admin/assignments`, {
         method: 'PUT',
         headers: withTenantHeaders({

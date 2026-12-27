@@ -66,7 +66,7 @@ export const searchPollingUnits = async (
   scope?: { wardId?: string; zoneId?: string; limit?: number }
 ): Promise<PollingUnitOption[]> => {
   try {
-    const token = localStorage.getItem('authToken');
+    const token = apiClient.getAuthToken();
     if (!token) {
       console.warn('No auth token found');
       return [];
@@ -137,7 +137,7 @@ export const searchWards = async (
   scope?: { zoneId?: string; limit?: number }
 ): Promise<PollingUnitOption[]> => {
   try {
-    const token = localStorage.getItem('authToken');
+    const token = apiClient.getAuthToken();
     if (!token) {
       console.warn('No auth token found');
       return [];
@@ -193,7 +193,7 @@ export const searchWards = async (
  */
 export const searchZones = async (search: string): Promise<PollingUnitOption[]> => {
   try {
-    const token = localStorage.getItem('authToken');
+    const token = apiClient.getAuthToken();
     if (!token) {
       console.warn('No auth token found');
       return [];
@@ -251,7 +251,7 @@ export const searchZones = async (search: string): Promise<PollingUnitOption[]> 
  */
 export const searchStates = async (search: string): Promise<PollingUnitOption[]> => {
   try {
-    const token = localStorage.getItem('authToken');
+    const token = apiClient.getAuthToken();
     if (!token) return [];
 
     const response = await fetch(`${API_BASE_URL}/admin/states?limit=1000`, {
@@ -287,7 +287,7 @@ export const searchLgas = async (
   scope?: { stateId?: string; limit?: number }
 ): Promise<PollingUnitOption[]> => {
   try {
-    const token = localStorage.getItem('authToken');
+    const token = apiClient.getAuthToken();
     if (!token) return [];
 
     const params = new URLSearchParams();

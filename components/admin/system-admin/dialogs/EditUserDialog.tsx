@@ -39,6 +39,7 @@ import { cn } from '@/lib/utils';
 import { User, Zone, Ward, PollingUnit } from '@/lib/types';
 import { withTenantHeaders } from '@/lib/tenant';
 import { API_BASE_URL } from '@/lib/config';
+import { apiClient } from '@/lib/api/client';
 import { LgaWardScopePicker } from '@/components/admin/LgaWardScopePicker';
 import { getRoleOption, roleOptions } from './userRoleConfig';
 
@@ -148,7 +149,7 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
       const endpoint = user.role === 'Ward Admin' ? '/admin/ward-admin/assignments' : '/admin/lga-admin/assignments';
       const loadAssignments = async () => {
         try {
-          const token = localStorage.getItem('authToken');
+          const token = apiClient.getAuthToken();
           const res = await fetch(
             `${API_BASE_URL}${endpoint}?adminId=${user.id}`,
             { headers: withTenantHeaders({ Authorization: `Bearer ${token}` }) }
@@ -196,7 +197,7 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
 
     setIsFetchingPollingUnit(true);
     try {
-      const token = localStorage.getItem('authToken');
+      const token = apiClient.getAuthToken();
       
       const response = await fetch(
         `${API_BASE_URL}/admin/system/polling-units/${pollingUnitId}`,
@@ -394,7 +395,7 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
         return;
       }
 
-      const token = localStorage.getItem('authToken');
+      const token = apiClient.getAuthToken();
       
       // Prepare payload - only send what's needed
       const payload: any = {
@@ -458,7 +459,7 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
         onRefresh();
         onOpenChange(false);
       } else {
-        throw new Error(data.message || 'Failed to update user');
+        throw new Error(data.error || data.message || 'Failed to update user');
       }
     } catch (error: any) {
       setError(error.message || 'Failed to update user');
