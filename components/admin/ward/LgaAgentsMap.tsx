@@ -6,6 +6,7 @@ import { PollingUnitsMap, MapPollingUnit, MapAgent } from '@/components/admin/sh
 import { useAuth } from '@/lib/auth-context';
 import { useToast } from '@/components/ui/use-toast';
 import { withTenantHeaders } from '@/lib/tenant';
+import { apiClient } from '@/lib/api/client';
 import { API_BASE_URL } from '@/lib/config';
 import { getSocket, sendSocketMessage } from '@/lib/socket-service';
 
@@ -39,6 +40,8 @@ export function LgaAgentsMap({ wardId, height = 'calc(100vh - 340px)', refreshKe
   const [agents, setAgents] = useState<MapAgent[]>([]);
   const [wardLabel, setWardLabel] = useState<string>('All Assigned Wards');
   const [assignedWardIds, setAssignedWardIds] = useState<string[]>([]);
+  const [lgaBoundary, setLgaBoundary] = useState<any>(null);
+  const [lgaName, setLgaName] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,7 +50,7 @@ export function LgaAgentsMap({ wardId, height = 'calc(100vh - 340px)', refreshKe
   const wardQuery = wardId && wardId !== 'my-wards' ? `?wardId=${encodeURIComponent(wardId)}` : '';
 
   const fetchMapData = useCallback(async (showToast = false) => {
-    const token = localStorage.getItem('authToken');
+    const token = apiClient.getAuthToken();
     if (!token) {
       setError('No authentication token found');
       setLoading(false);
@@ -112,6 +115,8 @@ export function LgaAgentsMap({ wardId, height = 'calc(100vh - 340px)', refreshKe
       setPollingUnits(units);
       setAgents(mappedAgents);
       setAssignedWardIds(data.scope?.wardIds || user?.assignedWardIds || []);
+      setLgaBoundary(data.lgaBoundary || null);
+      setLgaName(data.lga?.name || '');
       if (wardId && wardId !== 'my-wards') {
         setWardLabel(wardNames.get(wardId) || 'Selected Ward');
       } else {
@@ -174,7 +179,9 @@ export function LgaAgentsMap({ wardId, height = 'calc(100vh - 340px)', refreshKe
           role="lga"
           height={height}
           title="LGA Polling Unit & Agent Map"
-          subtitle={`${wardLabel} · ${pollingUnits.length} polling units · ${agents.length} agents`}
+          subtitle={`${wardLabel}${lgaName ? ` · ${lgaName}` : ''} · ${pollingUnits.length} polling units · ${agents.length} agents`}
+          boundaryGeoJson={lgaBoundary}
+          boundaryLabel="LGA Boundary"
           refreshing={refreshing}
           onRefresh={() => fetchMapData(true)}
         />

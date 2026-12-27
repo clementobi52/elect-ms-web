@@ -55,6 +55,8 @@ interface PollingUnitsMapProps {
   subtitle?: string;
   maxMarkers?: number;
   showAgents?: boolean;
+  boundaryGeoJson?: any;
+  boundaryLabel?: string;
   onRefresh?: () => void;
   refreshing?: boolean;
 }
@@ -66,6 +68,33 @@ function hasCoords(
   const lat = Number(loc.latitude);
   const lng = Number(loc.longitude);
   return Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0);
+}
+
+function getBoundaryBounds(geojson: any): mapboxgl.LngLatBounds | null {
+  if (!geojson) return null;
+  const features =
+    geojson.type === 'FeatureCollection'
+      ? geojson.features || []
+      : geojson.type === 'Feature'
+        ? [geojson]
+        : [{ type: 'Feature', geometry: geojson, properties: {} }];
+
+  const bounds = new mapboxgl.LngLatBounds();
+  let found = false;
+  const walk = (coords: any): void => {
+    if (!Array.isArray(coords)) return;
+    if (typeof coords[0] === 'number' && typeof coords[1] === 'number') {
+      bounds.extend([Number(coords[0]), Number(coords[1])]);
+      found = true;
+      return;
+    }
+    coords.forEach(walk);
+  };
+
+  for (const feature of features) {
+    if (feature?.geometry?.coordinates) walk(feature.geometry.coordinates);
+  }
+  return found ? bounds : null;
 }
 
 // A small caption pinned to the right of a marker dot. Positioned absolutely so
@@ -105,6 +134,8 @@ export function PollingUnitsMap({
   subtitle,
   maxMarkers = role === 'lga' ? 1000 : Number.MAX_SAFE_INTEGER,
   showAgents = true,
+  boundaryGeoJson = null,
+  boundaryLabel = 'LGA Boundary',
   onRefresh,
   refreshing = false,
 }: PollingUnitsMapProps) {
@@ -117,6 +148,7 @@ export function PollingUnitsMap({
   const [currentStyle, setCurrentStyle] = useState<MapStyleKey>('satellite');
   const [showUnits, setShowUnits] = useState(true);
   const [showAgentLayer, setShowAgentLayer] = useState(showAgents);
+  const [showBoundary, setShowBoundary] = useState(true);
   const [onlineOnly, setOnlineOnly] = useState(false);
   const [showLabels, setShowLabels] = useState(
     () => role !== 'lga' || pollingUnits.length + agents.length <= 120
@@ -133,6 +165,47 @@ export function PollingUnitsMap({
     markers.current.forEach(m => m.remove());
     markers.current = [];
   }, []);
+
+  const drawBoundary = useCallback(() => {
+    const mapInstance = map.current;
+    if (!mapInstance) return;
+
+    if (mapInstance.getLayer('selected-lga-boundary-line')) {
+      mapInstance.removeLayer('selected-lga-boundary-line');
+    }
+    if (mapInstance.getLayer('selected-lga-boundary-fill')) {
+      mapInstance.removeLayer('selected-lga-boundary-fill');
+    }
+    if (mapInstance.getSource('selected-lga-boundary')) {
+      mapInstance.removeSource('selected-lga-boundary');
+    }
+
+    if (!showBoundary || !boundaryGeoJson) return;
+
+    mapInstance.addSource('selected-lga-boundary', {
+      type: 'geojson',
+      data: boundaryGeoJson,
+    });
+    mapInstance.addLayer({
+      id: 'selected-lga-boundary-fill',
+      type: 'fill',
+      source: 'selected-lga-boundary',
+      paint: {
+        'fill-color': '#2563eb',
+        'fill-opacity': 0.12,
+      },
+    });
+    mapInstance.addLayer({
+      id: 'selected-lga-boundary-line',
+      type: 'line',
+      source: 'selected-lga-boundary',
+      paint: {
+        'line-color': '#1d4ed8',
+        'line-width': 3,
+        'line-opacity': 0.95,
+      },
+    });
+  }, [boundaryGeoJson, showBoundary]);
 
   const addMarkers = useCallback(() => {
     if (!map.current) return;
@@ -237,7 +310,11 @@ export function PollingUnitsMap({
     const unitsChanged = lastUnitKey.current !== unitKey;
     lastUnitKey.current = unitKey;
 
-    if ((!hasFitted.current || unitsChanged) && allPoints.length > 0) {
+    const boundaryBounds = showBoundary ? getBoundaryBounds(boundaryGeoJson) : null;
+    if (boundaryBounds) {
+      map.current.fitBounds(boundaryBounds, { padding: 60, maxZoom: 14 });
+      hasFitted.current = true;
+    } else if ((!hasFitted.current || unitsChanged) && allPoints.length > 0) {
       if (allPoints.length > 1) {
         const bounds = new mapboxgl.LngLatBounds();
         allPoints.forEach(p => bounds.extend(p));
@@ -247,7 +324,7 @@ export function PollingUnitsMap({
       }
       hasFitted.current = true;
     }
-  }, [showUnits, showAgentLayer, showLabels, visibleAgents, unitsWithCoords, maxMarkers, clearMarkers]);
+  }, [showUnits, showAgentLayer, showLabels, visibleAgents, unitsWithCoords, maxMarkers, clearMarkers, boundaryGeoJson, showBoundary]);
 
   // Initialize map
   useEffect(() => {
@@ -288,11 +365,19 @@ export function PollingUnitsMap({
     addMarkers();
   }, [mapReady, addMarkers]);
 
+  useEffect(() => {
+    if (!map.current || !mapReady) return;
+    drawBoundary();
+  }, [mapReady, drawBoundary]);
+
   const handleStyleChange = (style: MapStyleKey) => {
     if (!map.current) return;
     setCurrentStyle(style);
     map.current.setStyle(MAP_STYLES[style]);
-    map.current.once('idle', addMarkers);
+    map.current.once('idle', () => {
+      drawBoundary();
+      addMarkers();
+    });
   };
 
   const desiredOnMap = (showUnits ? unitsWithCoords.length : 0) + (showAgentLayer ? visibleAgents.length : 0);
@@ -344,6 +429,17 @@ export function PollingUnitsMap({
 
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-xs text-muted-foreground">Layers:</span>
+            {boundaryGeoJson && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowBoundary(v => !v)}
+                className={showBoundary ? 'ring-2 ring-blue-500 bg-blue-50' : ''}
+              >
+                <span className="w-2 h-2 rounded-sm mr-1.5 inline-block border-2 border-blue-600 bg-blue-300/40" />
+                {boundaryLabel}
+              </Button>
+            )}
             <Button
               variant="outline"
               size="sm"
