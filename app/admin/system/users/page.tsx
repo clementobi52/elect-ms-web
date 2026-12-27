@@ -670,8 +670,9 @@ export default function AdminUsersPage() {
         });
         if (res.ok) {
           const data = await res.json();
-          setAllLgaWards(data.allWards !== false);
-          setAssignedWardIds(data.assignedWardIds || []);
+          const allWards = data.allWards !== false && data.allWards !== 'false';
+          setAllLgaWards(allWards);
+          setAssignedWardIds(allWards ? [] : (data.assignedWardIds || []));
         }
       } catch (error) {
         console.error('Error fetching LGA Admin assignments:', error);

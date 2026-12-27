@@ -51,9 +51,12 @@ export function LgaWardScopePicker({ lgaId, allWards, assignedWardIds, onChange 
   if (!lgaId) return null;
 
   const toggleWard = (wardId: string) => {
-    const next = assignedWardIds.includes(wardId)
-      ? assignedWardIds.filter((id) => id !== wardId)
-      : [...assignedWardIds, wardId];
+    const current = availableWards.length
+      ? assignedWardIds.filter((id) => availableWards.some((ward) => ward.id === id))
+      : assignedWardIds;
+    const next = current.includes(wardId)
+      ? current.filter((id) => id !== wardId)
+      : [...current, wardId];
     onChange({ allWards: false, assignedWardIds: next });
   };
 
@@ -70,7 +73,7 @@ export function LgaWardScopePicker({ lgaId, allWards, assignedWardIds, onChange 
           checked={allWards}
           onChange={(e) => onChange({
             allWards: e.target.checked,
-            assignedWardIds: e.target.checked ? [] : assignedWardIds,
+            assignedWardIds: [],
           })}
           className="h-4 w-4 rounded border-gray-300"
         />

@@ -53,6 +53,8 @@ interface EditUserDialogProps {
   onRefresh: () => void;
 }
 
+const isLgaAllWards = (value: unknown) => value !== false && value !== 'false' && value !== 0;
+
 const statusOptions = [
   { value: 'Active', label: 'Active', border: 'border-green-500', bg: 'bg-green-50', ring: 'ring-green-200', text: 'text-green-700' },
   { value: 'Inactive', label: 'Inactive', border: 'border-gray-400', bg: 'bg-gray-100', ring: 'ring-gray-200', text: 'text-gray-700' },
@@ -122,8 +124,8 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
       lgaId: user.lgaId || '',
       stateId: user.stateId || '',
       zoneId: user.zoneId || '',
-      allLgaWards: user.allLgaWards !== false,
-      assignedWardIds: user.assignedWardIds || [],
+      allLgaWards: isLgaAllWards(user.allLgaWards),
+      assignedWardIds: isLgaAllWards(user.allLgaWards) ? [] : (user.assignedWardIds || []),
       status: user.status || 'Active',
     });
 
@@ -152,10 +154,11 @@ export const EditUserDialog: React.FC<EditUserDialogProps> = ({
           );
           if (res.ok && !cancelled) {
             const data = await res.json();
+            const allWards = data.allWards !== false && data.allWards !== 'false';
             setFormData(prev => ({
               ...prev,
-              allLgaWards: data.allWards !== false,
-              assignedWardIds: data.assignedWardIds || [],
+              allLgaWards: allWards,
+              assignedWardIds: allWards ? [] : (data.assignedWardIds || []),
             }));
           }
         } catch (error) {
