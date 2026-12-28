@@ -91,9 +91,13 @@ if (user && getRoleKey(user.role) === ROLES.POLLING_AGENT) {
         // Shared (geographically scoped) sub-pages served by the zone route tree
         const sharedScopedPages =
           pathname === '/admin/polling-units' ||
+          pathname.startsWith('/admin/polling-units/') ||
           pathname === '/admin/agents' ||
+          pathname.startsWith('/admin/agents/') ||
           pathname === '/admin/results' ||
-          pathname === '/admin/incidents';
+          pathname.startsWith('/admin/results/') ||
+          pathname === '/admin/incidents' ||
+          pathname.startsWith('/admin/incidents/');
 
         // Role-based access control
         if (role === ROLES.WARD_ADMIN) {

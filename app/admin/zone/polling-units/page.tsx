@@ -1165,7 +1165,7 @@ export default function ZonePollingUnitsPage() {
                     <TableHeader>
                       <TableRow>
                         <TableHead>Name / Code</TableHead>
-                        <TableHead>Zone / Ward</TableHead>
+                        <TableHead>{isSituationRoom ? 'Zone / Ward' : 'Ward'}</TableHead>
                         {isSituationRoom && <TableHead>State / LGA</TableHead>}
                         <TableHead>Agent</TableHead>
                         <TableHead>Status</TableHead>
@@ -1184,10 +1184,14 @@ export default function ZonePollingUnitsPage() {
                             </div>
                           </TableCell>
                           <TableCell>
-                            <div>
-                              <p className="text-sm">{unit.zoneName || 'N/A'}</p>
-                              <p className="text-xs text-muted-foreground">{unit.wardName || 'Unknown'}</p>
-                            </div>
+                            {isSituationRoom ? (
+                              <div>
+                                <p className="text-sm">{unit.zoneName || 'N/A'}</p>
+                                <p className="text-xs text-muted-foreground">{unit.wardName || 'Unknown'}</p>
+                              </div>
+                            ) : (
+                              <p className="text-sm">{unit.wardName || 'Unknown'}</p>
+                            )}
                           </TableCell>
                           {isSituationRoom && (
                             <TableCell>
