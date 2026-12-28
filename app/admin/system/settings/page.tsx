@@ -482,8 +482,9 @@ export default function AdminSettingsPage() {
       }
 
       const data = await response.json();
+      const failed = data?.data?.failed || [];
       
-      if (data.success) {
+      if (data.success && failed.length === 0) {
         toast({
           title: "✅ Settings Saved",
           description: data.message || "System settings have been updated successfully.",
@@ -491,7 +492,8 @@ export default function AdminSettingsPage() {
         // Refresh data to get latest values
         await fetchData();
       } else {
-        throw new Error(data.message || 'Failed to save settings');
+        const details = failed.map((item: any) => `${item.key}: ${item.error}`).join('; ');
+        throw new Error(details || data.message || 'Failed to save settings');
       }
     } catch (error: any) {
       console.error('Error saving settings:', error);

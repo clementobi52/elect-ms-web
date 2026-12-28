@@ -75,6 +75,11 @@ if (user && getRoleKey(user.role) === ROLES.POLLING_AGENT) {
           return;
         }
 
+        // Account pages are available to every authenticated admin role.
+        if (pathname === '/admin/profile' || pathname === '/admin/settings') {
+          return;
+        }
+
         // For other roles, check if they have access to the current path
         const isWardPath = pathname.startsWith('/admin/ward');
         const isZonePath = pathname.startsWith('/admin/zone');

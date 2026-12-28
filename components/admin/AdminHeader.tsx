@@ -17,6 +17,7 @@ import {
 import { Bell, LogOut, Menu, Settings, UserCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { useRouter } from 'next/navigation';
+import { ROLES, getRoleKey } from '@/lib/types';
 
 interface AdminHeaderProps {
   title: string;
@@ -154,7 +155,15 @@ export default function AdminHeader({
                   <UserCircle className="mr-2 h-4 w-4" />
                   Profile
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => router.push('/admin/settings')}>
+                <DropdownMenuItem
+                  onClick={() =>
+                    router.push(
+                      getRoleKey(user?.role || '') === ROLES.SYSTEM_ADMIN
+                        ? '/admin/system/settings'
+                        : '/admin/settings'
+                    )
+                  }
+                >
                   <Settings className="mr-2 h-4 w-4" />
                   Settings
                 </DropdownMenuItem>

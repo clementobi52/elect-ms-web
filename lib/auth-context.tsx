@@ -29,6 +29,8 @@ interface AuthContextType extends AuthState {
   signOut: () => void;
   hasRole: (roles: Role | Role[]) => boolean;
   refreshToken: () => Promise<boolean>;
+  updateUser: (updates: Partial<User>) => void;
+  refreshProfile: () => Promise<User | null>;
   checkTokenExpiry: () => boolean;
   getTokenStatus: () => { valid: boolean; expired: boolean; timeRemaining: number };
 }
@@ -579,6 +581,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [handleSignOut]);
 
+  const updateUser = useCallback((updates: Partial<User>) => {
+    setAuthState((prev) => {
+      if (!prev.user) return prev;
+      const merged = { ...prev.user, ...updates };
+      localStorage.setItem('user', JSON.stringify(merged));
+      return { ...prev, user: merged };
+    });
+  }, []);
+
+  const refreshProfile = useCallback(async (): Promise<User | null> => {
+    const token = localStorage.getItem('authToken');
+    if (!token) return null;
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/auth/profile`, {
+        headers: withTenantHeaders({
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        }),
+      });
+      if (!response.ok) return null;
+
+      const data = await response.json();
+      if (data?.user) {
+        updateUser(data.user);
+        return data.user;
+      }
+      return null;
+    } catch (error) {
+      console.error('Error refreshing profile:', error);
+      return null;
+    }
+  }, [updateUser]);
+
   return (
     <AuthContext.Provider value={{ 
       ...authState, 
@@ -586,6 +622,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       signOut, 
       hasRole, 
       refreshToken,
+      updateUser,
+      refreshProfile,
       checkTokenExpiry,
       getTokenStatus: getTokenStatusDetailed
     }}>

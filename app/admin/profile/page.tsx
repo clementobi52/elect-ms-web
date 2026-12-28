@@ -9,24 +9,64 @@ import { API_BASE_URL } from '@/lib/config';
 import { Loader2, User as UserIcon, Mail, AtSign, Shield } from 'lucide-react';
 
 export default function ProfilePage() {
-  const { user } = useAuth();
+  const { user, updateUser } = useAuth();
   const { toast } = useToast();
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
   const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Seed the form once the provider has hydrated the user. Keyed on the id so a
-  // background refresh of the same user does not clobber what is being typed.
   useEffect(() => {
-    if (user) {
+    let active = true;
+    const loadProfile = async () => {
+      if (!user) {
+        if (active) setLoading(false);
+        return;
+      }
       setName(user.name || '');
       setUsername(user.username || '');
-    }
-  }, [user?.id]);
+      try {
+        const token = localStorage.getItem('authToken');
+        const response = await fetch(`${API_BASE_URL}/auth/profile`, {
+          headers: withTenantHeaders({
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+          }),
+        });
+        if (response.ok) {
+          const data = await response.json();
+          if (active && data?.user) {
+            setName(data.user.name || '');
+            setUsername(data.user.username || '');
+            updateUser(data.user);
+          }
+        }
+      } catch (err) {
+        console.error('Error loading profile:', err);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    loadProfile();
+    return () => {
+      active = false;
+    };
+  }, [user?.id, updateUser]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedName = name.trim();
+    const trimmedUsername = username.trim();
+    if (!trimmedName) {
+      setError('Full name is required');
+      return;
+    }
+    if (trimmedUsername && !/^[a-z0-9._-]{3,30}$/.test(trimmedUsername)) {
+      setError('Username must be 3-30 lowercase letters, numbers, dot, underscore or hyphen');
+      return;
+    }
+
     setError(null);
     setSaving(true);
     try {
@@ -37,26 +77,19 @@ export default function ProfilePage() {
           Authorization: `Bearer ${token}`,
           'Content-Type': 'application/json',
         }),
-        body: JSON.stringify({ name: name.trim(), username: username.trim() }),
+        body: JSON.stringify({ name: trimmedName, username: trimmedUsername }),
       });
 
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
+      if (!response.ok || !data.success) {
         throw new Error(data.message || 'Failed to update profile');
       }
 
-      // The provider reads the user from localStorage on mount, so write the
-      // server's copy back rather than merging client-side guesses.
-      const stored = localStorage.getItem('user');
-      const merged = { ...(stored ? JSON.parse(stored) : {}), ...data.user };
-      localStorage.setItem('user', JSON.stringify(merged));
-
+      updateUser(data.user);
       toast({
         title: 'Profile updated',
         description: 'Your profile changes have been saved.',
       });
-      // Reload so the header and sidebar pick up the new name immediately.
-      window.location.reload();
     } catch (err: any) {
       setError(err.message || 'Failed to update profile');
       toast({
@@ -106,7 +139,8 @@ export default function ProfilePage() {
                   id="profileName"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full h-10 rounded-md border border-gray-200 bg-gray-50 px-3 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  disabled={loading || saving}
+                  className="w-full h-10 rounded-md border border-gray-200 bg-gray-50 px-3 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60"
                 />
               </div>
 
@@ -121,7 +155,8 @@ export default function ProfilePage() {
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="optional, e.g., john.doe"
                   autoComplete="off"
-                  className="w-full h-10 rounded-md border border-gray-200 bg-gray-50 px-3 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  disabled={loading || saving}
+                  className="w-full h-10 rounded-md border border-gray-200 bg-gray-50 px-3 text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60"
                 />
                 <p className="text-xs text-gray-400">
                   Lowercase letters, numbers, dot, underscore or hyphen (3-30). You can sign in with your username instead of your email. Clear it to remove it.
@@ -143,10 +178,12 @@ export default function ProfilePage() {
             <div className="border-t px-6 py-4 flex justify-end bg-gray-50 rounded-b-lg">
               <button
                 type="submit"
-                disabled={saving}
+                disabled={saving || loading}
                 className="inline-flex items-center h-10 px-5 rounded-md bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-60"
               >
-                {saving ? (
+                {loading ? (
+                  'Loading...'
+                ) : saving ? (
                   <>
                     <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                     Saving...
