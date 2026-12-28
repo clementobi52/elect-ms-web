@@ -50,16 +50,22 @@ export function useIncidents(options?: {
       let response;
       const scope = resolveAdminScope(user);
 
+      const role = String(user.role || '');
       // Determine which API endpoint to use based on user role
-      if (user.role === 'System Admin' || user.role === 'Situation Room Admin') {
+      if (role === 'System Admin' || role === 'Situation Room Admin' || role === 'system_admin' || role === 'situation_room') {
         // These roles can see all incidents
         response = await incidentsApi.getAllIncidents();
-      } else if (user.role === 'Ward Admin' && user.wardId) {
+      } else if ((role === 'Ward Admin' || role === 'LGA Admin' || role === 'ward_admin' || role === 'lga_admin') && !user.wardId && !scope) {
+        // Multi-ward admin (no single ward scope) uses aggregated endpoint
+        response = await incidentsApi.getIncidentsByWard('my-wards');
+      } else if ((role === 'Ward Admin' || role === 'ward_admin') && user.wardId) {
         // Ward Admin sees incidents in their ward
         response = await incidentsApi.getIncidentsByWard(user.wardId);
       } else if (scope) {
         // State / LGA / Zone Admin sees incidents in their scope
         response = await incidentsApi.getIncidents(user.role, undefined, scope.id, scope.kind);
+      } else if (role === 'Ward Admin' || role === 'LGA Admin' || role === 'ward_admin' || role === 'lga_admin') {
+        response = await incidentsApi.getIncidentsByWard('my-wards');
       } else {
         setIncidents([]);
         setError('Incidents are not available for your role.');

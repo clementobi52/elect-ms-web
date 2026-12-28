@@ -149,7 +149,7 @@ const transformResult = (item: any): ElectionResult => {
                  item.created_at || 
                  new Date().toISOString(),
     status: item.status || 'Pending',
-    resultFileUrl: imageUrl,
+    resultFileUrl: imageUrl || undefined,
     votes: votes.map((vote: any) => ({
       party: vote.party?.name || 
              vote.partyName || 
@@ -209,8 +209,9 @@ export function useResults(options?: {
 
       // Determine which endpoint to use based on user role
       const scope = resolveAdminScope(user);
+      const role = String(user.role || '');
 
-      if (user.role === 'System Admin') {
+      if (role === 'System Admin' || role === 'system_admin') {
         url = `${API_BASE_URL}/admin/results`;
         console.log('System Admin fetching all results from:', url);
         
@@ -245,7 +246,7 @@ export function useResults(options?: {
           }
         }
       } 
-      else if (user.role === 'Situation Room Admin') {
+      else if (role === 'Situation Room Admin' || role === 'situation_room') {
         if (user.zoneId) {
           url = `${API_BASE_URL}/admin/zone/${user.zoneId}/results`;
         } else {
@@ -303,7 +304,7 @@ export function useResults(options?: {
           }
         }
       }
-      else if (user.role === 'Ward Admin' && user.wardId) {
+      else if ((role === 'Ward Admin' || role === 'ward_admin') && user.wardId) {
         url = `${API_BASE_URL}/admin/ward/${user.wardId}/results`;
         
         console.log('Ward Admin fetching results from:', url);
@@ -345,6 +346,27 @@ export function useResults(options?: {
           }
         } else {
           console.log('Response not OK:', response.status, response.statusText);
+        }
+      }
+      else if (role === 'Ward Admin' || role === 'LGA Admin' || role === 'ward_admin' || role === 'lga_admin') {
+        // Multi-ward ward/LGA admins without a single ward scope use the shared endpoint,
+        // which scopes results by the caller's assigned wards on the backend.
+        url = `${API_BASE_URL}/admin/results`;
+        response = await fetch(url, {
+          headers: withTenantHeaders({ Authorization: `Bearer ${token}` })
+        });
+        if (response.ok) {
+          const data = await response.json();
+          let resultsData = [];
+          if (data.data && Array.isArray(data.data)) resultsData = data.data;
+          else if (data.results && Array.isArray(data.results)) resultsData = data.results;
+          else if (Array.isArray(data)) resultsData = data;
+          const transformedResults = (Array.isArray(resultsData) ? resultsData : []).map(transformResult);
+          setResults(transformedResults);
+          if (showToastMessage) {
+            toast({ title: "Success", description: `Loaded ${transformedResults.length} results` });
+          }
+          return;
         }
       }
 

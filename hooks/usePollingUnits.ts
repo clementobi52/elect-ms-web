@@ -101,14 +101,17 @@ export function usePollingUnits(options?: {
       }
 
       const scopeBase = scopeApiBase(resolveAdminScope(user));
+      const role = String(user.role || '');
 
       let url = '';
-      if (user.role === 'System Admin') {
+      if (role === 'System Admin' || role === 'system_admin') {
         url = `${API_BASE_URL}/admin/polling-units`;
-      } else if (user.role === 'Situation Room Admin') {
+      } else if (role === 'Situation Room Admin' || role === 'situation_room') {
         url = `${API_BASE_URL}/admin/situation/polling-units`;
       } else if (scopeBase) {
         url = `${API_BASE_URL}${scopeBase}/polling-units`;
+      } else if (role === 'Ward Admin' || role === 'LGA Admin' || role === 'ward_admin' || role === 'lga_admin') {
+        url = `${API_BASE_URL}/admin/my-wards/polling-units`;
       } else {
         throw new Error('No scope found for user');
       }

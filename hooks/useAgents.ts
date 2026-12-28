@@ -71,11 +71,14 @@ export function useAgents(options?: {
 
       // Determine endpoint based on user role
       const scopeBase = scopeApiBase(resolveAdminScope(user));
+      const role = String(user.role || '');
 
-      if (user.role === 'System Admin' || user.role === 'Situation Room Admin') {
+      if (role === 'System Admin' || role === 'Situation Room Admin' || role === 'system_admin' || role === 'situation_room') {
         url = `${API_BASE_URL}/admin/system/users?role=Polling Agent`;
       } else if (scopeBase) {
         url = `${API_BASE_URL}${scopeBase}/agents`;
+      } else if (role === 'Ward Admin' || role === 'LGA Admin' || role === 'ward_admin' || role === 'lga_admin') {
+        url = `${API_BASE_URL}/admin/my-wards/agents`;
       } else {
         setAgents([]);
         setError('Agents are not available for your role.');
