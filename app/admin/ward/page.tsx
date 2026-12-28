@@ -881,14 +881,14 @@ export default function WardAdminDashboard() {
     resultsSubmitted: agent.resultsSubmitted || 0
   })) || [];
 
-  const handleApprove = async (resultId: string, comment: string) => {
+  const handleApprove = async (resultId: string, comment: string): Promise<boolean> => {
     if (isSystemAdmin) {
       toast({
         title: "System Admin View",
         description: "You are viewing as System Admin. To manage results, use the System Admin dashboard.",
         variant: "default",
       });
-      return;
+      return false;
     }
 
     try {
@@ -919,6 +919,7 @@ export default function WardAdminDashboard() {
       }));
 
       setPendingResults(prev => prev.filter(r => r.id !== resultId));
+      return true;
     } catch (error) {
       console.error('Error approving result:', error);
       toast({
@@ -926,17 +927,18 @@ export default function WardAdminDashboard() {
         description: "Failed to approve result",
         variant: "destructive",
       });
+      return false;
     }
   };
 
-  const handleReject = async (resultId: string, comment: string) => {
+  const handleReject = async (resultId: string, comment: string): Promise<boolean> => {
     if (isSystemAdmin) {
       toast({
         title: "System Admin View",
         description: "You are viewing as System Admin. To manage results, use the System Admin dashboard.",
         variant: "default",
       });
-      return;
+      return false;
     }
 
     try {
@@ -967,6 +969,7 @@ export default function WardAdminDashboard() {
       }));
 
       setPendingResults(prev => prev.filter(r => r.id !== resultId));
+      return true;
     } catch (error) {
       console.error('Error rejecting result:', error);
       toast({
@@ -974,6 +977,7 @@ export default function WardAdminDashboard() {
         description: "Failed to reject result",
         variant: "destructive",
       });
+      return false;
     }
   };
 

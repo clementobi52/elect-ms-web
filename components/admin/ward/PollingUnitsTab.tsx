@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -19,7 +20,16 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Download, MoreVertical, RefreshCw, Search, Wifi, WifiOff, AlertCircle } from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { MessagingWidget } from '@/components/admin/MessagingWidget';
+import { Download, MoreVertical, RefreshCw, Search, Wifi, WifiOff, AlertCircle, FileText, MessageSquare, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/use-toast';
@@ -34,19 +44,47 @@ interface PollingUnit {
   code: string;
   registeredVoters: number;
   agent: string;
-  agentId?: string;
+  agentId?: string | null;
   status: 'active' | 'offline' | 'inactive';
   resultsSubmitted: boolean;
   latitude?: number;
   longitude?: number;
   wardId?: string;
+  wardName?: string;
 }
 
 interface PollingUnitsTabProps {
   wardId?: string;
 }
 
+function normalizeUnit(unit: any): PollingUnit {
+  const agent = unit.agentName || unit.agent || 'Unassigned';
+  const latitude = unit.latitude ?? unit.location?.latitude;
+  const longitude = unit.longitude ?? unit.location?.longitude;
+  const status = agent === 'Unassigned'
+    ? 'inactive'
+    : unit.agentStatus === 'Online' || unit.status === 'active'
+      ? 'active'
+      : 'offline';
+
+  return {
+    id: unit.id,
+    name: unit.name || 'Unknown',
+    code: unit.code || `PU-${String(unit.id || '').slice(0, 8)}`,
+    registeredVoters: Number(unit.registeredVoters || 0),
+    agent,
+    agentId: unit.agentId || unit.agent?.id || null,
+    status,
+    resultsSubmitted: unit.resultsSubmitted ?? (unit.resultStatus && unit.resultStatus !== 'Not Submitted') ?? false,
+    latitude: latitude !== undefined && latitude !== null && latitude !== '' ? Number(latitude) : undefined,
+    longitude: longitude !== undefined && longitude !== null && longitude !== '' ? Number(longitude) : undefined,
+    wardId: unit.wardId,
+    wardName: unit.wardName || unit.ward?.name,
+  };
+}
+
 export function PollingUnitsTab({ wardId }: PollingUnitsTabProps) {
+  const router = useRouter();
   const { user } = useAuth();
   const { toast } = useToast();
   const [loading, setLoading] = useState(true);
@@ -56,6 +94,10 @@ export function PollingUnitsTab({ wardId }: PollingUnitsTabProps) {
   const [error, setError] = useState<string | null>(null);
   const [isConnected, setIsConnected] = useState(false);
   const [socket, setSocket] = useState<Socket | null>(null);
+  const [selectedUnit, setSelectedUnit] = useState<PollingUnit | null>(null);
+  const [showDetailsDialog, setShowDetailsDialog] = useState(false);
+  const [showMessagingModal, setShowMessagingModal] = useState(false);
+  const [contactAgent, setContactAgent] = useState<{ id: string; name: string } | null>(null);
 
   const targetWardId = wardId || user?.wardId;
   const isMyWards = targetWardId === 'my-wards';
@@ -176,7 +218,7 @@ export function PollingUnitsTab({ wardId }: PollingUnitsTabProps) {
     newSocket.on('polling-units-data-refresh', (payload) => {
       console.log('🔄 PollingUnitsTab: Data refresh:', payload);
       if (payload.pollingUnits) {
-        setPollingUnits(payload.pollingUnits);
+        setPollingUnits(payload.pollingUnits.map(normalizeUnit));
       }
     });
 
@@ -190,7 +232,11 @@ export function PollingUnitsTab({ wardId }: PollingUnitsTabProps) {
         unit.id === payload.pollingUnitId
           ? {
               ...unit,
-              status: payload.status || unit.status,
+              status: payload.status === 'Online' || payload.status === 'active'
+                ? 'active'
+                : payload.status === 'Offline' || payload.status === 'offline'
+                  ? 'offline'
+                  : unit.status,
               agent: payload.agentName || unit.agent,
               agentId: payload.agentId || unit.agentId,
             }
@@ -201,19 +247,7 @@ export function PollingUnitsTab({ wardId }: PollingUnitsTabProps) {
 
   // ✅ Handle new polling unit added
   const handlePollingUnitAdded = (payload: any) => {
-    const newUnit: PollingUnit = {
-      id: payload.id,
-      name: payload.name,
-      code: payload.code || `PU-${Date.now()}`,
-      registeredVoters: payload.registeredVoters || 0,
-      agent: payload.agentName || 'Unassigned',
-      agentId: payload.agentId,
-      status: payload.status || 'offline',
-      resultsSubmitted: payload.resultsSubmitted || false,
-      latitude: payload.latitude,
-      longitude: payload.longitude,
-      wardId: payload.wardId,
-    };
+    const newUnit = normalizeUnit(payload);
 
     setPollingUnits((prev) => {
       if (prev.some((u) => u.id === newUnit.id)) {
@@ -233,20 +267,7 @@ export function PollingUnitsTab({ wardId }: PollingUnitsTabProps) {
   const handlePollingUnitUpdated = (payload: any) => {
     setPollingUnits((prev) =>
       prev.map((unit) =>
-        unit.id === payload.id
-          ? {
-              ...unit,
-              name: payload.name || unit.name,
-              code: payload.code || unit.code,
-              registeredVoters: payload.registeredVoters || unit.registeredVoters,
-              agent: payload.agentName || unit.agent,
-              agentId: payload.agentId || unit.agentId,
-              status: payload.status || unit.status,
-              resultsSubmitted: payload.resultsSubmitted !== undefined ? payload.resultsSubmitted : unit.resultsSubmitted,
-              latitude: payload.latitude || unit.latitude,
-              longitude: payload.longitude || unit.longitude,
-            }
-          : unit
+        unit.id === payload.id ? normalizeUnit({ ...unit, ...payload }) : unit
       )
     );
   };
@@ -340,7 +361,8 @@ export function PollingUnitsTab({ wardId }: PollingUnitsTabProps) {
       }
 
       const data = await response.json();
-      setPollingUnits(data);
+      const units = Array.isArray(data) ? data : data?.pollingUnits || data?.data || [];
+      setPollingUnits(units.map(normalizeUnit));
     } catch (error) {
       console.error('❌ Error fetching polling units:', error);
       setError(error instanceof Error ? error.message : 'Failed to load polling units');
@@ -409,6 +431,47 @@ export function PollingUnitsTab({ wardId }: PollingUnitsTabProps) {
     fetchPollingUnits(true);
   };
 
+  const handleExport = () => {
+    const headers = ['Name', 'Code', 'Registered Voters', 'Agent', 'Status', 'Results', 'Latitude', 'Longitude'];
+    const rows = filteredUnits.map((unit) => [
+      unit.name,
+      unit.code,
+      unit.registeredVoters,
+      unit.agent,
+      unit.status === 'active' ? 'Active' : 'Inactive',
+      unit.resultsSubmitted ? 'Submitted' : 'Pending',
+      unit.latitude ?? '',
+      unit.longitude ?? '',
+    ]);
+    const csv = [headers, ...rows]
+      .map((row) => row.map((value) => `"${String(value ?? '').replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `polling-units-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    toast({ title: 'Exported', description: `Downloaded ${filteredUnits.length} polling units` });
+  };
+
+  const handleViewResults = (unit: PollingUnit) => {
+    router.push(`/admin/ward/results?pollingUnit=${encodeURIComponent(unit.name)}`);
+  };
+
+  const handleContactAgent = (unit: PollingUnit) => {
+    if (!unit.agentId || unit.agent === 'Unassigned') {
+      toast({
+        title: 'No Agent Assigned',
+        description: `${unit.name} does not have an assigned agent yet.`,
+        variant: 'destructive',
+      });
+      return;
+    }
+    setContactAgent({ id: unit.agentId, name: unit.agent });
+    setShowMessagingModal(true);
+  };
+
   const getInitials = (name: string) => {
     if (!name || name === 'Unassigned') return '?';
     return name
@@ -421,9 +484,9 @@ export function PollingUnitsTab({ wardId }: PollingUnitsTabProps) {
 
   const filteredUnits = pollingUnits.filter(
     (unit) =>
-      unit.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      unit.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      unit.agent.toLowerCase().includes(searchTerm.toLowerCase())
+      (unit.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (unit.code || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (unit.agent || '').toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   if (loading) {
@@ -444,6 +507,7 @@ export function PollingUnitsTab({ wardId }: PollingUnitsTabProps) {
   }
 
   return (
+    <>
     <Card>
       <CardHeader>
         <div className="flex items-center justify-between flex-wrap gap-2">
@@ -491,7 +555,7 @@ export function PollingUnitsTab({ wardId }: PollingUnitsTabProps) {
               />
               Refresh
             </Button>
-            <Button variant="outline" size="sm">
+            <Button variant="outline" size="sm" onClick={handleExport}>
               <Download className="h-4 w-4 mr-2" />
               Export
             </Button>
@@ -596,9 +660,23 @@ export function PollingUnitsTab({ wardId }: PollingUnitsTabProps) {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem>View Details</DropdownMenuItem>
-                        <DropdownMenuItem>View Results</DropdownMenuItem>
-                        <DropdownMenuItem>Contact Agent</DropdownMenuItem>
+                        <DropdownMenuItem
+                          onSelect={() => {
+                            setSelectedUnit(pu);
+                            setShowDetailsDialog(true);
+                          }}
+                        >
+                          <FileText className="h-4 w-4 mr-2" />
+                          View Details
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => handleViewResults(pu)}>
+                          <FileText className="h-4 w-4 mr-2" />
+                          View Results
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => handleContactAgent(pu)}>
+                          <MessageSquare className="h-4 w-4 mr-2" />
+                          Contact Agent
+                        </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </TableCell>
@@ -609,5 +687,95 @@ export function PollingUnitsTab({ wardId }: PollingUnitsTabProps) {
         )}
       </CardContent>
     </Card>
+
+    <Dialog open={showDetailsDialog && selectedUnit !== null} onOpenChange={setShowDetailsDialog}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{selectedUnit?.name}</DialogTitle>
+          <DialogDescription>
+            {selectedUnit?.code} · {selectedUnit?.wardName || 'Ward'} · {selectedUnit?.registeredVoters.toLocaleString()} registered voters
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid gap-3 py-2 text-sm">
+          <div><span className="font-medium">Agent:</span> {selectedUnit?.agent || 'Unassigned'}</div>
+          <div><span className="font-medium">Status:</span> {selectedUnit?.status === 'active' ? 'Active' : 'Inactive'}</div>
+          <div><span className="font-medium">Results:</span> {selectedUnit?.resultsSubmitted ? 'Submitted' : 'Pending'}</div>
+          <div>
+            <span className="font-medium">Location:</span>{' '}
+            {selectedUnit?.latitude != null && selectedUnit?.longitude != null
+              ? `${selectedUnit.latitude.toFixed(6)}, ${selectedUnit.longitude.toFixed(6)}`
+              : 'Not set'}
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setShowDetailsDialog(false)}>Close</Button>
+          {selectedUnit && (
+            <Button
+              variant="outline"
+              onClick={() => {
+                router.push(`/admin/polling-units/${selectedUnit.id}/assign-agent`);
+                setShowDetailsDialog(false);
+              }}
+            >
+              Assign Agent
+            </Button>
+          )}
+          {selectedUnit && (
+            <Button
+              onClick={() => {
+                router.push(`/admin/polling-units/${selectedUnit.id}/edit`);
+                setShowDetailsDialog(false);
+              }}
+            >
+              Edit
+            </Button>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+
+    {showMessagingModal && contactAgent && (
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        onClick={(e) => {
+          if (e.target === e.currentTarget) {
+            setShowMessagingModal(false);
+            setContactAgent(null);
+          }
+        }}
+      >
+        <div className="flex h-[600px] max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-lg bg-background shadow-xl">
+          <div className="flex items-center justify-between border-b px-4 py-3">
+            <div className="flex items-center gap-3">
+              <Avatar className="h-9 w-9">
+                <AvatarFallback>{getInitials(contactAgent.name)}</AvatarFallback>
+              </Avatar>
+              <div>
+                <p className="text-sm font-semibold">Message {contactAgent.name}</p>
+                <p className="text-xs text-muted-foreground">Agent</p>
+              </div>
+            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => {
+                setShowMessagingModal(false);
+                setContactAgent(null);
+              }}
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+          <MessagingWidget
+            initialContactId={contactAgent.id}
+            initialContactName={contactAgent.name}
+            className="h-full rounded-none border-0"
+            showHeader={false}
+            maxHeight="100%"
+          />
+        </div>
+      </div>
+    )}
+    </>
   );
 }

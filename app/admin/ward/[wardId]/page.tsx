@@ -250,6 +250,44 @@ export default function WardDetailsPage() {
     fetchWardDetails(false);
   };
 
+  const handleExportReport = () => {
+    const rows: Array<Array<string | number>> = [
+      ['Ward', wardName || String(wardId)],
+      ['Total Polling Units', wardStats.totalPollingUnits],
+      ['Total Agents', wardStats.totalAgents],
+      ['Active Agents', wardStats.activeAgents],
+      ['Offline Agents', wardStats.offlineAgents],
+      ['Pending Results', wardStats.pendingResults],
+      ['Approved Results', wardStats.approvedResults],
+      ['Rejected Results', wardStats.rejectedResults],
+      ['Total Incidents', wardStats.totalIncidents],
+      [],
+      ['Polling Unit', 'Code', 'Registered Voters', 'Agent', 'Agent Status', 'Results Submitted', 'Latitude', 'Longitude'],
+      ...pollingUnits.map((unit) => [
+        unit.name,
+        unit.code || '',
+        unit.registeredVoters || 0,
+        unit.agentName || 'Unassigned',
+        unit.agentStatus || 'Offline',
+        unit.resultsSubmitted ? 'Yes' : 'No',
+        unit.location?.latitude ?? '',
+        unit.location?.longitude ?? '',
+      ]),
+    ];
+
+    const csv = rows
+      .map((row) => row.map((value) => `"${String(value ?? '').replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+    const link = document.createElement('a');
+    const safeName = (wardName || String(wardId)).replace(/[^a-z0-9-_]/gi, '_');
+    link.href = url;
+    link.download = `ward-report-${safeName}-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    toast({ title: 'Report Exported', description: `Downloaded report for ${wardName || 'this ward'}` });
+  };
+
   // Get severity color
   const getSeverityColor = (severity: string) => {
     switch (severity?.toLowerCase()) {
@@ -355,7 +393,7 @@ export default function WardDetailsPage() {
             </Button>
           </Link>
           <div className="flex-1" />
-          <Button variant="outline" size="sm">
+          <Button variant="outline" size="sm" onClick={handleExportReport}>
             <Download className="h-4 w-4 mr-2" />
             Export Report
           </Button>
@@ -665,7 +703,7 @@ export default function WardDetailsPage() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              onClick={() => router.push(`/admin/polling-units/${unit.id}`)}
+                              onClick={() => router.push(`/admin/polling-units/${unit.id}/edit`)}
                             >
                               <Eye className="h-4 w-4 mr-1" />
                               View

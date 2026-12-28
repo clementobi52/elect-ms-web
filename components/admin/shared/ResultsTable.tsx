@@ -1,7 +1,7 @@
 // components/admin/shared/ResultsTable.tsx
 "use client";
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
@@ -68,6 +68,7 @@ interface ResultsTableProps {
   role: 'ward' | 'zone' | 'state' | 'lga' | 'situation' | 'system';
   title?: string;
   description?: string;
+  initialSearch?: string;
 }
 
 // Party color mapping for visual differentiation
@@ -108,9 +109,16 @@ export function ResultsTable({
   showZone = false,
   role,
   title = "Election Results",
-  description
+  description,
+  initialSearch = ''
 }: ResultsTableProps) {
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState(initialSearch);
+
+  useEffect(() => {
+    if (initialSearch) {
+      setSearchTerm(initialSearch);
+    }
+  }, [initialSearch]);
   const [selectedResult, setSelectedResult] = useState<ElectionResult | null>(null);
   const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
   const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);

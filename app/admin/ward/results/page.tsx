@@ -1,12 +1,20 @@
 // app/admin/ward/results/page.tsx
 "use client";
 
+import { useEffect, useState } from 'react';
 import { useResults } from '@/hooks/useResults';
 import { ResultsTable } from '@/components/admin/shared/ResultsTable';
 import AdminHeader from '@/components/admin/AdminHeader';
 import { AlertCircle } from 'lucide-react';
 
 export default function WardResultsPage() {
+  const [initialSearch, setInitialSearch] = useState('');
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setInitialSearch(params.get('pollingUnit') || params.get('search') || '');
+  }, []);
+
   const {
     results,
     loading,
@@ -48,6 +56,7 @@ export default function WardResultsPage() {
           role="ward"
           title="Ward Election Results"
           description="Review and manage election results from polling units in your ward"
+          initialSearch={initialSearch}
         />
 
         {/* Auto-refresh indicator */}

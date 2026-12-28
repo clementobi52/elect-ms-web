@@ -16,14 +16,15 @@ import {
 } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 import { FileText, Eye, XCircle, CheckCircle, Filter, User, Clock } from 'lucide-react';
 import { PendingResult, Party } from '@/lib/types/ward-admin';
 
 interface PendingResultsTabProps {
   results: PendingResult[];
   parties: Record<string, Party>;
-  onApprove: (resultId: string, comment: string) => Promise<void>;
-  onReject: (resultId: string, comment: string) => Promise<void>;
+  onApprove: (resultId: string, comment: string) => Promise<boolean>;
+  onReject: (resultId: string, comment: string) => Promise<boolean>;
   formatDate: (date: string) => string;
   getInitials: (name: string) => string;
 }
@@ -38,10 +39,13 @@ export function PendingResultsTab({
   const [selectedResult, setSelectedResult] = useState<PendingResult | null>(null);
   const [reviewComment, setReviewComment] = useState('');
   const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
+  const [showFilter, setShowFilter] = useState(false);
+  const [filterText, setFilterText] = useState('');
 
   const handleApprove = async () => {
-    if (selectedResult) {
-      await onApprove(selectedResult.id, reviewComment);
+    if (!selectedResult) return;
+    const success = await onApprove(selectedResult.id, reviewComment);
+    if (success) {
       setIsReviewDialogOpen(false);
       setReviewComment('');
       setSelectedResult(null);
@@ -49,8 +53,9 @@ export function PendingResultsTab({
   };
 
   const handleReject = async () => {
-    if (selectedResult) {
-      await onReject(selectedResult.id, reviewComment);
+    if (!selectedResult) return;
+    const success = await onReject(selectedResult.id, reviewComment);
+    if (success) {
       setIsReviewDialogOpen(false);
       setReviewComment('');
       setSelectedResult(null);
@@ -61,6 +66,11 @@ export function PendingResultsTab({
     return Object.values(parties).find(p => p.name === partyName)?.logoUrl;
   };
 
+  const filteredResults = results.filter((result) =>
+    (result.pollingUnit || '').toLowerCase().includes(filterText.toLowerCase()) ||
+    (result.agent || '').toLowerCase().includes(filterText.toLowerCase())
+  );
+
   return (
     <Card>
       <CardHeader className="pb-4">
@@ -68,26 +78,37 @@ export function PendingResultsTab({
           <div>
             <CardTitle className="flex items-center gap-2 text-lg">
               Pending Results for Review
-              {results.length > 0 && (
-                <Badge variant="secondary">{results.length}</Badge>
+              {filteredResults.length > 0 && (
+                <Badge variant="secondary">{filteredResults.length}</Badge>
               )}
             </CardTitle>
             <CardDescription>Review and approve election results from your polling unit</CardDescription>
           </div>
-          <Button variant="outline" size="sm">
+          <Button variant="outline" size="sm" onClick={() => setShowFilter((prev) => !prev)}>
             <Filter className="h-4 w-4 mr-2" />
             Filter
           </Button>
         </div>
+        {showFilter && (
+          <div className="relative mt-3">
+            <Filter className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Filter by polling unit or agent..."
+              value={filterText}
+              onChange={(e) => setFilterText(e.target.value)}
+              className="pl-8"
+            />
+          </div>
+        )}
       </CardHeader>
       <CardContent>
-        {results.length === 0 ? (
+        {filteredResults.length === 0 ? (
           <div className="text-center py-8 text-muted-foreground">
             No pending results found
           </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {results.map((result) => {
+            {filteredResults.map((result) => {
               const sortedVotes = [...(result.votes || [])].sort((a, b) => b.votes - a.votes);
               const topVotes = sortedVotes.slice(0, 3);
               const remaining = sortedVotes.length - topVotes.length;

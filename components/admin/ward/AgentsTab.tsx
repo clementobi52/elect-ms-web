@@ -32,6 +32,7 @@ import {
   MapPin,
   MessageSquare,
   MoreVertical,
+  Copy,
   X,
   Wifi,
   WifiOff,
@@ -91,6 +92,9 @@ export function AgentsTab({ wardId }: AgentsTabProps) {
   const [agentToReconcile, setAgentToReconcile] = useState<Agent | null>(null);
   const [showReconcileModal, setShowReconcileModal] = useState(false);
   const [showMessagingModal, setShowMessagingModal] = useState(false);
+  const [locationAgent, setLocationAgent] = useState<Agent | null>(null);
+  const [showLocationDialog, setShowLocationDialog] = useState(false);
+  const [copiedCoordinates, setCopiedCoordinates] = useState(false);
   const [isConnected, setIsConnected] = useState(false);
 
   const targetWardId = wardId || user?.wardId;
@@ -361,6 +365,37 @@ export function AgentsTab({ wardId }: AgentsTabProps) {
     setSelectedAgentForMessage(null);
   };
 
+  const handleViewLocation = (agent: Agent) => {
+    if (!agent.lastKnownLocation) {
+      toast({
+        title: "Location Unavailable",
+        description: `${agent.name} has not shared a current location.`,
+        variant: "destructive",
+      });
+      return;
+    }
+    setLocationAgent(agent);
+    setCopiedCoordinates(false);
+    setShowLocationDialog(true);
+  };
+
+  const handleCopyCoordinates = async () => {
+    if (!locationAgent?.lastKnownLocation) return;
+    const { latitude, longitude } = locationAgent.lastKnownLocation;
+    const coordinates = `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
+    try {
+      await navigator.clipboard.writeText(coordinates);
+      setCopiedCoordinates(true);
+      toast({ title: "Coordinates Copied", description: coordinates });
+    } catch {
+      toast({
+        title: "Unable to Copy",
+        description: coordinates,
+        variant: "destructive",
+      });
+    }
+  };
+
   const filteredAgents = agents.filter(
     (agent) =>
       agent.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -580,7 +615,7 @@ export function AgentsTab({ wardId }: AgentsTabProps) {
                             Update Polling Unit Location
                           </DropdownMenuItem>
                           {agent.lastKnownLocation && (
-                            <DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => handleViewLocation(agent)}>
                               <MapPin className="mr-2 h-4 w-4" />
                               View Location
                             </DropdownMenuItem>
@@ -719,6 +754,43 @@ export function AgentsTab({ wardId }: AgentsTabProps) {
           </div>
         </div>
       )}
+
+      <Dialog open={showLocationDialog && locationAgent !== null} onOpenChange={setShowLocationDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <MapPin className="h-5 w-5" />
+              {locationAgent?.name}&apos;s Location
+            </DialogTitle>
+            <DialogDescription>
+              Last known location for {locationAgent?.pollingUnitName || 'unassigned polling unit'}
+            </DialogDescription>
+          </DialogHeader>
+          {locationAgent?.lastKnownLocation && (
+            <div className="space-y-3 py-2 text-sm">
+              <div className="flex justify-between rounded-lg bg-muted p-3">
+                <span className="font-medium">Latitude</span>
+                <span className="tabular-nums">{locationAgent.lastKnownLocation.latitude.toFixed(6)}</span>
+              </div>
+              <div className="flex justify-between rounded-lg bg-muted p-3">
+                <span className="font-medium">Longitude</span>
+                <span className="tabular-nums">{locationAgent.lastKnownLocation.longitude.toFixed(6)}</span>
+              </div>
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={handleCopyCoordinates}
+              >
+                <Copy className="mr-2 h-4 w-4" />
+                {copiedCoordinates ? 'Copied' : 'Copy Coordinates'}
+              </Button>
+            </div>
+          )}
+          <DialogFooter>
+            <Button onClick={() => setShowLocationDialog(false)}>Close</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
