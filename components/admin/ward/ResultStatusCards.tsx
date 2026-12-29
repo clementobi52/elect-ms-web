@@ -11,7 +11,7 @@ interface ResultStatusCardsProps {
 
 export function ResultStatusCards({ stats }: ResultStatusCardsProps) {
   return (
-    <div className="grid gap-4 md:grid-cols-3">
+    <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
       <Card className="bg-yellow-50 border-yellow-200">
         <CardContent className="flex items-center gap-4 pt-6">
           <div className="p-3 bg-yellow-100 rounded-full">
