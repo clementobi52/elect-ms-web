@@ -255,6 +255,22 @@ export function useAgents(options?: {
             ? { ...agent, status, updatedAt: data.timestamp ?? agent.updatedAt }
             : agent
         ));
+      } else if (event === 'agent-location-update' && data?.agentId) {
+        const lat = toCoord(data.lastKnownLatitude ?? data.latitude);
+        const lng = toCoord(data.lastKnownLongitude ?? data.longitude);
+        setAgents(prev => prev.map(agent =>
+          agent.id === data.agentId
+            ? {
+                ...agent,
+                status: 'Online',
+                updatedAt: data.timestamp ?? agent.updatedAt,
+                lastKnownLocation:
+                  lat !== undefined && lng !== undefined
+                    ? { latitude: lat, longitude: lng }
+                    : agent.lastKnownLocation,
+              }
+            : agent
+        ));
       }
     });
 
