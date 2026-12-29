@@ -18,7 +18,7 @@ export default function MessagesPage() {
         title="Messages" 
         subtitle={contactName ? `Chat with ${contactName}` : 'All conversations'}
       />
-      <div className="flex-1 p-6">
+      <div className="flex-1 p-4 sm:p-6">
         <div className="mb-4">
           <Link href="/admin/zone">
             <Button variant="ghost" size="sm">

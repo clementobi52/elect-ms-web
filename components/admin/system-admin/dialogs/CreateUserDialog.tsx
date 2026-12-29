@@ -555,7 +555,7 @@ export const CreateUserDialog: React.FC<CreateUserDialogProps> = ({
                   <Shield className="h-3.5 w-3.5" />
                   Select Role <span className="text-red-500">*</span>
                 </Label>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {roleOptions.map((role) => {
                     const Icon = role.icon;
                     const isSelected = formData.role === role.value;

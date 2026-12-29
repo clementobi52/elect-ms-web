@@ -455,7 +455,7 @@ export function NotificationsPanel({ wardId, userId, userRole }: NotificationsPa
           )}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-96 max-h-[500px] overflow-hidden flex flex-col">
+      <DropdownMenuContent align="end" className="w-[min(24rem,calc(100vw-1.5rem))] max-h-[min(31.25rem,calc(100dvh-2rem))] overflow-hidden flex flex-col">
         <DropdownMenuLabel className="flex items-center justify-between sticky top-0 bg-white z-10">
           <span>Notifications</span>
           <Badge variant="outline" className={isConnected ? 'bg-green-50 text-green-700' : 'bg-gray-50 text-gray-700'}>

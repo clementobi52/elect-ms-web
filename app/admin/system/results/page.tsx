@@ -651,7 +651,7 @@ export default function SystemResultsPage() {
           subtitle="System Admin View - All Election Results"
         />
         <div className="flex-1 container p-4 md:p-6 space-y-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             {[...Array(4)].map((_, i) => (
               <Skeleton key={i} className="h-24 rounded-lg" />
             ))}
@@ -675,7 +675,7 @@ export default function SystemResultsPage() {
 
       <div className="flex-1 container p-4 md:p-6 space-y-6">
         {/* Stats Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4">
           <Card className="bg-gradient-to-br from-blue-50 to-blue-100/50 border-blue-200">
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
@@ -999,19 +999,19 @@ export default function SystemResultsPage() {
                     <TableBody>
                       {results.map((result) => (
                         <TableRow key={result.id}>
-                          <TableCell>
+                          <TableCell data-label="Polling Unit">
                             <div>
                               <p className="font-medium">{result.pollingUnitName}</p>
                               <p className="text-xs text-muted-foreground">{result.pollingUnitCode}</p>
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Location">
                             <div>
                               <p className="text-sm">{result.zoneName}</p>
                               <p className="text-xs text-muted-foreground">{result.wardName}</p>
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Votes">
                             <div className="space-y-0.5">
                               {result.parties?.slice(0, 3).map((party) => (
                                 <div key={party.id} className="flex items-center gap-1 text-xs">
@@ -1037,7 +1037,7 @@ export default function SystemResultsPage() {
                               )}
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Turnout">
                             <div>
                               <p className="font-medium">{result.turnout || 0}%</p>
                               <p className="text-xs text-muted-foreground">
@@ -1045,13 +1045,13 @@ export default function SystemResultsPage() {
                               </p>
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Status">
                             <div className="flex items-center gap-1">
                               {getStatusIcon(result.status)}
                               {getStatusBadge(result.status)}
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Submitted">
                             <div className="text-sm">
                               {formatDate(result.createdAt)}
                             </div>
@@ -1059,7 +1059,7 @@ export default function SystemResultsPage() {
                               by {result.uploaderName}
                             </div>
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-right" data-label="Actions">
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button variant="ghost" size="sm">
@@ -1243,7 +1243,7 @@ export default function SystemResultsPage() {
                   )}
 
                   {/* Location */}
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label className="text-muted-foreground">Zone</Label>
                       <p className="font-medium">{selectedResult.zoneName}</p>
@@ -1291,7 +1291,7 @@ export default function SystemResultsPage() {
                   </div>
 
                   {/* Total Votes */}
-                  <div className="grid grid-cols-2 gap-4 p-3 bg-blue-50 rounded-lg">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3 bg-blue-50 rounded-lg">
                     <div>
                       <Label className="text-muted-foreground">Total Votes</Label>
                       <p className="text-2xl font-bold text-blue-600">{formatNumber(selectedResult.totalVotes)}</p>
@@ -1303,7 +1303,7 @@ export default function SystemResultsPage() {
                   </div>
 
                   {/* Meta */}
-                  <div className="grid grid-cols-2 gap-4 pt-4 border-t">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t">
                     <div>
                       <Label className="text-muted-foreground">Submitted By</Label>
                       <p className="font-medium">{selectedResult.uploaderName}</p>

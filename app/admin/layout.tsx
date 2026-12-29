@@ -5,6 +5,8 @@ import { useRouter, usePathname } from 'next/navigation';
 import { AuthProvider, useAuth } from '@/lib/auth-context';
 import { ROLES, getRoleKey } from '@/lib/types';
 import AdminSidebar from '@/components/admin/AdminSidebar';
+import { AdminMobileNavProvider, useAdminMobileNav } from '@/components/admin/mobile-nav-context';
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet';
 
 // Role to default dashboard mapping
 const ROLE_DASHBOARD: Record<string, string> = {
@@ -39,8 +41,15 @@ const SYSTEM_ADMIN_PATHS = [
 
 function AdminLayoutContent({ children }: { children: React.ReactNode }) {
   const { user, isLoading, isAuthenticated } = useAuth();
+  const mobileNav = useAdminMobileNav();
   const router = useRouter();
   const pathname = usePathname();
+
+  const closeMobileNav = mobileNav?.closeMobileNav;
+
+  useEffect(() => {
+    closeMobileNav?.();
+  }, [pathname, closeMobileNav]);
 
   useEffect(() => {
     if (!isLoading) {
@@ -163,7 +172,7 @@ if (user && getRoleKey(user.role) === ROLES.POLLING_AGENT) {
 
   if (isLoading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-background">
+      <div className="flex h-svh items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-4">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
           <p className="text-muted-foreground">Loading...</p>
@@ -185,15 +194,20 @@ if (user && getRoleKey(user.role) === ROLES.POLLING_AGENT) {
     }
 
   return (
-    <div className="flex h-screen overflow-hidden">
-      {/* Sidebar - Hidden on mobile */}
-      <div className="hidden md:flex">
+    <div className="flex h-svh overflow-hidden">
+      <div className="hidden md:flex md:w-64 md:shrink-0">
         <AdminSidebar />
       </div>
-      
-      {/* Main Content */}
-      <div className="flex flex-1 flex-col overflow-hidden">
-        <main className="flex-1 overflow-y-auto bg-gray-50">
+
+      <Sheet open={mobileNav?.open ?? false} onOpenChange={(isOpen) => (isOpen ? mobileNav?.openMobileNav() : mobileNav?.closeMobileNav())}>
+        <SheetContent side="left" className="w-72 max-w-[85vw] p-0 sm:max-w-[18rem]">
+          <SheetTitle className="sr-only">Admin navigation</SheetTitle>
+          <AdminSidebar onNavigate={mobileNav?.closeMobileNav} />
+        </SheetContent>
+      </Sheet>
+
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <main className="min-w-0 flex-1 overflow-y-auto overflow-x-clip bg-gray-50">
           {children}
         </main>
       </div>
@@ -204,7 +218,9 @@ if (user && getRoleKey(user.role) === ROLES.POLLING_AGENT) {
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
     <AuthProvider>
-      <AdminLayoutContent>{children}</AdminLayoutContent>
+      <AdminMobileNavProvider>
+        <AdminLayoutContent>{children}</AdminLayoutContent>
+      </AdminMobileNavProvider>
     </AuthProvider>
   );
 }

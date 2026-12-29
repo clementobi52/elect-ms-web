@@ -112,7 +112,7 @@ export default function AssignAgentPage() {
         title="Assign Agent"
         subtitle={agent ? agent.name : 'Loading agent…'}
       />
-      <div className="flex-1 p-6">
+      <div className="flex-1 p-4 sm:p-6">
         <div className="mb-4">
           <Button variant="ghost" size="sm" onClick={() => router.back()}>
             <ArrowLeft className="h-4 w-4 mr-2" />

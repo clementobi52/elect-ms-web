@@ -613,13 +613,13 @@ export default function SituationRoomResultsPage() {
 
   if (loading) {
     return (
-      <div className="flex flex-col min-h-screen">
-        <AdminHeader 
-          title="📊 Situation Room - Results"
-          subtitle="Viewing all election results across all zones"
-        />
-        <div className="flex-1 container p-4 md:p-6 space-y-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+    <div className="flex min-h-screen flex-col">
+      <AdminHeader 
+        title="📊 Situation Room - Results"
+        subtitle="Viewing all election results across all zones"
+      />
+        <div className="flex-1 container space-y-6 p-4 sm:p-6">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[...Array(4)].map((_, i) => (
               <Skeleton key={i} className="h-24 rounded-lg" />
             ))}
@@ -635,13 +635,13 @@ export default function SituationRoomResultsPage() {
   // ============================================
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex min-h-screen flex-col">
       <AdminHeader 
         title="📊 Situation Room - Results"
         subtitle={`Viewing all election results ${!isConnected ? '🔴 Offline' : '🟢 Live'}`}
       />
 
-      <div className="flex-1 container p-4 md:p-6 space-y-6">
+      <div className="flex-1 container space-y-6 p-4 sm:p-6">
         {/* Connection Status */}
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2">
@@ -711,7 +711,7 @@ export default function SituationRoomResultsPage() {
         )}
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4">
           <Card className="bg-gradient-to-br from-blue-50 to-blue-100/50 border-blue-200">
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
@@ -839,7 +839,7 @@ export default function SituationRoomResultsPage() {
               <CardDescription>Results by zone</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {stats.zoneBreakdown.map((zone) => (
                   <div key={zone.zoneId} className="flex items-center justify-between p-3 bg-muted rounded-lg">
                     <div>
@@ -917,7 +917,7 @@ export default function SituationRoomResultsPage() {
 
           {/* Filter Panel */}
           {showFilters && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-muted rounded-lg">
+            <div className="grid grid-cols-1 gap-4 rounded-lg bg-muted p-4 sm:grid-cols-2 xl:grid-cols-4">
               <div>
                 <Label className="text-xs text-muted-foreground">Status</Label>
                 <select
@@ -1037,7 +1037,7 @@ export default function SituationRoomResultsPage() {
                       {results.map((result) => (
                         <TableRow key={result.id}>
                           {/* Image Column */}
-                          <TableCell>
+                          <TableCell data-label="Image">
                             {result.resultFileUrl ? (
                               <div 
                                 className="relative group cursor-pointer"
@@ -1063,7 +1063,7 @@ export default function SituationRoomResultsPage() {
                           </TableCell>
 
                           {/* Polling Unit */}
-                          <TableCell>
+                          <TableCell data-label="Polling Unit">
                             <div>
                               <p className="font-medium">{result.pollingUnitName}</p>
                               <p className="text-xs text-muted-foreground">{result.pollingUnitCode}</p>
@@ -1071,7 +1071,7 @@ export default function SituationRoomResultsPage() {
                           </TableCell>
 
                           {/* Location */}
-                          <TableCell>
+                          <TableCell data-label="Location">
                             <div>
                               <p className="text-sm">{result.zoneName}</p>
                               <p className="text-xs text-muted-foreground">{result.wardName}</p>
@@ -1079,7 +1079,7 @@ export default function SituationRoomResultsPage() {
                           </TableCell>
 
                           {/* Votes */}
-                          <TableCell>
+                          <TableCell data-label="Votes">
                             <div className="space-y-1">
                               {result.parties?.slice(0, 3).map((party) => (
                                 <div key={party.id} className="flex items-center gap-1 text-xs">
@@ -1107,12 +1107,12 @@ export default function SituationRoomResultsPage() {
                           </TableCell>
 
                           {/* Total Votes */}
-                          <TableCell>
+                          <TableCell data-label="Total">
                             <p className="font-medium">{formatNumber(result.totalVotes)}</p>
                           </TableCell>
 
                           {/* Status */}
-                          <TableCell>
+                          <TableCell data-label="Status">
                             <div className="flex items-center gap-1">
                               {getStatusIcon(result.status)}
                               {getStatusBadge(result.status)}
@@ -1120,7 +1120,7 @@ export default function SituationRoomResultsPage() {
                           </TableCell>
 
                           {/* Submitted */}
-                          <TableCell>
+                          <TableCell data-label="Submitted">
                             <div className="text-sm">
                               {formatDate(result.createdAt)}
                             </div>
@@ -1130,49 +1130,51 @@ export default function SituationRoomResultsPage() {
                           </TableCell>
 
                           {/* Actions */}
-                          <TableCell className="text-right">
-                            <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="sm">
-                                  <MoreVertical className="h-4 w-4" />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem onClick={() => handleViewResult(result)}>
-                                  <Eye className="h-4 w-4 mr-2" />
-                                  View Details
-                                </DropdownMenuItem>
-                                {result.resultFileUrl && (
-                                  <DropdownMenuItem onClick={() => window.open(result.resultFileUrl, '_blank')}>
-                                    <ImageIcon className="h-4 w-4 mr-2" />
-                                    View Image
+                          <TableCell data-label="Actions" className="text-right">
+                            <div className="flex flex-wrap items-center justify-end gap-1">
+                              <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant="ghost" size="sm" aria-label="Open result actions" className="h-11 w-11 p-0 md:h-8 md:w-8">
+                                    <MoreVertical className="h-4 w-4" />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                  <DropdownMenuSeparator />
+                                  <DropdownMenuItem onClick={() => handleViewResult(result)}>
+                                    <Eye className="h-4 w-4 mr-2" />
+                                    View Details
                                   </DropdownMenuItem>
-                                )}
-                                {result.status === 'Pending' && (
-                                  <>
-                                    <DropdownMenuItem 
-                                      onClick={() => handleVerifyResult(result.id)}
-                                      className="text-green-600"
-                                    >
-                                      <CheckCircle className="h-4 w-4 mr-2" />
-                                      Verify Result
+                                  {result.resultFileUrl && (
+                                    <DropdownMenuItem onClick={() => window.open(result.resultFileUrl, '_blank')}>
+                                      <ImageIcon className="h-4 w-4 mr-2" />
+                                      View Image
                                     </DropdownMenuItem>
-                                    <DropdownMenuItem 
-                                      onClick={() => {
-                                        const reason = prompt('Enter rejection reason:');
-                                        if (reason) handleRejectResult(result.id, reason);
-                                      }}
-                                      className="text-red-600"
-                                    >
-                                      <AlertTriangle className="h-4 w-4 mr-2" />
-                                      Reject Result
-                                    </DropdownMenuItem>
-                                  </>
-                                )}
-                              </DropdownMenuContent>
-                            </DropdownMenu>
+                                  )}
+                                  {result.status === 'Pending' && (
+                                    <>
+                                      <DropdownMenuItem 
+                                        onClick={() => handleVerifyResult(result.id)}
+                                        className="text-green-600"
+                                      >
+                                        <CheckCircle className="h-4 w-4 mr-2" />
+                                        Verify Result
+                                      </DropdownMenuItem>
+                                      <DropdownMenuItem 
+                                        onClick={() => {
+                                          const reason = prompt('Enter rejection reason:');
+                                          if (reason) handleRejectResult(result.id, reason);
+                                        }}
+                                        className="text-red-600"
+                                      >
+                                        <AlertTriangle className="h-4 w-4 mr-2" />
+                                        Reject Result
+                                      </DropdownMenuItem>
+                                    </>
+                                  )}
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </div>
                           </TableCell>
                         </TableRow>
                       ))}
@@ -1182,14 +1184,14 @@ export default function SituationRoomResultsPage() {
 
                 {/* Pagination */}
                 {pagination.totalPages > 1 && (
-                  <div className="flex flex-col sm:flex-row items-center justify-between mt-4 pt-4 border-t gap-4">
+                  <div className="flex flex-col gap-4 border-t pt-4 mt-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="text-sm text-muted-foreground">
                       Showing {results.length} of {pagination.total} results
                       <span className="ml-2">
                         (Page {pagination.page} of {pagination.totalPages})
                       </span>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <Button
                         variant="outline"
                         size="sm"
@@ -1205,7 +1207,7 @@ export default function SituationRoomResultsPage() {
                         Previous
                       </Button>
                       
-                      <span className="text-sm text-muted-foreground px-2">
+                      <span className="px-2 text-sm text-muted-foreground">
                         {page} / {pagination.totalPages}
                       </span>
                       
@@ -1291,7 +1293,7 @@ export default function SituationRoomResultsPage() {
                   )}
 
                   {/* Location */}
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label className="text-muted-foreground">Zone</Label>
                       <p className="font-medium">{selectedResult.zoneName}</p>
@@ -1339,7 +1341,7 @@ export default function SituationRoomResultsPage() {
                   </div>
 
                   {/* Total Votes */}
-                  <div className="grid grid-cols-2 gap-4 p-3 bg-blue-50 rounded-lg">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3 bg-blue-50 rounded-lg">
                     <div>
                       <Label className="text-muted-foreground">Total Votes</Label>
                       <p className="text-2xl font-bold text-blue-600">{formatNumber(selectedResult.totalVotes)}</p>
@@ -1351,7 +1353,7 @@ export default function SituationRoomResultsPage() {
                   </div>
 
                   {/* Meta */}
-                  <div className="grid grid-cols-2 gap-4 pt-4 border-t">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t">
                     <div>
                       <Label className="text-muted-foreground">Submitted By</Label>
                       <p className="font-medium">{selectedResult.uploaderName}</p>

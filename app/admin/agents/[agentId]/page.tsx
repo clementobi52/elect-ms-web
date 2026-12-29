@@ -96,8 +96,8 @@ export default function AgentDetailPage() {
         title="Agent Details"
         subtitle={agent ? agent.name : 'Loading agent…'}
       />
-      <div className="flex-1 p-6">
-        <div className="mb-4 flex items-center justify-between">
+      <div className="flex-1 p-4 sm:p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <Button variant="ghost" size="sm" onClick={() => router.back()}>
             <ArrowLeft className="h-4 w-4 mr-2" />
             Back
@@ -274,7 +274,7 @@ export default function AgentDetailPage() {
             </div>
 
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0">
+              <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0">
                 <CardTitle className="text-base flex items-center gap-2">
                   <History className="h-4 w-4" /> Assignment History
                 </CardTitle>

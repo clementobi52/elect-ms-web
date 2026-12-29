@@ -119,17 +119,17 @@ export const LogsTab: React.FC<LogsTabProps> = ({
     <>
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
               <CardTitle>System Logs</CardTitle>
               <CardDescription>View all system activity logs</CardDescription>
             </div>
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm" onClick={handleResetFilters}>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={handleResetFilters}>
                 <RefreshCw className="h-4 w-4 mr-2" />
                 Reset Filters
               </Button>
-              <Button variant="outline" size="sm" onClick={onExportLogs}>
+              <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={onExportLogs}>
                 <Download className="h-4 w-4 mr-2" />
                 Export Logs
               </Button>
@@ -223,44 +223,44 @@ export const LogsTab: React.FC<LogsTabProps> = ({
                 ) : (
                   logs.map((log) => (
                     <TableRow key={log.id}>
-                      <TableCell>
-                        <div className="font-medium">{log.action.replace(/_/g, ' ')}</div>
+                      <TableCell data-label="Action">
+                        <div className="font-medium whitespace-normal break-words">{log.action.replace(/_/g, ' ')}</div>
                         {log.details && Object.keys(log.details).length > 0 && (
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-6 px-2 text-xs"
+                            className="h-11 px-3 text-xs md:h-6 md:px-2"
                             onClick={() => setSelectedLogDetails(log.details)}
                           >
                             View Details
                           </Button>
                         )}
                       </TableCell>
-                      <TableCell>
+                      <TableCell data-label="User">
                         {log.user ? (
                           <div>
-                            <p className="text-sm font-medium">{log.user.name}</p>
-                            <p className="text-xs text-muted-foreground">{log.user.email}</p>
+                            <p className="text-sm font-medium whitespace-normal break-words">{log.user.name}</p>
+                            <p className="text-xs text-muted-foreground whitespace-normal break-words">{log.user.email}</p>
                           </div>
                         ) : log.userEmail ? (
-                          <span className="text-sm">{log.userEmail}</span>
+                          <span className="text-sm whitespace-normal break-words">{log.userEmail}</span>
                         ) : (
                           <span className="text-sm text-muted-foreground">System</span>
                         )}
                       </TableCell>
-                      <TableCell>
+                      <TableCell data-label="Target">
                         {log.targetName ? (
                           <div>
-                            <p className="text-sm">{log.targetName}</p>
-                            <p className="text-xs text-muted-foreground">{log.targetType}</p>
+                            <p className="text-sm whitespace-normal break-words">{log.targetName}</p>
+                            <p className="text-xs text-muted-foreground whitespace-normal break-words">{log.targetType}</p>
                           </div>
                         ) : (
                           <span className="text-sm text-muted-foreground">-</span>
                         )}
                       </TableCell>
-                      <TableCell>
+                      <TableCell data-label="Details">
                         {log.details ? (
-                          <pre className="text-xs max-w-xs overflow-hidden bg-muted p-2 rounded">
+                          <pre className="text-xs max-w-full overflow-hidden whitespace-pre-wrap break-words bg-muted p-2 rounded">
                             {JSON.stringify(log.details, null, 2).substring(0, 100)}
                             {JSON.stringify(log.details).length > 100 ? '...' : ''}
                           </pre>
@@ -268,10 +268,10 @@ export const LogsTab: React.FC<LogsTabProps> = ({
                           <span className="text-sm text-muted-foreground">-</span>
                         )}
                       </TableCell>
-                      <TableCell className="text-muted-foreground whitespace-nowrap">
+                      <TableCell data-label="Timestamp" className="text-muted-foreground">
                         {new Date(log.createdAt).toLocaleString()}
                       </TableCell>
-                      <TableCell>
+                      <TableCell data-label="Status">
                         {log.status === 'success' ? (
                           <Badge className="bg-green-100 text-green-800">
                             <CheckCircle className="h-3 w-3 mr-1" />
@@ -293,15 +293,17 @@ export const LogsTab: React.FC<LogsTabProps> = ({
 
           {/* Pagination */}
           {pagination.totalPages > 1 && (
-            <div className="flex items-center justify-between space-x-2 py-4">
+            <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:space-x-2">
               <div className="text-sm text-muted-foreground">
                 Showing {(pagination.page - 1) * pagination.limit + 1} to{' '}
                 {Math.min(pagination.page * pagination.limit, pagination.total)} of {pagination.total} logs
               </div>
-              <div className="flex items-center space-x-2">
+              <div className="flex flex-wrap items-center justify-center gap-2">
                 <Button
                   variant="outline"
-                  size="sm"
+                  size="icon"
+                  aria-label="Previous page"
+                  className="h-11 w-11 md:h-9 md:w-9"
                   onClick={() => onFetchLogs(pagination.page - 1)}
                   disabled={pagination.page === 1}
                 >
@@ -312,7 +314,9 @@ export const LogsTab: React.FC<LogsTabProps> = ({
                 </span>
                 <Button
                   variant="outline"
-                  size="sm"
+                  size="icon"
+                  aria-label="Next page"
+                  className="h-11 w-11 md:h-9 md:w-9"
                   onClick={() => onFetchLogs(pagination.page + 1)}
                   disabled={pagination.page === pagination.totalPages}
                 >

@@ -135,20 +135,20 @@ export default function PollingUnitsTab() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <CardTitle>Polling Units ({total})</CardTitle>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle className="min-w-0">Polling Units ({total})</CardTitle>
           <Button onClick={() => { setEditingPU(null); setFormData({ name: '', code: '', wardId: '', address: '' }); setDialogOpen(true); }}>
             <Plus className="h-4 w-4 mr-2" />
             Add Polling Unit
           </Button>
         </div>
         <div className="flex items-center gap-2 mt-4">
-          <Search className="h-4 w-4 text-muted-foreground" />
+          <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
           <Input
             placeholder="Search polling units..."
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-            className="max-w-sm"
+            className="max-w-full sm:max-w-sm"
           />
         </div>
       </CardHeader>
@@ -176,24 +176,26 @@ export default function PollingUnitsTab() {
             ) : (
               pollingUnits.map((pu) => (
                 <TableRow key={pu.id}>
-                  <TableCell className="font-medium">{pu.name}</TableCell>
-                  <TableCell>{pu.code || '-'}</TableCell>
-                  <TableCell>{pu.ward?.name || '-'}</TableCell>
-                  <TableCell>{pu.ward?.zone?.name || '-'}</TableCell>
-                  <TableCell>
+                  <TableCell className="font-medium" data-label="Name">{pu.name}</TableCell>
+                  <TableCell data-label="Code">{pu.code || '-'}</TableCell>
+                  <TableCell data-label="Ward">{pu.ward?.name || '-'}</TableCell>
+                  <TableCell data-label="Zone">{pu.ward?.zone?.name || '-'}</TableCell>
+                  <TableCell data-label="Status">
                     {pu.electionResult || pu.latestResult ? (
                       <Badge variant="default">Has Result</Badge>
                     ) : (
                       <Badge variant="secondary">No Result</Badge>
                     )}
                   </TableCell>
-                  <TableCell className="text-right">
-                    <Button variant="ghost" size="sm" onClick={() => openEdit(pu)}>
-                      <Edit className="h-4 w-4" />
-                    </Button>
-                    <Button variant="ghost" size="sm" onClick={() => handleDelete(pu.id)}>
-                      <Trash2 className="h-4 w-4 text-red-600" />
-                    </Button>
+                  <TableCell className="text-right" data-label="Actions">
+                    <div className="flex flex-wrap items-center justify-end gap-1">
+                      <Button variant="ghost" size="icon" aria-label={`Edit ${pu.name}`} onClick={() => openEdit(pu)}>
+                        <Edit className="h-4 w-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" aria-label={`Delete ${pu.name}`} onClick={() => handleDelete(pu.id)}>
+                        <Trash2 className="h-4 w-4 text-red-600" />
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))
@@ -201,12 +203,12 @@ export default function PollingUnitsTab() {
           </TableBody>
         </Table>
         {totalPages > 1 && (
-          <div className="mt-4 flex items-center justify-between">
-            <div className="text-sm text-muted-foreground">
+          <div className="mt-4 flex flex-col items-center justify-between gap-3 sm:flex-row">
+            <div className="min-w-0 break-words text-center text-sm text-muted-foreground sm:text-left">
               Showing {((page - 1) * limit) + 1} to {Math.min(page * limit, total)} of {total} results
             </div>
             <Pagination>
-              <PaginationContent>
+              <PaginationContent className="flex-wrap justify-center">
                 <PaginationItem>
                   <PaginationPrevious onClick={() => setPage(p => Math.max(1, p-1))} />
                 </PaginationItem>
@@ -247,7 +249,7 @@ export default function PollingUnitsTab() {
               <div>
                 <Label htmlFor="wardId">Ward</Label>
                 <Select value={formData.wardId} onValueChange={(value) => setFormData({ ...formData, wardId: value })}>
-                  <SelectTrigger>
+                  <SelectTrigger className="w-full">
                     <SelectValue placeholder="Select ward" />
                   </SelectTrigger>
                   <SelectContent>

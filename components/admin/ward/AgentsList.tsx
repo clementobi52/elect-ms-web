@@ -173,7 +173,7 @@ export default function AgentsPage() {
     return (
       <div className="flex flex-col min-h-screen">
         <AdminHeader title="Polling Agents" subtitle="Loading agents..." />
-        <div className="flex-1 p-6 space-y-4">
+        <div className="flex-1 p-4 sm:p-6 space-y-4">
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-96 w-full" />
         </div>
@@ -188,7 +188,7 @@ export default function AgentsPage() {
         subtitle={`Managing agents in your ward`}
       />
       
-      <div className="flex-1 p-6 space-y-6">
+      <div className="flex-1 p-4 sm:p-6 space-y-6">
         {/* Error display */}
         {error && (
           <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-center gap-2">
@@ -261,7 +261,7 @@ export default function AgentsPage() {
                 <TableBody>
                   {filteredAgents.map((agent) => (
                     <TableRow key={agent.id}>
-                      <TableCell>
+                      <TableCell data-label="Agent">
                         <div className="flex items-center gap-2">
                           <Avatar className="h-8 w-8">
                             <AvatarFallback>{getInitials(agent.name)}</AvatarFallback>
@@ -269,14 +269,14 @@ export default function AgentsPage() {
                           <span className="font-medium">{agent.name}</span>
                         </div>
                       </TableCell>
-                      <TableCell>
+                      <TableCell data-label="Email">
                         <div className="flex items-center gap-1 text-sm">
                           <Mail className="h-3 w-3" />
                           {agent.email}
                         </div>
                       </TableCell>
-                      <TableCell>{agent.pollingUnitName}</TableCell>
-                      <TableCell>
+                      <TableCell data-label="Polling Unit">{agent.pollingUnitName}</TableCell>
+                      <TableCell data-label="Status">
                         <Badge 
                           variant={agent.status === 'Online' ? 'default' : 'secondary'}
                           className={agent.status === 'Online' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}
@@ -285,10 +285,10 @@ export default function AgentsPage() {
                           {agent.status}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
+                      <TableCell className="text-sm text-muted-foreground" data-label="Last Active">
                         {agent.lastActive}
                       </TableCell>
-                      <TableCell>
+                      <TableCell data-label="Results">
                         <Badge variant="outline">{agent.resultsSubmitted || 0} submitted</Badge>
                       </TableCell>
                     </TableRow>

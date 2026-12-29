@@ -557,15 +557,15 @@ export default function WardIncidentsPage() {
                       
                       return (
                         <TableRow key={incident.id}>
-                          <TableCell className="font-medium">{incident.type}</TableCell>
-                          <TableCell>{pollingUnitName}</TableCell>
-                          <TableCell>{reporterName}</TableCell>
-                          <TableCell>{getSeverityBadge(incident.severity)}</TableCell>
-                          <TableCell>{getStatusBadge(incident.status)}</TableCell>
-                          <TableCell className="text-muted-foreground">
+                          <TableCell className="font-medium" data-label="Type">{incident.type}</TableCell>
+                          <TableCell data-label="Polling Unit">{pollingUnitName}</TableCell>
+                          <TableCell data-label="Reporter">{reporterName}</TableCell>
+                          <TableCell data-label="Severity">{getSeverityBadge(incident.severity)}</TableCell>
+                          <TableCell data-label="Status">{getStatusBadge(incident.status)}</TableCell>
+                          <TableCell className="text-muted-foreground" data-label="Time">
                             {formatTime(incident.time)}
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-right" data-label="Actions">
                             <div className="flex items-center justify-end gap-1">
                               <Button
                                 variant="ghost"
@@ -624,7 +624,7 @@ export default function WardIncidentsPage() {
             {selectedIncident && (
               <div className="space-y-4 py-4">
                 {/* Type and Severity */}
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <Label className="text-muted-foreground">Type</Label>
                     <p className="font-medium">{selectedIncident.type}</p>
@@ -636,7 +636,7 @@ export default function WardIncidentsPage() {
                 </div>
 
                 {/* Status and Reporter */}
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <Label className="text-muted-foreground">Status</Label>
                     {getStatusBadge(selectedIncident.status)}
@@ -685,7 +685,7 @@ export default function WardIncidentsPage() {
                 {selectedIncident.images && selectedIncident.images.length > 0 && (
                   <div>
                     <Label className="text-muted-foreground">Evidence</Label>
-                    <div className="mt-2 grid grid-cols-2 gap-2">
+                    <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {selectedIncident.images.map((image, index) => (
                         <div 
                           key={index} 

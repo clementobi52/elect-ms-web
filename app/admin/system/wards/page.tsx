@@ -797,26 +797,26 @@ export default function AdminWardsPage() {
                     <TableBody>
                       {wards.map((ward) => (
                         <TableRow key={ward.id}>
-                          <TableCell>
+                          <TableCell data-label="Name">
                             <div className="flex items-center gap-2">
                               <Building2 className="h-4 w-4 text-muted-foreground" />
                               <span className="font-medium">{ward.name}</span>
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Zone">
                             <Badge variant="outline">{ward.zoneName || 'N/A'}</Badge>
                           </TableCell>
-                          <TableCell>{ward.stateName || 'N/A'}</TableCell>
-                          <TableCell>{ward.lgaName || 'N/A'}</TableCell>
-                          <TableCell>
+                          <TableCell data-label="State">{ward.stateName || 'N/A'}</TableCell>
+                          <TableCell data-label="LGA">{ward.lgaName || 'N/A'}</TableCell>
+                          <TableCell data-label="Polling Units">
                             <Badge variant="secondary" className="bg-blue-100 text-blue-700">
                               {formatNumber(ward.pollingUnitCount || 0)}
                             </Badge>
                           </TableCell>
-                          <TableCell className="text-sm">
+                          <TableCell className="text-sm" data-label="Created">
                             {formatDate(ward.createdAt)}
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-right" data-label="Actions">
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button variant="ghost" size="sm">
@@ -923,7 +923,7 @@ export default function AdminWardsPage() {
 
             {selectedWard && (
               <div className="space-y-4 py-4">
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <Label className="text-muted-foreground">Name</Label>
                     <p className="font-medium">{selectedWard.name}</p>

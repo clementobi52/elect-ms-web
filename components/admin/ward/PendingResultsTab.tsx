@@ -215,7 +215,7 @@ export function PendingResultsTab({
 
                                 <div className="space-y-2">
                                   <h4 className="font-medium">Vote Counts</h4>
-                                  <div className="grid grid-cols-3 gap-4">
+                                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                                     {result.votes.map((vote, idx) => {
                                       const partyLogo = getPartyLogo(vote.party);
 

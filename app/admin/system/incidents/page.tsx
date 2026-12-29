@@ -644,7 +644,7 @@ export default function SystemIncidentsPage() {
           subtitle="System Admin View - All Reported Incidents"
         />
         <div className="flex-1 container p-4 md:p-6 space-y-6">
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
             {[...Array(5)].map((_, i) => (
               <Skeleton key={i} className="h-24 rounded-lg" />
             ))}
@@ -668,7 +668,7 @@ export default function SystemIncidentsPage() {
 
       <div className="flex-1 container p-4 md:p-6 space-y-6">
         {/* Stats Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-5 gap-4">
           <Card className="bg-gradient-to-br from-blue-50 to-blue-100/50 border-blue-200">
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
@@ -918,31 +918,31 @@ export default function SystemIncidentsPage() {
                     <TableBody>
                       {incidents.map((incident) => (
                         <TableRow key={incident.id}>
-                          <TableCell>
+                          <TableCell data-label="Type">
                             <div className="flex items-center gap-2">
                               {getTypeIcon(incident.type)}
                               <span className="font-medium">{incident.type}</span>
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Location">
                             <div>
                               <p className="text-sm font-medium">{incident.pollingUnitName || 'N/A'}</p>
                               <p className="text-xs text-muted-foreground">{incident.wardName || 'N/A'}</p>
                             </div>
                           </TableCell>
-                          <TableCell>{getSeverityBadge(incident.severity)}</TableCell>
-                          <TableCell>
+                          <TableCell data-label="Severity">{getSeverityBadge(incident.severity)}</TableCell>
+                          <TableCell data-label="Status">
                             <div className="flex items-center gap-1">
                               {getStatusIcon(incident.status)}
                               {getStatusBadge(incident.status)}
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Description">
                             <p className="text-sm truncate max-w-[200px]">
                               {incident.description}
                             </p>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Reported">
                             <div className="text-sm">
                               {formatDate(incident.createdAt)}
                             </div>
@@ -950,7 +950,7 @@ export default function SystemIncidentsPage() {
                               by {incident.reporterName || incident.reportedBy}
                             </div>
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-right" data-label="Actions">
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button variant="ghost" size="sm">
@@ -1121,7 +1121,7 @@ export default function SystemIncidentsPage() {
                   </div>
 
                   {/* Location */}
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label className="text-muted-foreground">Polling Unit</Label>
                       <p className="font-medium">{selectedIncident.pollingUnitName || 'N/A'}</p>
@@ -1141,7 +1141,7 @@ export default function SystemIncidentsPage() {
                   </div>
 
                   {/* Reporter Info */}
-                  <div className="grid grid-cols-2 gap-4 pt-4 border-t">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t">
                     <div>
                       <Label className="text-muted-foreground">Reported By</Label>
                       <div className="flex items-center gap-2 mt-1">

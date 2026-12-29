@@ -42,6 +42,7 @@ import {
   Minimize2,
   UserCog,
   UserCircle,
+  ArrowLeft,
 } from 'lucide-react';
 import { apiClient } from '@/lib/api/client';
 import { format } from 'date-fns';
@@ -124,6 +125,7 @@ export function MessagingWidget({
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [mobileView, setMobileView] = useState<'list' | 'chat'>('list');
   const [selectedAgentId, setSelectedAgentId] = useState<string | null>(
     initialContactId && isValidUUID(initialContactId) ? initialContactId : null
   );
@@ -495,6 +497,7 @@ export function MessagingWidget({
     }
     
     setSelectedAgentId(agentId);
+    setMobileView('chat');
     await fetchMessages(agentId);
     await markMessagesAsRead(agentId);
     if (onSelectConversation) {
@@ -650,7 +653,7 @@ export function MessagingWidget({
   // If minimized, show compact view
   if (isMinimized) {
     return (
-      <Card className={`${className} fixed bottom-4 right-4 w-72 shadow-lg z-50`}>
+      <Card className={`${className} fixed bottom-4 right-4 w-72 max-w-[calc(100vw-2rem)] shadow-lg z-50`}>
         <div className="flex items-center justify-between p-3 bg-primary text-primary-foreground rounded-t-lg">
           <div className="flex items-center gap-2">
             <MessageSquare className="h-4 w-4" />
@@ -742,8 +745,7 @@ export function MessagingWidget({
 
       <CardContent className="flex-1 overflow-hidden p-0 min-h-0">
         <div className="grid grid-cols-1 md:grid-cols-3 h-full" style={{ maxHeight }}>
-          {/* Conversations List - Left Sidebar */}
-          <div className="md:col-span-1 border-r flex flex-col h-full overflow-hidden">
+          <div className={`${mobileView === 'chat' ? 'hidden md:flex' : 'flex'} md:col-span-1 border-r flex-col h-full overflow-hidden`}>
             <div className="p-3 border-b flex-shrink-0">
               <div className="flex items-center gap-2">
                 <div className="relative flex-1">
@@ -901,13 +903,20 @@ export function MessagingWidget({
             </ScrollArea>
           </div>
 
-          {/* Chat Area - Right Side */}
-          <div className="md:col-span-2 flex flex-col h-full overflow-hidden">
+          <div className={`${mobileView === 'list' ? 'hidden md:flex' : 'flex'} md:col-span-2 flex-col h-full overflow-hidden`}>
             {selectedAgentId ? (
               <>
-                {/* Chat Header - Fixed at top */}
                 <div className="flex items-center justify-between p-3 border-b flex-shrink-0">
                   <div className="flex items-center gap-2">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="md:hidden shrink-0"
+                      onClick={() => setMobileView('list')}
+                      aria-label="Back to conversations"
+                    >
+                      <ArrowLeft className="h-4 w-4" />
+                    </Button>
                     <div className="relative">
                       <Avatar className="h-8 w-8">
                         <AvatarFallback className="text-xs">
@@ -1116,7 +1125,7 @@ export function MessagingWidget({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <Label className="text-muted-foreground">Status</Label>
                   <div className="flex items-center gap-2 mt-1">

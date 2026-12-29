@@ -441,7 +441,7 @@ export default function SystemAdminDashboard() {
 
         {/* Main Content Tabs */}
         <Tabs defaultValue="polling-units" className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <TabsList>
               <TabsTrigger value="users" className="gap-2"><Users className="h-4 w-4" /> Users</TabsTrigger>
               <TabsTrigger value="states" className="gap-2"><Map className="h-4 w-4" /> States</TabsTrigger>
@@ -452,7 +452,7 @@ export default function SystemAdminDashboard() {
               <TabsTrigger value="logs" className="gap-2"><Activity className="h-4 w-4" /> System Logs</TabsTrigger>
             </TabsList>
             
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button variant="outline" size="sm" onClick={() => loadAllData(true)} disabled={refreshing}>
                 <RefreshCw className={`h-4 w-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
                 Refresh

@@ -35,7 +35,7 @@ export default function WardResultsPage() {
         subtitle="Managing results in your ward"
       />
       
-      <div className="flex-1 p-6">
+      <div className="flex-1 p-4 sm:p-6">
         {/* Error Message */}
         {error && (
           <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-center gap-2">

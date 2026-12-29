@@ -346,7 +346,7 @@ export function AgentMessaging({ agent, onClose, getInitials }: AgentMessagingPr
 
   if (isMinimized) {
     return (
-      <div className="fixed bottom-4 right-4 w-72 bg-white rounded-lg shadow-lg border border-gray-200 z-50">
+      <div className="fixed bottom-4 right-4 w-72 max-w-[calc(100vw-2rem)] bg-white rounded-lg shadow-lg border border-gray-200 z-50">
         <div className="flex items-center justify-between p-3 bg-primary text-primary-foreground rounded-t-lg">
           <div className="flex items-center gap-2">
             <Avatar className="h-6 w-6">
@@ -373,7 +373,7 @@ export function AgentMessaging({ agent, onClose, getInitials }: AgentMessagingPr
   }
 
   return (
-    <div className="fixed bottom-4 right-4 w-96 bg-white rounded-lg shadow-xl border border-gray-200 flex flex-col z-50" style={{ height: '600px', maxHeight: '90vh' }}>
+    <div className="fixed bottom-4 right-4 w-96 max-w-[calc(100vw-2rem)] bg-white rounded-lg shadow-xl border border-gray-200 flex flex-col z-50" style={{ height: 'min(600px, calc(100dvh - 2rem))', maxHeight: 'calc(100dvh - 2rem)' }}>
       {/* Header - Fixed at top */}
       <div className="flex items-center justify-between p-3 bg-primary text-primary-foreground rounded-t-lg flex-shrink-0">
         <div className="flex items-center gap-2">

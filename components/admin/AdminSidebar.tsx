@@ -186,7 +186,7 @@ const navItems: NavItem[] = [
   },
 ];
 
-export default function AdminSidebar() {
+export default function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const { user, signOut } = useAuth();
 
@@ -219,9 +219,9 @@ export default function AdminSidebar() {
   };
 
   return (
-    <div className="flex h-screen w-64 flex-col border-r bg-card">
+    <div className="flex h-full w-full flex-col border-r bg-card">
       {/* Logo and Brand - Fixed at top */}
-      <div className="flex h-16 shrink-0 items-center gap-3 border-b px-4">
+      <div className="flex h-16 shrink-0 items-center gap-3 border-b px-4 pr-14 md:pr-4">
         <div className="relative h-12 w-12 flex-shrink-0 overflow-hidden rounded-lg">
           <Image
             src="/images/logo.png"
@@ -232,9 +232,9 @@ export default function AdminSidebar() {
             priority
           />
         </div>
-        <div className="flex flex-col">
-          <span className="text-sm font-semibold tracking-tight">Elect MS</span>
-          <span className="text-xs text-muted-foreground">Admin Panel</span>
+        <div className="flex min-w-0 flex-col">
+          <span className="truncate text-sm font-semibold tracking-tight">Elect MS</span>
+          <span className="truncate text-xs text-muted-foreground">Admin Panel</span>
         </div>
       </div>
 
@@ -280,7 +280,7 @@ export default function AdminSidebar() {
                           (href && pathname.startsWith(href + '/'));
                         
                         return (
-                          <Link key={href} href={href}>
+                          <Link key={href} href={href} onClick={onNavigate}>
                             <Button
                               variant="ghost"
                               className={cn(
@@ -289,7 +289,7 @@ export default function AdminSidebar() {
                               )}
                             >
                               {child.icon}
-                              <span>{child.title}</span>
+                              <span className="truncate">{child.title}</span>
                             </Button>
                           </Link>
                         );
@@ -304,7 +304,7 @@ export default function AdminSidebar() {
                 (href && pathname.startsWith(href + '/'));
               
               return (
-                <Link key={href} href={href}>
+                <Link key={href} href={href} onClick={onNavigate}>
                   <Button
                     variant="ghost"
                     className={cn(
@@ -313,7 +313,7 @@ export default function AdminSidebar() {
                     )}
                   >
                     {item.icon}
-                    <span>{item.title}</span>
+                    <span className="truncate">{item.title}</span>
                   </Button>
                 </Link>
               );
@@ -323,7 +323,7 @@ export default function AdminSidebar() {
       </div>
 
       {/* Bottom Section - Fixed at bottom */}
-      <div className="shrink-0 border-t p-4 space-y-1">
+      <div className="shrink-0 space-y-1 border-t p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         <Button
           variant="ghost"
           className="w-full justify-start gap-3"

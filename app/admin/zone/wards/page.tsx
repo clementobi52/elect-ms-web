@@ -453,7 +453,7 @@ export default function ZoneWardsPage() {
           subtitle={`Manage wards across your ${scopeNoun.toLowerCase()}`}
         />
         <div className="flex-1 container p-4 md:p-6 space-y-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             {[...Array(4)].map((_, i) => (
               <Skeleton key={i} className="h-24 rounded-lg" />
             ))}
@@ -512,7 +512,7 @@ export default function ZoneWardsPage() {
 
       <div className="flex-1 container p-4 md:p-6 space-y-6">
         {/* Stats Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-4 lg:grid-cols-5 gap-4">
           <Card>
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
@@ -585,7 +585,7 @@ export default function ZoneWardsPage() {
         </div>
 
         {/* Quick Stats */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
           <div className="p-4 bg-muted rounded-lg">
             <p className="text-sm text-muted-foreground">Average Progress</p>
             <p className="text-2xl font-bold">{stats.averageProgress || 0}%</p>
@@ -708,13 +708,13 @@ export default function ZoneWardsPage() {
                     <TableBody>
                       {filteredWards.map((ward) => (
                         <TableRow key={ward.id}>
-                          <TableCell>
+                          <TableCell data-label="Ward">
                             <div>
                               <p className="font-medium">{ward.name}</p>
                               <p className="text-sm text-muted-foreground">{ward.code}</p>
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Admin">
                             {ward.adminName ? (
                               <div>
                                 <p className="font-medium">{ward.adminName}</p>
@@ -724,10 +724,10 @@ export default function ZoneWardsPage() {
                               <span className="text-sm text-muted-foreground">No admin assigned</span>
                             )}
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Polling Units">
                             <Badge variant="outline">{ward.pollingUnits}</Badge>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Agents">
                             <div className="flex items-center gap-1">
                               <Users className="h-3 w-3 text-muted-foreground" />
                               <span>{ward.agents}</span>
@@ -736,7 +736,7 @@ export default function ZoneWardsPage() {
                               </span>
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Results">
                             <div className="flex items-center gap-1">
                               <FileText className="h-3 w-3 text-muted-foreground" />
                               <span>{ward.resultsSubmitted}</span>
@@ -747,14 +747,14 @@ export default function ZoneWardsPage() {
                               )}
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Incidents">
                             {ward.incidents > 0 ? (
                               <Badge variant="destructive">{ward.incidents}</Badge>
                             ) : (
                               <Badge variant="outline">0</Badge>
                             )}
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Progress">
                             <div className="flex items-center gap-2">
                               <ProgressBar 
                                 value={ward.progress} 
@@ -764,7 +764,7 @@ export default function ZoneWardsPage() {
                               <span className="text-sm font-medium">{ward.progress}%</span>
                             </div>
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-right" data-label="Actions">
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button variant="ghost" size="sm">
@@ -890,7 +890,7 @@ export default function ZoneWardsPage() {
               {selectedWard && (
                 <div className="space-y-4 py-4">
                   {/* Basic Info */}
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label className="text-muted-foreground">Name</Label>
                       <p className="font-medium">{selectedWard.name}</p>
@@ -901,7 +901,7 @@ export default function ZoneWardsPage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label className="text-muted-foreground">Zone</Label>
                       <p className="font-medium">{selectedWard.zoneName}</p>
@@ -933,7 +933,7 @@ export default function ZoneWardsPage() {
                   </div>
 
                   {/* Statistics Grid */}
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="p-3 bg-blue-50 rounded-lg">
                       <p className="text-sm text-muted-foreground">Polling Units</p>
                       <p className="text-xl font-bold">{selectedWard.pollingUnits}</p>
@@ -965,7 +965,7 @@ export default function ZoneWardsPage() {
                   </div>
 
                   {/* Quick Actions */}
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <Button
                       variant="outline"
                       onClick={() => {

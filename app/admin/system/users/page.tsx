@@ -879,7 +879,7 @@ export default function AdminUsersPage() {
 
       <div className="flex-1 container p-4 md:p-6 space-y-6">
         {/* Stats Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-4 gap-4">
           <Card className="bg-gradient-to-br from-blue-50 to-blue-100/50 border-blue-200">
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
@@ -1164,7 +1164,7 @@ export default function AdminUsersPage() {
                     <TableBody>
                       {users.map((user) => (
                         <TableRow key={user.id}>
-                          <TableCell>
+                          <TableCell data-label="User">
                             <div className="flex items-center gap-3">
                               <div className="h-9 w-9 rounded-full bg-primary/10 flex items-center justify-center text-primary font-medium">
                                 {getInitials(user.name)}
@@ -1175,14 +1175,14 @@ export default function AdminUsersPage() {
                               </div>
                             </div>
                           </TableCell>
-                          <TableCell>{getRoleBadge(user.role)}</TableCell>
-                          <TableCell>
+                          <TableCell data-label="Role">{getRoleBadge(user.role)}</TableCell>
+                          <TableCell data-label="Status">
                             <div className="flex items-center gap-1">
                               {getStatusIcon(user.status || 'Active')}
                               {getStatusBadge(user.status || 'Active')}
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Location">
                             <div className="text-sm">
                               {user.zoneName && <p className="text-xs">{user.zoneName}</p>}
                               {user.wardName && <p className="text-xs text-muted-foreground">{user.wardName}</p>}
@@ -1192,10 +1192,10 @@ export default function AdminUsersPage() {
                               )}
                             </div>
                           </TableCell>
-                          <TableCell className="text-sm">
+                          <TableCell className="text-sm" data-label="Created">
                             {formatDate(user.createdAt)}
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-right" data-label="Actions">
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button variant="ghost" size="sm">
@@ -1316,7 +1316,7 @@ export default function AdminUsersPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <Label className="text-muted-foreground">Role</Label>
                     <p className="font-medium">{selectedUser.role}</p>

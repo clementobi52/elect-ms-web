@@ -1150,8 +1150,8 @@ export default function ZonalAdminDashboard() {
         {/* Vote Summary */}
         <Card>
           <CardHeader>
-            <div className="flex items-center justify-between">
-              <div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="min-w-0">
                 <CardTitle>Vote Summary (Approved Results)</CardTitle>
                 <CardDescription>
                   {`Aggregated votes from all approved results in your ${scopeNoun.toLowerCase()}`}
@@ -1162,7 +1162,7 @@ export default function ZonalAdminDashboard() {
                   )}
                 </CardDescription>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 {totalVotes > 0 && (
                   <Badge variant="outline" className="px-3 py-1">
                     Total Votes: {totalVotes.toLocaleString()}
@@ -1241,9 +1241,9 @@ export default function ZonalAdminDashboard() {
               </TabsTrigger>
             </TabsList>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Select value={selectedWard} onValueChange={setSelectedWard}>
-                <SelectTrigger className="w-[180px]">
+                <SelectTrigger className="w-full sm:w-[180px]">
                   <SelectValue placeholder="Filter by Ward" />
                 </SelectTrigger>
                 <SelectContent>
@@ -1269,14 +1269,14 @@ export default function ZonalAdminDashboard() {
                       Showing {filteredWards.length} of {wardPagination.total} wards
                     </CardDescription>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <div className="relative">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="relative w-full sm:w-auto">
                       <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                       <Input
                         placeholder="Search wards..."
                         value={wardSearch}
                         onChange={(e) => handleWardSearch(e.target.value)}
-                        className="pl-8 w-[200px]"
+                        className="w-full pl-8 sm:w-[200px]"
                       />
                     </div>
                     <Button variant="outline" size="sm">
@@ -1310,13 +1310,13 @@ export default function ZonalAdminDashboard() {
                       <TableBody>
                         {filteredWards.map((ward) => (
                           <TableRow key={ward.id}>
-                            <TableCell>
+                            <TableCell data-label="Ward">
                               <div>
                                 <span className="font-medium">{ward.name}</span>
                                 <p className="text-xs text-muted-foreground">{ward.code}</p>
                               </div>
                             </TableCell>
-                            <TableCell>
+                            <TableCell data-label="Admin">
                               <div className="flex items-center gap-2">
                                 <Avatar className="h-6 w-6">
                                   <AvatarFallback className="text-xs">
@@ -1326,15 +1326,15 @@ export default function ZonalAdminDashboard() {
                                 <span>{safeString(ward.adminName, 'Unassigned')}</span>
                               </div>
                             </TableCell>
-                            <TableCell>{ward.pollingUnits}</TableCell>
-                            <TableCell>
+                            <TableCell data-label="Polling Units">{ward.pollingUnits}</TableCell>
+                            <TableCell data-label="Agents">
                               <div className="flex items-center gap-1">
                                 <span className="text-green-600">{ward.activeAgents}</span>
                                 <span className="text-muted-foreground">/</span>
                                 <span>{ward.agents}</span>
                               </div>
                             </TableCell>
-                            <TableCell>
+                            <TableCell data-label="Progress">
                               <div className="w-32">
                                 <div className="flex items-center justify-between text-xs mb-1">
                                   <span>{ward.resultsSubmitted}/{ward.pollingUnits}</span>
@@ -1343,12 +1343,12 @@ export default function ZonalAdminDashboard() {
                                 <Progress value={ward.progress} className="h-2" />
                               </div>
                             </TableCell>
-                            <TableCell>
+                            <TableCell data-label="Pending">
                               <Badge variant="outline" className="bg-yellow-50 text-yellow-700">
                                 {ward.pendingResults}
                               </Badge>
                             </TableCell>
-                            <TableCell>
+                            <TableCell data-label="Incidents">
                               <Badge variant={ward.incidents > 2 ? 'destructive' : 'secondary'}>
                                 {ward.incidents}
                               </Badge>
@@ -1399,7 +1399,7 @@ export default function ZonalAdminDashboard() {
                     </Table>
 
                     {/* Load More / Pagination Controls */}
-                    <div className="flex items-center justify-between mt-4 pt-4 border-t">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mt-4 pt-4 border-t">
                       <div className="text-sm text-muted-foreground">
                         Showing {filteredWards.length} of {wardPagination.total} wards
                         {wardPagination.totalPages > 1 && (
@@ -1482,7 +1482,7 @@ export default function ZonalAdminDashboard() {
                     <TableBody>
                       {wardAdmins.map((admin) => (
                         <TableRow key={admin.id}>
-                          <TableCell>
+                          <TableCell data-label="Admin">
                             <div className="flex items-center gap-2">
                               <Avatar className="h-8 w-8">
                                 <AvatarFallback>
@@ -1492,20 +1492,20 @@ export default function ZonalAdminDashboard() {
                               <span className="font-medium">{admin.name}</span>
                             </div>
                           </TableCell>
-                          <TableCell>{admin.email}</TableCell>
-                          <TableCell>{admin.wardName}</TableCell>
-                          <TableCell>
+                          <TableCell data-label="Email">{admin.email}</TableCell>
+                          <TableCell data-label="Ward">{admin.wardName}</TableCell>
+                          <TableCell data-label="Status">
                             <Badge className={admin.status === 'Online' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}>
                               {admin.status || 'Offline'}
                             </Badge>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Reviewed">
                             <div className="flex items-center gap-1">
                               <CheckCircle className="h-4 w-4 text-green-500" />
                               {admin.resultsReviewed || 0}
                             </div>
                           </TableCell>
-                          <TableCell className="text-muted-foreground">{admin.lastActive || 'Unknown'}</TableCell>
+                          <TableCell className="text-muted-foreground" data-label="Last Active">{admin.lastActive || 'Unknown'}</TableCell>
                           <TableCell>
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
@@ -1556,8 +1556,8 @@ export default function ZonalAdminDashboard() {
           <TabsContent value="incidents">
             <Card>
               <CardHeader>
-                <div className="flex items-center justify-between">
-                  <div>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0">
                     <CardTitle>Recent Incidents</CardTitle>
                     <CardDescription>{`Incidents reported across all wards in your ${scopeNoun.toLowerCase()}`}</CardDescription>
                   </div>
@@ -1591,21 +1591,21 @@ export default function ZonalAdminDashboard() {
                     <TableBody>
                       {incidents.map((incident) => (
                         <TableRow key={incident.id}>
-                          <TableCell className="font-medium">{incident.type}</TableCell>
-                          <TableCell>{incident.ward}</TableCell>
-                          <TableCell>{incident.pollingUnit}</TableCell>
-                          <TableCell>{incident.reporter}</TableCell>
-                          <TableCell>
+                          <TableCell className="font-medium" data-label="Type">{incident.type}</TableCell>
+                          <TableCell data-label="Ward">{incident.ward}</TableCell>
+                          <TableCell data-label="Polling Unit">{incident.pollingUnit}</TableCell>
+                          <TableCell data-label="Reporter">{incident.reporter}</TableCell>
+                          <TableCell data-label="Severity">
                             <Badge className={getSeverityColor(incident.severity)}>
                               {incident.severity}
                             </Badge>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Status">
                             <Badge className={getStatusColor(incident.status)}>
                               {incident.status}
                             </Badge>
                           </TableCell>
-                          <TableCell className="text-muted-foreground">{incident.time}</TableCell>
+                          <TableCell className="text-muted-foreground" data-label="Time">{incident.time}</TableCell>
                           <TableCell>
                             <Button 
                               variant="ghost" 

@@ -641,14 +641,14 @@ export default function ZoneReportsPage() {
 
       <div className="flex-1 p-4 md:p-6 space-y-6">
         {/* Header with Generate Button */}
-        <div className="flex justify-between items-center">
-          <div>
-            <h2 className="text-2xl font-bold">Reports</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-xl font-bold sm:text-2xl">Reports</h2>
             <p className="text-sm text-muted-foreground">
               {reports.length > 0 ? `${reports.length} Reports available` : 'No reports yet'}
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button 
               variant="outline" 
               size="sm"
@@ -870,35 +870,35 @@ export default function ZoneReportsPage() {
                   <TableBody>
                     {filteredReports.map((report) => (
                       <TableRow key={report.id}>
-                        <TableCell>
+                        <TableCell data-label="Name">
                           <div className="flex items-center gap-2">
                             <FileText className="h-4 w-4 text-muted-foreground" />
                             <span className="font-medium">{report.name}</span>
                           </div>
                         </TableCell>
-                        <TableCell>
+                        <TableCell data-label="Type">
                           <div className="flex items-center gap-1">
                             {getTypeIcon(report.type)}
                             <span className="capitalize text-sm">{report.type}</span>
                           </div>
                         </TableCell>
-                        <TableCell>
+                        <TableCell data-label="Format">
                           <div className="flex items-center gap-1">
                             {getFormatIcon(report.format)}
                             <span className="uppercase text-sm">{report.format}</span>
                           </div>
                         </TableCell>
-                        <TableCell>
+                        <TableCell data-label="Status">
                           <div className="flex items-center gap-2">
                             {getStatusIcon(report.status)}
                             {getStatusBadge(report.status)}
                           </div>
                         </TableCell>
-                        <TableCell className="text-sm">{formatSize(report.fileSize || report.size)}</TableCell>
-                        <TableCell className="text-sm text-muted-foreground">
+                        <TableCell className="text-sm" data-label="Size">{formatSize(report.fileSize || report.size)}</TableCell>
+                        <TableCell className="text-sm text-muted-foreground" data-label="Generated">
                           {formatDate(report.generatedAt)}
                         </TableCell>
-                        <TableCell>
+                        <TableCell data-label="By">
                           <div className="flex items-center gap-2">
                             <Avatar className="h-6 w-6">
                               <AvatarFallback className="text-xs">
@@ -908,7 +908,7 @@ export default function ZoneReportsPage() {
                             <span className="text-sm">{report.generatedBy || report.generatedByName || 'Unknown'}</span>
                           </div>
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-right" data-label="Actions">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                               <Button variant="ghost" size="icon">
@@ -967,7 +967,7 @@ export default function ZoneReportsPage() {
 
             {selectedReport && (
               <div className="space-y-4 py-4">
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <Label className="text-muted-foreground">Type</Label>
                     <p className="font-medium capitalize">{selectedReport.type}</p>
@@ -978,7 +978,7 @@ export default function ZoneReportsPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <Label className="text-muted-foreground">Status</Label>
                     <div className="flex items-center gap-2 mt-1">
@@ -992,7 +992,7 @@ export default function ZoneReportsPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <Label className="text-muted-foreground">Generated</Label>
                     <p className="text-sm text-muted-foreground">

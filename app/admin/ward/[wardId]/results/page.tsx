@@ -537,19 +537,19 @@ export default function WardResultsPage() {
                       
                       return (
                         <TableRow key={result.id}>
-                          <TableCell className="font-medium">{result.pollingUnit}</TableCell>
-                          <TableCell>{result.agent}</TableCell>
-                          <TableCell>
+                          <TableCell className="font-medium" data-label="Polling Unit">{result.pollingUnit}</TableCell>
+                          <TableCell data-label="Agent">{result.agent}</TableCell>
+                          <TableCell data-label="Status">
                             <div className="flex items-center gap-2">
                               {getStatusIcon(result.status)}
                               {getStatusBadge(result.status)}
                             </div>
                           </TableCell>
-                          <TableCell>{totalVotes.toLocaleString()}</TableCell>
-                          <TableCell className="text-muted-foreground">
+                          <TableCell data-label="Total Votes">{totalVotes.toLocaleString()}</TableCell>
+                          <TableCell className="text-muted-foreground" data-label="Submitted">
                             {formatDate(result.submittedAt)}
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-right" data-label="Actions">
                             <div className="flex items-center justify-end gap-1">
                               <Button
                                 variant="ghost"
@@ -623,7 +623,7 @@ export default function WardResultsPage() {
             {selectedResult && (
               <div className="space-y-4 py-4">
                 {/* Basic Info */}
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <Label className="text-muted-foreground">Polling Unit</Label>
                     <p className="font-medium">{selectedResult.pollingUnit}</p>
@@ -634,7 +634,7 @@ export default function WardResultsPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <Label className="text-muted-foreground">Status</Label>
                     <div className="flex items-center gap-2 mt-1">

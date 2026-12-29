@@ -263,12 +263,12 @@ export const PartiesTab: React.FC<PartiesTabProps> = ({
     <>
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
               <CardTitle>Party Management</CardTitle>
               <CardDescription>Manage all political parties</CardDescription>
             </div>
-            <Button onClick={() => setIsCreateOpen(true)}>
+            <Button className="w-full sm:w-auto" onClick={() => setIsCreateOpen(true)}>
               <Plus className="h-4 w-4 mr-2" />
               Add Party
             </Button>
@@ -295,7 +295,7 @@ export const PartiesTab: React.FC<PartiesTabProps> = ({
                 <TableHead>Slogan</TableHead>
                 <TableHead>Registration #</TableHead>
                 <TableHead>Created</TableHead>
-                <TableHead></TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -308,7 +308,7 @@ export const PartiesTab: React.FC<PartiesTabProps> = ({
               ) : (
                 filteredParties.map((party) => (
                   <TableRow key={party.id}>
-                    <TableCell>
+                    <TableCell data-label="Logo">
                       {party.logoUrl ? (
                         <div className="h-10 w-10 rounded-full overflow-hidden bg-gray-100">
                           <img
@@ -328,38 +328,40 @@ export const PartiesTab: React.FC<PartiesTabProps> = ({
                         </div>
                       )}
                     </TableCell>
-                    <TableCell className="font-medium">{party.name}</TableCell>
-                    <TableCell>{party.slogan || '-'}</TableCell>
-                    <TableCell>{party.registrationNumber || '-'}</TableCell>
-                    <TableCell className="text-muted-foreground">
+                    <TableCell data-label="Party Name" className="font-medium">{party.name}</TableCell>
+                    <TableCell data-label="Slogan">{party.slogan || '-'}</TableCell>
+                    <TableCell data-label="Registration #">{party.registrationNumber || '-'}</TableCell>
+                    <TableCell data-label="Created" className="text-muted-foreground">
                       {party.createdAt ? new Date(party.createdAt).toLocaleDateString() : '-'}
                     </TableCell>
-                    <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon">
-                            <MoreVertical className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => handleView(party)}>
-                            <Eye className="h-4 w-4 mr-2" />
-                            View Details
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => handleEdit(party)}>
-                            <Edit className="h-4 w-4 mr-2" />
-                            Edit Party
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            className="text-destructive"
-                            onClick={() => onDelete('party', party.id, party.name)}
-                          >
-                            <Trash2 className="h-4 w-4 mr-2" />
-                            Delete Party
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+                    <TableCell data-label="Actions" className="text-right">
+                      <div className="flex flex-wrap items-center justify-end gap-1">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" aria-label="Party actions" className="h-11 w-11 md:h-9 md:w-9">
+                              <MoreVertical className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => handleView(party)}>
+                              <Eye className="h-4 w-4 mr-2" />
+                              View Details
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleEdit(party)}>
+                              <Edit className="h-4 w-4 mr-2" />
+                              Edit Party
+                            </DropdownMenuItem>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                              className="text-destructive"
+                              onClick={() => onDelete('party', party.id, party.name)}
+                            >
+                              <Trash2 className="h-4 w-4 mr-2" />
+                              Delete Party
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))
@@ -590,21 +592,21 @@ export const PartiesTab: React.FC<PartiesTabProps> = ({
           </div>
         </div>
       )}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="font-medium">Name:</div>
-        <div className="col-span-2">{selectedParty?.name}</div>
+        <div className="whitespace-normal break-words">{selectedParty?.name}</div>
 
         <div className="font-medium">Slogan:</div>
-        <div className="col-span-2">{selectedParty?.slogan || '-'}</div>
+        <div className="whitespace-normal break-words">{selectedParty?.slogan || '-'}</div>
 
         <div className="font-medium">Registration #:</div>
-        <div className="col-span-2">{selectedParty?.registrationNumber || '-'}</div>
+        <div className="whitespace-normal break-words">{selectedParty?.registrationNumber || '-'}</div>
 
         <div className="font-medium">ID:</div>
-        <div className="col-span-2 text-xs break-all">{selectedParty?.id}</div>
+        <div className="text-xs break-all">{selectedParty?.id}</div>
 
         <div className="font-medium">Created:</div>
-        <div className="col-span-2">
+        <div className="whitespace-normal break-words">
           {selectedParty?.createdAt ? new Date(selectedParty.createdAt).toLocaleString() : '-'}
         </div>
       </div>

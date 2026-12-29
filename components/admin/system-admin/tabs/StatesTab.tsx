@@ -98,8 +98,10 @@ export const StatesTab: React.FC<StatesTabProps> = ({
             />
             {localSearch && (
               <button
+                type="button"
+                aria-label="Clear search"
                 onClick={() => handleSearch('')}
-                className="absolute right-3 top-1/2 transform -translate-y-1/2"
+                className="absolute right-1 top-1/2 transform -translate-y-1/2 p-2"
               >
                 <X className="h-4 w-4 text-gray-400 hover:text-gray-600" />
               </button>
@@ -136,26 +138,26 @@ export const StatesTab: React.FC<StatesTabProps> = ({
                 const zone = zoneByState[state.id];
                 return (
                   <TableRow key={state.id} className="hover:bg-muted/50 transition-colors">
-                    <TableCell className="font-medium">
+                    <TableCell data-label="State Name" className="font-medium">
                       <div className="flex items-center gap-2">
-                        <Map className="h-4 w-4 text-muted-foreground" />
+                        <Map className="h-4 w-4 shrink-0 text-muted-foreground" />
                         {state.name}
                       </div>
                     </TableCell>
-                    <TableCell className="font-mono text-sm text-muted-foreground">
+                    <TableCell data-label="Code" className="font-mono text-sm text-muted-foreground">
                       {state.code || '-'}
                     </TableCell>
-                    <TableCell className="text-center">
+                    <TableCell data-label="LGAs" className="text-center">
                       <Badge variant="secondary" className="font-mono">
                         {lgaCountByState[state.id] || 0}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-center">
+                    <TableCell data-label="Wards" className="text-center">
                       <Badge variant="secondary" className="font-mono">
                         {zone?.wardCount || 0}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-center">
+                    <TableCell data-label="Polling Units" className="text-center">
                       <Badge variant="default" className="bg-blue-100 text-blue-800 hover:bg-blue-200 font-mono">
                         {zone?.pollingUnitCount || 0}
                       </Badge>

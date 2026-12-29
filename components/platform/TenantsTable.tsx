@@ -268,7 +268,7 @@ export default function TenantsTable() {
             </Select>
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={load} disabled={loading}>
               <RefreshCw className={`mr-2 h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
               Refresh
@@ -324,37 +324,38 @@ export default function TenantsTable() {
               ) : (
                 tenants.map((tenant) => (
                   <TableRow key={tenant.id}>
-                    <TableCell>
+                    <TableCell data-label="Tenant">
                       <div className="font-medium">{tenant.name}</div>
                       <div className="text-xs text-muted-foreground">
                         {tenant.id.slice(0, 8)}
                       </div>
                     </TableCell>
-                    <TableCell>
+                    <TableCell data-label="Slug">
                       <code className="rounded bg-muted px-1.5 py-0.5 text-xs">
                         {tenant.slug}
                       </code>
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
+                    <TableCell className="text-sm text-muted-foreground" data-label="Domain">
                       {tenant.domain || <span className="italic">subdomain</span>}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-right" data-label="Users">
                       <span className="inline-flex items-center gap-1 text-sm">
                         <Users className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
                         {tenant.userCount ?? 0}
                       </span>
                     </TableCell>
-                    <TableCell>
+                    <TableCell data-label="Status">
                       <Badge variant={tenant.status === 'Active' ? 'default' : 'secondary'}>
                         {tenant.status}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-1">
+                    <TableCell className="text-right" data-label="Actions">
+                      <div className="flex flex-wrap items-center justify-end gap-1">
                         <Button
                           variant="ghost"
                           size="icon"
                           title="Users"
+                          aria-label="Users"
                           onClick={() => setUsersTenant(tenant)}
                         >
                           <Users className="h-4 w-4" aria-hidden />
@@ -363,6 +364,7 @@ export default function TenantsTable() {
                           variant="ghost"
                           size="icon"
                           title="Geographic scope"
+                          aria-label="Geographic scope"
                           onClick={() => setScopeTenant(tenant)}
                         >
                           <MapPin className="h-4 w-4" aria-hidden />
@@ -371,6 +373,7 @@ export default function TenantsTable() {
                           variant="ghost"
                           size="icon"
                           title="Edit"
+                          aria-label="Edit"
                           onClick={() => openEdit(tenant)}
                         >
                           <Pencil className="h-4 w-4" aria-hidden />
@@ -379,6 +382,7 @@ export default function TenantsTable() {
                           variant="ghost"
                           size="icon"
                           title={tenant.status === 'Active' ? 'Suspend' : 'Reactivate'}
+                          aria-label={tenant.status === 'Active' ? 'Suspend' : 'Reactivate'}
                           onClick={() =>
                             setPending({
                               kind: tenant.status === 'Active' ? 'suspend' : 'activate',
@@ -392,6 +396,7 @@ export default function TenantsTable() {
                           variant="ghost"
                           size="icon"
                           title="Delete"
+                          aria-label="Delete"
                           className="text-destructive hover:text-destructive"
                           onClick={() => setPending({ kind: 'delete', tenant })}
                         >
@@ -408,15 +413,15 @@ export default function TenantsTable() {
 
         {pagination.total > 0 ? (
           <div className="mt-4 flex flex-col items-center justify-between gap-4 border-t pt-4 sm:flex-row">
-            <p className="text-sm text-muted-foreground">
+            <p className="min-w-0 text-center text-sm text-muted-foreground sm:text-left">
               Showing {startItem}-{endItem} of {pagination.total} tenant
               {pagination.total === 1 ? '' : 's'}
             </p>
-            <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center justify-center gap-1">
               <Button
                 variant="outline"
                 size="icon"
-                className="h-8 w-8"
+                className="h-11 w-11 md:h-8 md:w-8"
                 onClick={() => setPage(1)}
                 disabled={pagination.page === 1}
                 aria-label="First page"
@@ -426,7 +431,7 @@ export default function TenantsTable() {
               <Button
                 variant="outline"
                 size="icon"
-                className="h-8 w-8"
+                className="h-11 w-11 md:h-8 md:w-8"
                 onClick={() => setPage((p) => p - 1)}
                 disabled={pagination.page === 1}
                 aria-label="Previous page"
@@ -439,7 +444,7 @@ export default function TenantsTable() {
               <Button
                 variant="outline"
                 size="icon"
-                className="h-8 w-8"
+                className="h-11 w-11 md:h-8 md:w-8"
                 onClick={() => setPage((p) => p + 1)}
                 disabled={pagination.page === pagination.totalPages}
                 aria-label="Next page"
@@ -449,7 +454,7 @@ export default function TenantsTable() {
               <Button
                 variant="outline"
                 size="icon"
-                className="h-8 w-8"
+                className="h-11 w-11 md:h-8 md:w-8"
                 onClick={() => setPage(pagination.totalPages)}
                 disabled={pagination.page === pagination.totalPages}
                 aria-label="Last page"

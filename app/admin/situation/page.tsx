@@ -432,13 +432,13 @@ export default function SituationRoomDashboard() {
 
   if (loading) {
     return (
-      <div className="flex flex-col min-h-screen bg-slate-50">
-        <AdminHeader 
-          title="Situation Room" 
-          subtitle="Loading real-time data..."
-        />
-        <div className="flex-1 p-4 md:p-6 space-y-6">
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+    <div className="flex min-h-screen flex-col bg-slate-50">
+      <AdminHeader 
+        title="Situation Room" 
+        subtitle="Loading real-time data..."
+      />
+        <div className="flex-1 space-y-6 p-4 sm:p-6">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[1,2,3,4].map(i => (
               <Card key={i}>
                 <CardContent className="pt-6">
@@ -453,16 +453,16 @@ export default function SituationRoomDashboard() {
   }
 
   return (
-    <div className="flex flex-col min-h-screen bg-slate-50">
+    <div className="flex min-h-screen flex-col bg-slate-50">
       <AdminHeader 
         title="Situation Room" 
         subtitle="Real-time Election Monitoring"
       />
       
-      <div className="flex-1 p-4 md:p-6 space-y-6">
+      <div className="flex-1 space-y-6 p-4 sm:p-6">
         {/* Live Status Bar */}
-        <div className="flex items-center justify-between bg-white p-4 rounded-lg border shadow-sm">
-          <div className="flex items-center gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-lg border shadow-sm">
+          <div className="flex flex-wrap items-center gap-3 sm:gap-4">
             <div className="flex items-center gap-2">
               {isSocketConnected ? (
                 <>
@@ -496,7 +496,7 @@ export default function SituationRoomDashboard() {
               </span>
             )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button 
               variant={isLive ? 'default' : 'outline'} 
               size="sm"
@@ -597,7 +597,7 @@ export default function SituationRoomDashboard() {
 
         {/* Main Content Tabs - Rest remains the same but with WebSocket updates */}
         <Tabs defaultValue="incidents" value={activeTab} onValueChange={setActiveTab} className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <TabsList>
               <TabsTrigger value="incidents" className="gap-2 relative">
                 <AlertTriangle className="h-4 w-4" />
@@ -618,7 +618,7 @@ export default function SituationRoomDashboard() {
 
             {activeTab === 'incidents' && (
               <Select value={selectedZone} onValueChange={setSelectedZone}>
-                <SelectTrigger className="w-[180px]">
+                <SelectTrigger className="w-full sm:w-[180px]">
                   <SelectValue placeholder="Filter by Zone" />
                 </SelectTrigger>
                 <SelectContent>
@@ -718,35 +718,38 @@ export default function SituationRoomDashboard() {
                     {filteredIncidents.length > 0 ? (
                       filteredIncidents.map((incident) => (
                         <TableRow key={incident.id}>
-                          <TableCell className="font-medium">{incident.type}</TableCell>
-                          <TableCell className="max-w-xs truncate">
+                          <TableCell data-label="Type" className="font-medium">{incident.type}</TableCell>
+                          <TableCell data-label="Description" className="max-w-xs md:truncate">
                             {incident.description}
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Severity">
                             <Badge className={getSeverityColor(incident.severity)}>
                               {incident.severity}
                             </Badge>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Status">
                             <Badge className={getStatusColor(incident.status)}>
                               {incident.status}
                             </Badge>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Location">
                             <span className="text-sm">
                               {incident.zone}
                             </span>
                           </TableCell>
-                          <TableCell className="text-muted-foreground">{incident.time}</TableCell>
-                          <TableCell className="text-right">
-                            <Button 
-                              variant="ghost" 
-                              size="sm"
-                              onClick={() => handleViewIncident(incident.id)}
-                            >
-                              <Eye className="h-4 w-4 mr-1" />
-                              View
-                            </Button>
+                          <TableCell data-label="Time" className="text-muted-foreground">{incident.time}</TableCell>
+                          <TableCell data-label="Actions" className="text-right">
+                            <div className="flex flex-wrap items-center justify-end gap-1">
+                              <Button 
+                                variant="ghost" 
+                                size="sm"
+                                aria-label="View incident"
+                                onClick={() => handleViewIncident(incident.id)}
+                              >
+                                <Eye className="h-4 w-4 mr-1" />
+                                View
+                              </Button>
+                            </div>
                           </TableCell>
                         </TableRow>
                       ))
@@ -779,7 +782,7 @@ export default function SituationRoomDashboard() {
 
           {/* Analytics Tab - Keep existing */}
           <TabsContent value="analytics">
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <Card>
                 <CardHeader>
                   <CardTitle>Incident Distribution by Severity</CardTitle>
@@ -813,7 +816,7 @@ export default function SituationRoomDashboard() {
 
                     <div className="pt-4 border-t">
                       <h4 className="text-sm font-medium mb-2">Severity Legend</h4>
-                      <div className="grid grid-cols-2 gap-2 text-xs">
+                      <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
                         <div className="flex items-center gap-2">
                           <div className="w-3 h-3 rounded-full bg-red-500" />
                           <span>Critical</span>
@@ -878,7 +881,7 @@ export default function SituationRoomDashboard() {
 
                     <div className="pt-4 border-t">
                       <h4 className="text-sm font-medium mb-2">Status Summary</h4>
-                      <div className="grid grid-cols-3 gap-2 text-center text-xs">
+                      <div className="grid grid-cols-1 gap-2 text-center text-xs sm:grid-cols-3">
                         <div>
                           <div className="font-bold">{safeIncidents.filter(i => i?.status === 'pending').length}</div>
                           <div className="text-muted-foreground">Pending</div>
@@ -901,10 +904,10 @@ export default function SituationRoomDashboard() {
         </Tabs>
 
         {/* Live Activity Feed and Vote Summary */}
-        <div className="grid gap-6 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
           {/* Live Activity Feed */}
-          <div className="lg:col-span-1">
-            <Card className="h-[500px] flex flex-col">
+          <div className="min-w-0 lg:col-span-1">
+            <Card className="flex h-[500px] flex-col">
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-base">Live Activity</CardTitle>
@@ -948,15 +951,15 @@ export default function SituationRoomDashboard() {
           </div>
 
           {/* Vote Summary */}
-          <div className="lg:col-span-3">
+          <div className="min-w-0 lg:col-span-3">
             <Card>
               <CardHeader>
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <CardTitle>Vote Count Summary</CardTitle>
                     <CardDescription>Aggregated results from approved submissions</CardDescription>
                   </div>
-                  <Button variant="outline" size="sm" onClick={handleExportReport}>
+                  <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={handleExportReport}>
                     <Download className="h-4 w-4 mr-2" />
                     Export
                   </Button>
@@ -964,7 +967,7 @@ export default function SituationRoomDashboard() {
               </CardHeader>
               <CardContent>
                 {votesSummary && votesSummary.length > 0 ? (
-                  <div className="grid gap-4 md:grid-cols-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     {votesSummary.map((item, idx) => (
                       <div key={idx} className="p-4 border rounded-lg bg-white">
                         <div className="flex items-center justify-between mb-2">

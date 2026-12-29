@@ -57,7 +57,7 @@ export function IncidentViewDialog({
         
         <ScrollArea className="max-h-[60vh] pr-4">
           <div className="space-y-4 py-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <Label className="text-muted-foreground">Type</Label>
                 <p className="font-medium">{incident.type}</p>
@@ -68,7 +68,7 @@ export function IncidentViewDialog({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <Label className="text-muted-foreground">Status</Label>
                 <div>{getStatusBadge(incident.status)}</div>
@@ -91,7 +91,7 @@ export function IncidentViewDialog({
             {incident.images && incident.images.length > 0 && (
               <div>
                 <Label className="text-muted-foreground">Media Evidence</Label>
-                <div className="mt-2 grid grid-cols-2 gap-2">
+                <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {incident.images.map((image, index) => (
                     <div key={index} className="aspect-video bg-muted rounded-lg overflow-hidden">
                       <img 

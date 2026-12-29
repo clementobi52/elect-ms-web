@@ -17,7 +17,7 @@ export default function UserProfilePage() {
         title="User Profile" 
         subtitle={`Viewing user ${userId}`}
       />
-      <div className="flex-1 p-6">
+      <div className="flex-1 p-4 sm:p-6">
         <div className="mb-4">
           <Link href="/admin/zone">
             <Button variant="ghost" size="sm">

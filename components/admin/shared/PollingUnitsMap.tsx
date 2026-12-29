@@ -387,14 +387,14 @@ export function PollingUnitsMap({
   return (
     <Card className="overflow-hidden">
       <CardHeader className="border-b bg-white/50 backdrop-blur-sm">
-        <div className="flex items-center justify-between">
-          <div>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="min-w-0">
             <CardTitle>{title}</CardTitle>
             <CardDescription>
               {subtitle || `${unitsWithCoords.length} polling units · ${agentsWithCoords.length} agents with location`}
             </CardDescription>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Badge variant="secondary">{totalOnMap} on map</Badge>
             {hiddenMarkers > 0 && (
               <Badge variant="outline">

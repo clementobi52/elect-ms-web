@@ -111,8 +111,8 @@ export const ZonesTab: React.FC<ZonesTabProps> = ({
       <Card>
         <CardHeader>
           <div className="flex flex-col space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
                 <CardTitle className="flex items-center gap-2">
                   <Building2 className="h-5 w-5 text-blue-500" />
                   Zone Management
@@ -126,7 +126,7 @@ export const ZonesTab: React.FC<ZonesTabProps> = ({
                   )}
                 </CardDescription>
               </div>
-              <Button onClick={() => setIsCreateZoneOpen(true)}>
+              <Button className="w-full sm:w-auto" onClick={() => setIsCreateZoneOpen(true)}>
                 <Plus className="h-4 w-4 mr-2" />
                 Add Zone
               </Button>
@@ -184,32 +184,33 @@ export const ZonesTab: React.FC<ZonesTabProps> = ({
       
       return (
         <TableRow key={zone.id} className="hover:bg-muted/50 transition-colors">
-          <TableCell className="font-medium">
+          <TableCell data-label="Zone Name" className="font-medium">
             <div className="flex items-center gap-2">
-              <Building2 className="h-4 w-4 text-muted-foreground" />
+              <Building2 className="h-4 w-4 shrink-0 text-muted-foreground" />
               {zone.name}
             </div>
           </TableCell>
-          <TableCell className="text-center">
+          <TableCell data-label="Wards" className="text-center">
             <Badge variant="secondary" className="font-mono">
               {wardCount}
             </Badge>
           </TableCell>
-          <TableCell className="text-center">
+          <TableCell data-label="Polling Units" className="text-center">
             <Badge variant="default" className="bg-blue-100 text-blue-800 hover:bg-blue-200 font-mono">
               {puCount}
             </Badge>
           </TableCell>
-          <TableCell className="text-muted-foreground">
+          <TableCell data-label="Created" className="text-muted-foreground">
             {zone.createdAt ? new Date(zone.createdAt).toLocaleDateString() : '-'}
           </TableCell>
-          <TableCell className="text-right">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-8 w-8">
-                  <MoreVertical className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
+          <TableCell data-label="Actions" className="text-right">
+            <div className="flex flex-wrap items-center justify-end gap-1">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" aria-label="Zone actions" className="h-11 w-11 md:h-8 md:w-8">
+                    <MoreVertical className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem
                   onClick={() => {
@@ -237,10 +238,11 @@ export const ZonesTab: React.FC<ZonesTabProps> = ({
                   <Trash2 className="h-4 w-4 mr-2" />
                   Delete Zone
                 </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </TableCell>
-        </TableRow>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+            </TableCell>
+          </TableRow>
       );
     })
   )}
@@ -256,11 +258,12 @@ export const ZonesTab: React.FC<ZonesTabProps> = ({
                 </span>
               </div>
 
-              <div className="flex items-center gap-1">
+              <div className="flex flex-wrap items-center justify-center gap-1">
                 <Button
                   variant="outline"
                   size="icon"
-                  className="h-8 w-8"
+                  aria-label="First page"
+                  className="h-11 w-11 md:h-8 md:w-8"
                   onClick={() => onPageChange(1)}
                   disabled={pagination.page === 1}
                 >
@@ -269,7 +272,8 @@ export const ZonesTab: React.FC<ZonesTabProps> = ({
                 <Button
                   variant="outline"
                   size="icon"
-                  className="h-8 w-8"
+                  aria-label="Previous page"
+                  className="h-11 w-11 md:h-8 md:w-8"
                   onClick={() => onPageChange(pagination.page - 1)}
                   disabled={pagination.page === 1}
                 >
@@ -285,7 +289,8 @@ export const ZonesTab: React.FC<ZonesTabProps> = ({
                 <Button
                   variant="outline"
                   size="icon"
-                  className="h-8 w-8"
+                  aria-label="Next page"
+                  className="h-11 w-11 md:h-8 md:w-8"
                   onClick={() => onPageChange(pagination.page + 1)}
                   disabled={pagination.page === pagination.totalPages}
                 >
@@ -294,7 +299,8 @@ export const ZonesTab: React.FC<ZonesTabProps> = ({
                 <Button
                   variant="outline"
                   size="icon"
-                  className="h-8 w-8"
+                  aria-label="Last page"
+                  className="h-11 w-11 md:h-8 md:w-8"
                   onClick={() => onPageChange(pagination.totalPages)}
                   disabled={pagination.page === pagination.totalPages}
                 >

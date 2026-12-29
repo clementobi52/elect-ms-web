@@ -617,7 +617,7 @@ export default function WardDetailsPage() {
                         className="h-2 mt-1" 
                       />
                     </div>
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="p-3 bg-muted rounded-lg">
                         <p className="text-sm text-muted-foreground">Agent Activity</p>
                         <p className="text-xl font-bold">
@@ -679,27 +679,27 @@ export default function WardDetailsPage() {
                     <TableBody>
                       {pollingUnits.map((unit) => (
                         <TableRow key={unit.id}>
-                          <TableCell>
+                          <TableCell data-label="Name / Code">
                             <div>
                               <p className="font-medium">{unit.name}</p>
                               <p className="text-sm text-muted-foreground">{unit.code}</p>
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Agent">
                             {unit.agentName || 'Unassigned'}
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Status">
                             <Badge className={unit.agentStatus === 'Online' ? 'bg-green-500 text-white' : 'bg-gray-500 text-white'}>
                               {unit.agentStatus || 'Unassigned'}
                             </Badge>
                           </TableCell>
-                          <TableCell>{unit.registeredVoters || 0}</TableCell>
-                          <TableCell>
+                          <TableCell data-label="Voters">{unit.registeredVoters || 0}</TableCell>
+                          <TableCell data-label="Results">
                             <Badge variant={unit.resultsSubmitted ? 'default' : 'secondary'}>
                               {unit.resultsSubmitted ? 'Submitted' : 'Pending'}
                             </Badge>
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-right" data-label="Actions">
                             <Button
                               variant="ghost"
                               size="sm"
@@ -722,7 +722,7 @@ export default function WardDetailsPage() {
           <TabsContent value="incidents">
             <Card>
               <CardHeader>
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <CardTitle>Recent Incidents</CardTitle>
                   <Link href={`/admin/ward/${wardId}/incidents`}>
                     <Button variant="outline" size="sm">
@@ -752,22 +752,22 @@ export default function WardDetailsPage() {
                     <TableBody>
                       {recentIncidents.map((incident) => (
                         <TableRow key={incident.id}>
-                          <TableCell className="font-medium">{incident.type}</TableCell>
-                          <TableCell>{incident.pollingUnitName || 'Unknown'}</TableCell>
-                          <TableCell>
+                          <TableCell className="font-medium" data-label="Type">{incident.type}</TableCell>
+                          <TableCell data-label="Polling Unit">{incident.pollingUnitName || 'Unknown'}</TableCell>
+                          <TableCell data-label="Severity">
                             <Badge className={getSeverityColor(incident.severity)}>
                               {incident.severity}
                             </Badge>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Status">
                             <Badge className={getStatusColor(incident.status)}>
                               {incident.status}
                             </Badge>
                           </TableCell>
-                          <TableCell className="text-muted-foreground">
+                          <TableCell className="text-muted-foreground" data-label="Time">
                             {formatDate(incident.time || incident.createdAt)}
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-right" data-label="Actions">
                             <Link href={`/admin/incidents/${incident.id}`}>
                               <Button variant="ghost" size="sm">
                                 <Eye className="h-4 w-4 mr-1" />

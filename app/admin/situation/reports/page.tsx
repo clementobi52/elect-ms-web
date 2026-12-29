@@ -640,13 +640,13 @@ export default function SituationRoomReportsPage() {
 
   if (loading) {
     return (
-      <div className="flex flex-col min-h-screen">
+      <div className="flex flex-col min-h-screen min-w-0">
         <AdminHeader 
           title={`📄 ${scopeLabel} - Reports`}
           subtitle="Generate and manage reports"
         />
-        <div className="flex-1 container p-4 md:p-6 space-y-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="flex-1 container min-w-0 p-4 sm:p-6 space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             {[...Array(4)].map((_, i) => (
               <Skeleton key={i} className="h-24 rounded-lg" />
             ))}
@@ -662,13 +662,13 @@ export default function SituationRoomReportsPage() {
   // ============================================
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex flex-col min-h-screen min-w-0">
       <AdminHeader 
         title={`📄 ${scopeLabel} - Reports`}
         subtitle={`Generate and manage reports ${!isConnected ? '🔴 Offline' : '🟢 Live'}`}
       />
 
-      <div className="flex-1 container p-4 md:p-6 space-y-6">
+      <div className="flex-1 container min-w-0 p-4 sm:p-6 space-y-6">
         {/* Connection Status */}
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2">
@@ -698,9 +698,9 @@ export default function SituationRoomReportsPage() {
 
         {/* Connection Banner */}
         {!isConnected && (
-          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 flex items-center gap-2 text-sm text-yellow-800">
-            <AlertTriangle className="h-4 w-4" />
-            <span>Real-time connection lost. Report status updates may be delayed.</span>
+          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 flex flex-wrap items-center gap-2 text-sm text-yellow-800">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <span className="min-w-0 flex-1">Real-time connection lost. Report status updates may be delayed.</span>
             <Button 
               variant="outline" 
               size="sm" 
@@ -717,9 +717,9 @@ export default function SituationRoomReportsPage() {
 
         {/* Error Message */}
         {error && (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5 text-red-600" />
-            <p className="text-red-600">{error}</p>
+          <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex flex-wrap items-center gap-2">
+            <AlertTriangle className="h-5 w-5 shrink-0 text-red-600" />
+            <p className="min-w-0 flex-1 text-red-600">{error}</p>
             <Button 
               variant="outline" 
               size="sm" 
@@ -735,7 +735,7 @@ export default function SituationRoomReportsPage() {
         )}
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4">
           <Card className="bg-gradient-to-br from-blue-50 to-blue-100/50 border-blue-200">
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
@@ -1001,31 +1001,31 @@ export default function SituationRoomReportsPage() {
                     <TableBody>
                       {reports.map((report) => (
                         <TableRow key={report.id}>
-                          <TableCell>
+                          <TableCell data-label="Name">
                             <div>
                               <p className="font-medium">{report.name}</p>
                               <p className="text-xs text-muted-foreground">{report.id.slice(0, 8)}</p>
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Type">
                             <div className="flex items-center gap-1">
                               {getTypeIcon(report.type)}
                               <span className="text-sm">{getTypeLabel(report.type)}</span>
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Format">
                             <div className="flex items-center gap-1">
                               {getFormatIcon(report.format)}
                               <span className="text-sm uppercase">{report.format}</span>
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Status">
                             {getStatusBadge(report.status)}
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Size">
                             <span className="text-sm">{formatFileSize(report.fileSize)}</span>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Generated">
                             <div className="text-sm">
                               {formatDate(report.createdAt)}
                             </div>
@@ -1033,10 +1033,10 @@ export default function SituationRoomReportsPage() {
                               by {report.generatorName}
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Downloads">
                             <span className="text-sm">{report.downloadCount}</span>
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-right" data-label="Actions">
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button variant="ghost" size="sm">
@@ -1169,7 +1169,7 @@ export default function SituationRoomReportsPage() {
                   </div>
 
                   {/* Details */}
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label className="text-muted-foreground">Type</Label>
                       <p className="font-medium">{getTypeLabel(selectedReport.type)}</p>
@@ -1180,7 +1180,7 @@ export default function SituationRoomReportsPage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label className="text-muted-foreground">File Size</Label>
                       <p className="font-medium">{formatFileSize(selectedReport.fileSize)}</p>
@@ -1208,7 +1208,7 @@ export default function SituationRoomReportsPage() {
                   )}
 
                   {/* Timestamps */}
-                  <div className="grid grid-cols-2 gap-4 pt-4 border-t">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t">
                     <div>
                       <Label className="text-muted-foreground">Generated By</Label>
                       <p className="font-medium">{selectedReport.generatorName}</p>
@@ -1273,7 +1273,7 @@ export default function SituationRoomReportsPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <Label>Report Type</Label>
                   <Select
@@ -1315,7 +1315,7 @@ export default function SituationRoomReportsPage() {
 
               <div className="space-y-2">
                 <Label>Filters</Label>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div>
                     <Label className="text-xs text-muted-foreground">Zone</Label>
                     <Select
@@ -1351,7 +1351,7 @@ export default function SituationRoomReportsPage() {
                     </Select>
                   </div>
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div>
                     <Label className="text-xs text-muted-foreground">Date From</Label>
                     <Input

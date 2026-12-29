@@ -1050,7 +1050,7 @@ export default function WardAdminDashboard() {
           subtitle="System Admin View"
           hideNotifications={true}
         />
-        <div className="flex-1 p-6">
+        <div className="flex-1 p-4 sm:p-6">
           <Card>
             <CardContent className="pt-6 pb-6">
               <div className="text-center py-12">
@@ -1156,16 +1156,16 @@ export default function WardAdminDashboard() {
 
         <div className="flex justify-between items-center gap-3 flex-wrap">
           <div className="flex items-center gap-2">
-            <h2 className="text-2xl font-bold">Overview</h2>
+            <h2 className="text-xl font-bold sm:text-2xl">Overview</h2>
             <Badge variant="outline" className="ml-2">
               {isConnected ? 'Live Updates' : 'Offline'}
             </Badge>
           </div>
           {hasLgaScope && scope?.wards?.length ? (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm text-muted-foreground">Ward scope</span>
               <Select value={selectedWard} onValueChange={(v) => { setSelectedWard(v); setMapRefreshKey(k => k + 1); }}>
-                <SelectTrigger className="w-[260px]">
+                <SelectTrigger className="w-full sm:w-[260px]">
                   <SelectValue placeholder="Select ward" />
                 </SelectTrigger>
                 <SelectContent>

@@ -111,11 +111,11 @@ export default function StateLgaAdminsPage() {
       />
 
       <div className="flex-1 p-4 md:p-6 space-y-6">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Label htmlFor="lgaFilter">LGA</Label>
           <select
             id="lgaFilter"
-            className="w-72 px-3 py-2 bg-background border rounded-md"
+            className="w-full sm:w-72 px-3 py-2 bg-background border rounded-md"
             value={selectedLgaId}
             onChange={(e) => setSelectedLgaId(e.target.value)}
           >

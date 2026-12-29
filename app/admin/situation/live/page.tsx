@@ -171,64 +171,56 @@ export default function SituationRoomLivePage() {
   };
 
   return (
-    <div className="relative h-screen w-full bg-gray-900">
+    <div className="relative flex min-h-dvh w-full flex-col overflow-hidden bg-gray-900">
       {/* Live Status Overlay */}
-      <div className="absolute top-4 left-4 z-20 flex items-center gap-3 bg-black/70 backdrop-blur-sm text-white px-4 py-2 rounded-lg border border-white/10">
-        <div className="flex items-center gap-2">
-          {loading ? (
-            <Loader2 className="h-4 w-4 animate-spin text-yellow-500" />
-          ) : isConnected ? (
-            <Wifi className={`h-4 w-4 ${getStatusColor()} animate-pulse`} />
-          ) : (
-            <WifiOff className="h-4 w-4 text-red-500" />
-          )}
-          <span className={`text-sm font-medium ${getStatusColor()}`}>
-            {getStatusText()}
-          </span>
-        </div>
-        
-        <div className="w-px h-6 bg-white/20" />
-        
-        <div className="flex items-center gap-2">
-          <Activity className="h-4 w-4 text-blue-400" />
-          <span className="text-sm font-medium text-white">
-            {incidentCount} incidents
-          </span>
-        </div>
-        
-        <div className="w-px h-6 bg-white/20" />
-        
-        <div className="flex items-center gap-2">
-          <div className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />
-          <span className="text-xs text-white/60">
-            Updated: {lastUpdated.toLocaleTimeString()}
-          </span>
-        </div>
-      </div>
+      <div className="pointer-events-none absolute left-2 right-2 top-2 z-20 sm:left-4 sm:right-auto sm:top-4">
+        <div className="pointer-events-auto flex w-full max-w-full flex-wrap items-center gap-2 rounded-lg border border-white/10 bg-black/70 px-3 py-2 text-white backdrop-blur-sm sm:w-auto sm:gap-3 sm:px-4">
+          <div className="flex items-center gap-2">
+            {loading ? (
+              <Loader2 className="h-4 w-4 animate-spin text-yellow-500" />
+            ) : isConnected ? (
+              <Wifi className={`h-4 w-4 ${getStatusColor()} animate-pulse`} />
+            ) : (
+              <WifiOff className="h-4 w-4 text-red-500" />
+            )}
+            <span className={`text-sm font-medium ${getStatusColor()}`}>
+              {getStatusText()}
+            </span>
+          </div>
 
-      {/* Incident Count Badge - Bottom Left */}
-      <div className="absolute bottom-6 left-4 z-20 flex items-center gap-3 bg-black/70 backdrop-blur-sm text-white px-4 py-2 rounded-lg border border-white/10">
-        <Badge variant="secondary" className="bg-blue-500/20 text-blue-400 border-blue-500/30">
-          {incidentsWithCoords.length} on map
-        </Badge>
-        <Badge variant="secondary" className="bg-green-500/20 text-green-400 border-green-500/30">
-          {isConnected ? 'Live' : 'Offline'}
-        </Badge>
+          <div className="hidden h-6 w-px bg-white/20 sm:block" />
+
+          <div className="flex items-center gap-2">
+            <Activity className="h-4 w-4 text-blue-400" />
+            <span className="text-sm font-medium text-white">
+              {incidentCount} incidents
+            </span>
+          </div>
+
+          <div className="hidden h-6 w-px bg-white/20 sm:block" />
+
+          <div className="flex min-w-0 items-center gap-2">
+            <div className="h-2 w-2 shrink-0 rounded-full bg-green-500 animate-pulse" />
+            <span className="truncate text-xs text-white/60">
+              Updated: {lastUpdated.toLocaleTimeString()}
+            </span>
+          </div>
+        </div>
       </div>
 
       {/* Full Screen Map */}
-      <div className="absolute inset-0 z-10">
+      <div className="relative z-10 min-h-0 flex-1">
         {loading ? (
-          <div className="flex items-center justify-center h-full bg-gray-900">
+          <div className="flex h-full min-h-[60dvh] items-center justify-center bg-gray-900">
             <div className="flex flex-col items-center gap-4">
               <Loader2 className="h-12 w-12 animate-spin text-blue-500" />
-              <p className="text-white/60 text-sm">Loading incidents...</p>
+              <p className="text-sm text-white/60">Loading incidents...</p>
             </div>
           </div>
         ) : (
           <IncidentHeatmap
             incidents={incidents}
-            height="100vh"
+            height="100%"
             autoFetch={false}
             showControls={true}
             onError={(err) => console.error('Map error:', err)}
@@ -236,9 +228,17 @@ export default function SituationRoomLivePage() {
         )}
       </div>
 
-      {/* Help overlay - bottom right */}
-      <div className="absolute bottom-6 right-4 z-20 text-right">
-        <div className="bg-black/70 backdrop-blur-sm text-white/60 text-xs px-3 py-2 rounded-lg border border-white/10">
+      {/* Mobile-safe overlay stack / desktop floating overlays */}
+      <div className="pointer-events-none absolute inset-x-2 bottom-2 z-20 flex flex-col gap-2 sm:inset-x-4 sm:bottom-6 sm:flex-row sm:items-end sm:justify-between">
+        <div className="pointer-events-auto flex w-full max-w-full flex-wrap items-center gap-2 rounded-lg border border-white/10 bg-black/70 px-3 py-2 text-white backdrop-blur-sm sm:w-auto sm:max-w-sm sm:px-4">
+          <Badge variant="secondary" className="bg-blue-500/20 text-blue-400 border-blue-500/30">
+            {incidentsWithCoords.length} on map
+          </Badge>
+          <Badge variant="secondary" className="bg-green-500/20 text-green-400 border-green-500/30">
+            {isConnected ? 'Live' : 'Offline'}
+          </Badge>
+        </div>
+        <div className="pointer-events-auto w-full max-w-full rounded-lg border border-white/10 bg-black/70 px-3 py-2 text-left text-xs text-white/60 backdrop-blur-sm sm:w-auto sm:max-w-xs sm:text-right">
           <p>🔄 Real-time updates via WebSocket</p>
           <p>📊 {incidentCount} total incidents</p>
         </div>

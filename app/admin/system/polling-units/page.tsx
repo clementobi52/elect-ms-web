@@ -740,7 +740,7 @@ const fetchStatsData = useCallback(async () => {
           subtitle="System Admin View - All Polling Units"
         />
         <div className="flex-1 container p-4 md:p-6 space-y-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             {[...Array(4)].map((_, i) => (
               <Skeleton key={i} className="h-24 rounded-lg" />
             ))}
@@ -760,7 +760,7 @@ const fetchStatsData = useCallback(async () => {
 
       <div className="flex-1 container p-4 md:p-6 space-y-6">
         {/* Stats Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4">
           <Card className="bg-gradient-to-br from-blue-50 to-blue-100/50 border-blue-200">
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
@@ -1033,19 +1033,19 @@ const fetchStatsData = useCallback(async () => {
                     <TableBody>
                       {pollingUnits.map((unit) => (
                         <TableRow key={unit.id}>
-                          <TableCell>
+                          <TableCell data-label="Name / Code">
                             <div>
                               <p className="font-medium">{unit.name}</p>
                               <p className="text-sm text-muted-foreground">{unit.code}</p>
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Location">
                             <div>
                               <p className="text-sm">{unit.zoneName || 'N/A'}</p>
                               <p className="text-xs text-muted-foreground">{unit.wardName || 'Unknown'}</p>
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Agent">
                             {unit.agentName ? (
                               <div className="flex items-center gap-1 text-sm">
                                 <Users className="h-3 w-3" />
@@ -1055,21 +1055,21 @@ const fetchStatsData = useCallback(async () => {
                               <span className="text-sm text-muted-foreground">Unassigned</span>
                             )}
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Status">
                             <div className="flex items-center">
                               {getStatusDot(unit.agentStatus || '')}
                               {getStatusBadge(unit.agentStatus || '')}
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Results">
                             {getResultStatusBadge(unit.resultStatus || '')}
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Voters">
                             <Badge variant="outline">
                               {formatNumber(unit.registeredVoters || 0)}
                             </Badge>
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-right" data-label="Actions">
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button variant="ghost" size="sm">
@@ -1197,7 +1197,7 @@ const fetchStatsData = useCallback(async () => {
             <ScrollArea className="max-h-[60vh] pr-4">
               {selectedUnit && (
                 <div className="space-y-4 py-4">
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label className="text-muted-foreground">Name</Label>
                       <p className="font-medium">{selectedUnit.name}</p>
@@ -1208,7 +1208,7 @@ const fetchStatsData = useCallback(async () => {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label className="text-muted-foreground">Ward</Label>
                       <p className="font-medium">{selectedUnit.wardName || 'Unknown'}</p>
@@ -1219,7 +1219,7 @@ const fetchStatsData = useCallback(async () => {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label className="text-muted-foreground">Registered Voters</Label>
                       <p className="font-medium">{formatNumber(selectedUnit.registeredVoters || 0)}</p>
@@ -1230,7 +1230,7 @@ const fetchStatsData = useCallback(async () => {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label className="text-muted-foreground">Agent</Label>
                       <p className="font-medium">{selectedUnit.agentName || 'Unassigned'}</p>
@@ -1252,7 +1252,7 @@ const fetchStatsData = useCallback(async () => {
                   </div>
 
                   {(selectedUnit.latitude || selectedUnit.longitude) && (
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <Label className="text-muted-foreground">Latitude</Label>
                         <p className="font-medium">{selectedUnit.latitude || 'N/A'}</p>
@@ -1264,7 +1264,7 @@ const fetchStatsData = useCallback(async () => {
                     </div>
                   )}
 
-                  <div className="grid grid-cols-2 gap-4 pt-4 border-t">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t">
                     <div>
                       <Label className="text-muted-foreground">Created</Label>
                       <p className="text-sm text-muted-foreground">{formatDate(selectedUnit.createdAt)}</p>
@@ -1344,7 +1344,7 @@ const fetchStatsData = useCallback(async () => {
                   onChange={(e) => setEditForm({ ...editForm, address: e.target.value })}
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <Label>Latitude</Label>
                   <Input

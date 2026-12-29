@@ -97,7 +97,7 @@ export default function SettingsPage() {
     <div className="flex flex-col">
       <AdminHeader title="Settings" subtitle="Manage your account settings" />
 
-      <div className="p-6 max-w-2xl space-y-6">
+      <div className="p-4 sm:p-6 max-w-2xl space-y-6">
         <div className="bg-white rounded-lg shadow-sm border">
           <div className="border-b px-6 py-4 flex items-center gap-3">
             <div className="p-2 bg-blue-100 rounded-lg">
@@ -114,16 +114,16 @@ export default function SettingsPage() {
               <span className="font-medium text-gray-900">{user?.name || '—'}</span>
             </div>
             <div className="flex justify-between gap-4">
-              <span className="text-gray-500">Email</span>
-              <span className="font-medium text-gray-900">{user?.email || '—'}</span>
+              <span className="shrink-0 text-gray-500">Email</span>
+              <span className="truncate font-medium text-gray-900">{user?.email || '—'}</span>
             </div>
             <div className="flex justify-between gap-4">
-              <span className="text-gray-500">Username</span>
-              <span className="font-medium text-gray-900">{user?.username || 'Not set'}</span>
+              <span className="shrink-0 text-gray-500">Username</span>
+              <span className="truncate font-medium text-gray-900">{user?.username || 'Not set'}</span>
             </div>
             <div className="flex justify-between gap-4">
-              <span className="flex items-center gap-1 text-gray-500"><Shield className="h-3.5 w-3.5" /> Role</span>
-              <span className="font-medium text-gray-900">{user?.role || '—'}</span>
+              <span className="flex shrink-0 items-center gap-1 text-gray-500"><Shield className="h-3.5 w-3.5" /> Role</span>
+              <span className="truncate font-medium text-gray-900">{user?.role || '—'}</span>
             </div>
           </div>
           <div className="border-t px-6 py-4 flex justify-end bg-gray-50 rounded-b-lg">

@@ -256,7 +256,7 @@ export default function ZoneAnalyticsPage() {
           subtitle={`Comprehensive analytics and insights for your ${scopeNoun.toLowerCase()}`}
         />
         <div className="flex-1 container p-4 md:p-6 space-y-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             {[...Array(4)].map((_, i) => (
               <Skeleton key={i} className="h-24 rounded-lg" />
             ))}
@@ -301,7 +301,7 @@ export default function ZoneAnalyticsPage() {
 
       <div className="flex items-center justify-end gap-2 px-6 py-4">
         <Select value={timeRange} onValueChange={setTimeRange}>
-          <SelectTrigger className="w-[120px]">
+          <SelectTrigger className="w-full sm:w-[120px]">
             <SelectValue placeholder="Time Range" />
           </SelectTrigger>
           <SelectContent>
@@ -319,7 +319,7 @@ export default function ZoneAnalyticsPage() {
 
       <div className="flex-1 container p-4 md:p-6 space-y-6">
         {/* Overview Stats */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-4 lg:grid-cols-5 gap-4">
           <Card>
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
@@ -573,8 +573,8 @@ export default function ZoneAnalyticsPage() {
                           
                           return (
                             <TableRow key={ward.id}>
-                              <TableCell className="font-medium">{ward.name}</TableCell>
-                              <TableCell>
+                              <TableCell className="font-medium" data-label="Ward">{ward.name}</TableCell>
+                              <TableCell data-label="Progress">
                                 <div className="flex items-center gap-2">
                                   <Progress
                                     value={ward.progress}
@@ -583,15 +583,15 @@ export default function ZoneAnalyticsPage() {
                                   <span className="text-sm font-medium">{ward.progress}%</span>
                                 </div>
                               </TableCell>
-                              <TableCell>{ward.results}</TableCell>
-                              <TableCell>
+                              <TableCell data-label="Results">{ward.results}</TableCell>
+                              <TableCell data-label="Incidents">
                                 <Badge variant={ward.incidents > 0 ? 'destructive' : 'outline'}>
                                   {ward.incidents}
                                 </Badge>
                               </TableCell>
-                              <TableCell>{ward.agents}</TableCell>
-                              <TableCell>{ward.activeAgents}</TableCell>
-                              <TableCell>
+                              <TableCell data-label="Agents">{ward.agents}</TableCell>
+                              <TableCell data-label="Active Agents">{ward.activeAgents}</TableCell>
+                              <TableCell data-label="Status">
                                 <span className={`font-medium ${statusColor}`}>{status}</span>
                               </TableCell>
                             </TableRow>

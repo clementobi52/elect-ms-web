@@ -547,7 +547,7 @@ export default function SystemAgentsPage() {
           subtitle="System Admin View - All Polling Agents"
         />
         <div className="flex-1 container p-4 md:p-6 space-y-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             {[...Array(4)].map((_, i) => (
               <Skeleton key={i} className="h-24 rounded-lg" />
             ))}
@@ -571,7 +571,7 @@ export default function SystemAgentsPage() {
 
       <div className="flex-1 container p-4 md:p-6 space-y-6">
         {/* Stats Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-4">
           <Card className="bg-gradient-to-br from-blue-50 to-blue-100/50 border-blue-200">
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
@@ -841,7 +841,7 @@ export default function SystemAgentsPage() {
                     <TableBody>
                       {agents.map((agent) => (
                         <TableRow key={agent.id}>
-                          <TableCell>
+                          <TableCell data-label="Agent">
                             <div className="flex items-center gap-3">
                               <div className="h-10 w-10 rounded-full bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center text-white font-semibold text-sm">
                                 {getInitials(agent.name)}
@@ -852,7 +852,7 @@ export default function SystemAgentsPage() {
                               </div>
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Contact">
                             <div className="space-y-0.5">
                               <div className="flex items-center gap-1 text-sm">
                                 <Mail className="h-3 w-3 text-muted-foreground" />
@@ -866,7 +866,7 @@ export default function SystemAgentsPage() {
                               )}
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Location">
                             <div className="space-y-0.5">
                               <p className="text-sm">{agent.zoneName || 'Unknown Zone'}</p>
                               <p className="text-xs text-muted-foreground">{agent.wardName || 'Unassigned'}</p>
@@ -875,13 +875,13 @@ export default function SystemAgentsPage() {
                               )}
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Status">
                             <div className="flex items-center">
                               {getStatusDot(agent.status)}
                               {getStatusBadge(agent.status)}
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Activity">
                             <div className="space-y-0.5">
                               <div className="flex gap-2 text-xs">
                                 {agent.incidentsReported > 0 && (
@@ -897,12 +897,12 @@ export default function SystemAgentsPage() {
                               </div>
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Last Active">
                             <div className="text-sm">
                               {formatTimeAgo(agent.lastActive || '')}
                             </div>
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-right" data-label="Actions">
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button variant="ghost" size="sm">
@@ -1032,7 +1032,7 @@ export default function SystemAgentsPage() {
                   </div>
 
                   {/* Contact Info */}
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label className="text-muted-foreground">Email</Label>
                       <p className="font-medium">{selectedAgent.email}</p>
@@ -1044,7 +1044,7 @@ export default function SystemAgentsPage() {
                   </div>
 
                   {/* Location */}
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label className="text-muted-foreground">Zone</Label>
                       <p className="font-medium">{selectedAgent.zoneName || 'N/A'}</p>
@@ -1063,7 +1063,7 @@ export default function SystemAgentsPage() {
                   )}
 
                   {/* Activity Stats */}
-                  <div className="grid grid-cols-2 gap-4 p-4 bg-blue-50 rounded-lg">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-blue-50 rounded-lg">
                     <div>
                       <Label className="text-muted-foreground">Incidents Reported</Label>
                       <p className="text-2xl font-bold text-blue-600">{selectedAgent.incidentsReported || 0}</p>
@@ -1075,7 +1075,7 @@ export default function SystemAgentsPage() {
                   </div>
 
                   {/* Timestamps */}
-                  <div className="grid grid-cols-2 gap-4 pt-4 border-t">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t">
                     <div>
                       <Label className="text-muted-foreground">Last Active</Label>
                       <p className="text-sm text-muted-foreground">

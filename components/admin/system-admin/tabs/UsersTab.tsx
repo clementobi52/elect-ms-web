@@ -295,8 +295,8 @@ export const UsersTab: React.FC<UsersTabProps> = ({
     <>
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
               <CardTitle>User Management</CardTitle>
               <CardDescription>Manage all system users and their roles</CardDescription>
             </div>
@@ -319,7 +319,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
               />
             </div>
             <Select value={selectedRole} onValueChange={setSelectedRole}>
-              <SelectTrigger className="w-[180px]">
+              <SelectTrigger className="w-full sm:w-[180px]">
                 <SelectValue placeholder="Filter by role" />
               </SelectTrigger>
               <SelectContent>
@@ -349,7 +349,7 @@ export const UsersTab: React.FC<UsersTabProps> = ({
             <TableBody>
               {users.map((user) => (
                 <TableRow key={user.id}>
-                  <TableCell>
+                  <TableCell data-label="User">
                     <div className="flex items-center gap-2">
                       <Avatar className="h-8 w-8">
                         <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
@@ -363,16 +363,16 @@ export const UsersTab: React.FC<UsersTabProps> = ({
                       </div>
                     </div>
                   </TableCell>
-                  <TableCell>
+                  <TableCell data-label="Role">
                     <Badge className={getRoleBadgeColor(user.role)}>{user.role}</Badge>
                   </TableCell>
-                  <TableCell>{getAssignmentDisplay(user)}</TableCell>
-                  <TableCell>{getLocationDisplay(user)}</TableCell>
-                  <TableCell>{getStatusBadge(user.status || 'active')}</TableCell>
-                  <TableCell className="text-muted-foreground">
+                  <TableCell data-label="Assignment">{getAssignmentDisplay(user)}</TableCell>
+                  <TableCell data-label="Location">{getLocationDisplay(user)}</TableCell>
+                  <TableCell data-label="Status">{getStatusBadge(user.status || 'active')}</TableCell>
+                  <TableCell className="text-muted-foreground" data-label="Created">
                     {new Date(user.createdAt).toLocaleDateString()}
                   </TableCell>
-                  <TableCell>
+                  <TableCell data-label="Actions">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="icon">

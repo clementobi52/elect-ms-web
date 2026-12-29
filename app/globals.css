@@ -127,14 +127,48 @@
   * {
     @apply border-border;
   }
+  html,
   body {
     @apply bg-background text-foreground;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+  .container {
+    margin-inline: auto;
   }
 }
 
 @layer utilities {
   .text-balance {
     text-wrap: balance;
+  }
+}
+
+@media (max-width: 767px) {
+  [data-slot='dialog-content'],
+  [data-slot='alert-dialog-content'] {
+    max-width: calc(100vw - 1.5rem);
+    max-height: calc(100dvh - 1.5rem);
+  }
+
+  [data-slot='dialog-content'] [data-slot='dialog-footer'] > button,
+  [data-slot='alert-dialog-content'] [data-slot='alert-dialog-footer'] > button {
+    width: 100%;
+  }
+
+  [data-slot='table-container'] {
+    overflow-x: visible;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
   }
 }
 

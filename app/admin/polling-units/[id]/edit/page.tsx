@@ -103,7 +103,7 @@ export default function EditPollingUnitPage() {
   return (
     <div className="flex flex-col min-h-screen">
       <AdminHeader title="Edit Polling Unit" subtitle="Update polling unit details" />
-      <div className="flex-1 p-6 space-y-4">
+      <div className="flex-1 p-4 sm:p-6 space-y-4">
         <Button variant="outline" onClick={() => router.back()}>
           <ArrowLeft className="h-4 w-4 mr-2" />Back
         </Button>

@@ -18,6 +18,7 @@ import { Bell, LogOut, Menu, Settings, UserCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { useRouter } from 'next/navigation';
 import { ROLES, getRoleKey } from '@/lib/types';
+import { useAdminMobileNav } from '@/components/admin/mobile-nav-context';
 
 interface AdminHeaderProps {
   title: string;
@@ -36,6 +37,7 @@ export default function AdminHeader({
   hideNotifications = false, // ✅ Default to false
 }: AdminHeaderProps) {
   const { user, signOut } = useAuth();
+  const mobileNav = useAdminMobileNav();
   const router = useRouter();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
 
@@ -76,32 +78,30 @@ export default function AdminHeader({
   return (
     <header className="bg-white border-b border-gray-200 sticky top-0 z-30">
       <div className="px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
-          {/* Left side */}
-          <div className="flex items-center">
-            {onMenuClick && (
+        <div className="flex min-h-16 flex-wrap items-center justify-between gap-2 py-2">
+          <div className="flex min-w-0 flex-1 items-center">
+            {(onMenuClick || mobileNav) && (
               <Button
                 variant="ghost"
                 size="icon"
-                onClick={onMenuClick}
-                className="lg:hidden mr-2"
+                onClick={onMenuClick || mobileNav?.openMobileNav}
+                className="md:hidden mr-2 shrink-0"
+                aria-label="Open navigation menu"
               >
                 <Menu className="h-5 w-5" />
               </Button>
             )}
-            <div>
-              <h1 className="text-xl font-semibold">{title}</h1>
+            <div className="min-w-0">
+              <h1 className="truncate text-lg font-semibold sm:text-xl">{title}</h1>
               {subtitle && (
-                <p className="text-sm text-muted-foreground">{subtitle}</p>
+                <p className="truncate text-xs text-muted-foreground sm:text-sm">{subtitle}</p>
               )}
             </div>
           </div>
 
-          {/* Right side */}
-          <div className="flex items-center space-x-4">
-            {/* Custom Actions */}
+          <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1.5 sm:gap-2">
             {actions && (
-              <div className="flex items-center space-x-2">
+              <div className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
                 {actions}
               </div>
             )}
@@ -130,15 +130,15 @@ export default function AdminHeader({
             {/* Profile Dropdown */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="flex items-center space-x-2">
-                  <Avatar className="h-8 w-8">
+                <Button variant="ghost" className="flex min-h-11 shrink-0 items-center gap-2 px-1.5 sm:px-2">
+                  <Avatar className="h-8 w-8 shrink-0">
                     <AvatarImage src={`https://ui-avatars.com/api/?name=${user?.name || 'Admin'}&background=random`} />
                     <AvatarFallback>{user?.name ? getInitials(user.name) : 'AD'}</AvatarFallback>
                   </Avatar>
-                  <div className="hidden md:block text-left">
-                    <p className="text-sm font-medium">{user?.name || 'Admin'}</p>
-                    <div className="flex items-center gap-2">
-                      <p className="text-xs text-muted-foreground">{user?.email || ''}</p>
+                  <div className="hidden max-w-[180px] text-left lg:block">
+                    <p className="truncate text-sm font-medium">{user?.name || 'Admin'}</p>
+                    <div className="flex items-center gap-1.5">
+                      <p className="truncate text-xs text-muted-foreground">{user?.email || ''}</p>
                       {user?.role && (
                         <Badge className={getRoleBadgeColor(user.role)}>
                           {user.role}
@@ -148,7 +148,7 @@ export default function AdminHeader({
                   </div>
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuContent align="end" className="w-56 max-w-[calc(100vw-1.5rem)]">
                 <DropdownMenuLabel>My Account</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => router.push('/admin/profile')}>

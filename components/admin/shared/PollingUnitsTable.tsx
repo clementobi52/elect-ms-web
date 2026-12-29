@@ -99,9 +99,9 @@ export function PollingUnitsTable({
   return (
     <div className="space-y-6">
       {/* Role-specific header */}
-      <div className={`${roleBadge.bg} border rounded-lg p-4 flex items-center gap-3`}>
-        <RoleIcon className={`h-5 w-5 ${roleBadge.text}`} />
-        <div>
+      <div className={`${roleBadge.bg} border rounded-lg p-4 flex flex-wrap items-center gap-3`}>
+        <RoleIcon className={`h-5 w-5 shrink-0 ${roleBadge.text}`} />
+        <div className="min-w-0">
           <p className={`font-medium ${roleBadge.text}`}>
             {role === 'system' && 'System Admin View'}
             {role === 'situation' && 'Situation Room View'}
@@ -124,13 +124,13 @@ export function PollingUnitsTable({
       {/* Header with stats and search */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="flex items-center gap-4 flex-wrap">
-          <div className="relative w-64">
+          <div className="relative w-full sm:w-64">
             <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search polling units..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-8"
+              className="w-full pl-8"
             />
           </div>
           <div className="flex gap-2 flex-wrap">
@@ -150,7 +150,7 @@ export function PollingUnitsTable({
             </Badge>
           </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {onRefresh && (
             <Button variant="outline" size="sm" onClick={onRefresh}>
               <RefreshCw className="h-4 w-4 mr-2" />
@@ -200,28 +200,28 @@ export function PollingUnitsTable({
               <TableBody>
                 {filteredUnits.map((unit) => (
                   <TableRow key={unit.id}>
-                    <TableCell className="font-medium">{unit.name}</TableCell>
-                    <TableCell>{unit.code}</TableCell>
-                    {showWard && <TableCell>{unit.wardName || unit.wardId || 'Unknown'}</TableCell>}
-                    {showZone && <TableCell>{unit.zoneName || unit.zoneId || 'Unknown'}</TableCell>}
-                    <TableCell>{unit.registeredVoters.toLocaleString()}</TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
+                    <TableCell data-label="Polling Unit" className="min-w-0 break-words font-medium">{unit.name}</TableCell>
+                    <TableCell data-label="Code" className="min-w-0 break-words">{unit.code}</TableCell>
+                    {showWard && <TableCell data-label="Ward" className="min-w-0 break-words">{unit.wardName || unit.wardId || 'Unknown'}</TableCell>}
+                    {showZone && <TableCell data-label="Zone" className="min-w-0 break-words">{unit.zoneName || unit.zoneId || 'Unknown'}</TableCell>}
+                    <TableCell data-label="Registered Voters">{unit.registeredVoters.toLocaleString()}</TableCell>
+                    <TableCell data-label="Agent">
+                      <div className="flex min-w-0 items-center gap-2">
                         {unit.agentName !== 'Unassigned' ? (
                           <>
-                            <Avatar className="h-6 w-6">
+                            <Avatar className="h-6 w-6 shrink-0">
                               <AvatarFallback className="text-xs">
                                 {getInitials(unit.agentName)}
                               </AvatarFallback>
                             </Avatar>
-                            <span>{unit.agentName}</span>
+                            <span className="min-w-0 break-words">{unit.agentName}</span>
                           </>
                         ) : (
-                          <span className="text-muted-foreground">Unassigned</span>
+                          <span className="min-w-0 break-words text-muted-foreground">Unassigned</span>
                         )}
                       </div>
                     </TableCell>
-                    <TableCell>
+                    <TableCell data-label="Status">
                       <Badge 
                         variant={unit.agentStatus === 'Online' ? 'default' : 'secondary'}
                         className={unit.agentStatus === 'Online' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}
@@ -230,10 +230,10 @@ export function PollingUnitsTable({
                         {unit.agentStatus}
                       </Badge>
                     </TableCell>
-                    <TableCell>
+                    <TableCell data-label="Result">
                       {getResultStatusBadge(unit.resultStatus)}
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
+                    <TableCell data-label="Location" className="text-sm text-muted-foreground">
                       {unit.location.latitude.toFixed(4)}, {unit.location.longitude.toFixed(4)}
                     </TableCell>
                   </TableRow>

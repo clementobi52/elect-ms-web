@@ -84,9 +84,9 @@ export function AgentsTable({
   return (
     <div className="space-y-6">
       {/* Role-specific header */}
-      <div className={`${roleBadge.bg} border rounded-lg p-4 flex items-center gap-3`}>
-        <RoleIcon className={`h-5 w-5 ${roleBadge.text}`} />
-        <div>
+      <div className={`${roleBadge.bg} border rounded-lg p-4 flex flex-wrap items-center gap-3`}>
+        <RoleIcon className={`h-5 w-5 shrink-0 ${roleBadge.text}`} />
+        <div className="min-w-0">
           <p className={`font-medium ${roleBadge.text}`}>
             {role === 'system' && 'System Admin View'}
             {role === 'situation' && 'Situation Room View'}
@@ -109,16 +109,16 @@ export function AgentsTable({
       {/* Header with stats and search */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="flex items-center gap-4 flex-wrap">
-          <div className="relative w-64">
+          <div className="relative w-full sm:w-64">
             <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search agents..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-8"
+              className="w-full pl-8"
             />
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Badge variant="outline" className="px-3 py-1">
               <Users className="h-3 w-3 mr-1" /> Total: {agents.length}
             </Badge>
@@ -171,24 +171,24 @@ export function AgentsTable({
               <TableBody>
                 {filteredAgents.map((agent) => (
                   <TableRow key={agent.id}>
-                    <TableCell>
-                      <div className="flex items-center gap-2">
-                        <Avatar className="h-8 w-8">
+                    <TableCell data-label="Agent">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <Avatar className="h-8 w-8 shrink-0">
                           <AvatarFallback>{getInitials(agent.name)}</AvatarFallback>
                         </Avatar>
-                        <span className="font-medium">{agent.name}</span>
+                        <span className="min-w-0 break-words font-medium">{agent.name}</span>
                       </div>
                     </TableCell>
-                    <TableCell>
-                      <div className="flex items-center gap-1 text-sm">
-                        <Mail className="h-3 w-3" />
-                        {agent.email}
+                    <TableCell data-label="Email">
+                      <div className="flex min-w-0 items-center gap-1 text-sm">
+                        <Mail className="h-3 w-3 shrink-0" />
+                        <span className="min-w-0 break-words">{agent.email}</span>
                       </div>
                     </TableCell>
-                    <TableCell>{agent.pollingUnitName}</TableCell>
-                    {showWard && <TableCell>{agent.wardName || agent.wardId || 'Unknown'}</TableCell>}
-                    {showZone && <TableCell>{agent.zoneName || agent.zoneId || 'Unknown'}</TableCell>}
-                    <TableCell>
+                    <TableCell data-label="Polling Unit" className="min-w-0 break-words">{agent.pollingUnitName}</TableCell>
+                    {showWard && <TableCell data-label="Ward" className="min-w-0 break-words">{agent.wardName || agent.wardId || 'Unknown'}</TableCell>}
+                    {showZone && <TableCell data-label="Zone" className="min-w-0 break-words">{agent.zoneName || agent.zoneId || 'Unknown'}</TableCell>}
+                    <TableCell data-label="Status">
                       <Badge 
                         variant={agent.status === 'Online' ? 'default' : 'secondary'}
                         className={agent.status === 'Online' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}
@@ -197,10 +197,10 @@ export function AgentsTable({
                         {agent.status}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
+                    <TableCell data-label="Last Active" className="text-sm text-muted-foreground">
                       {agent.lastActive}
                     </TableCell>
-                    <TableCell>
+                    <TableCell data-label="Results">
                       <Badge variant="outline">{agent.resultsSubmitted || 0} submitted</Badge>
                     </TableCell>
                   </TableRow>

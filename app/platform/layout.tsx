@@ -4,7 +4,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Building2, Flag, LayoutDashboard, LogOut, MapPin, Shield } from 'lucide-react';
+import { Flag, LayoutDashboard, LogOut, MapPin, Shield } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -13,7 +13,6 @@ import { getPlatformToken, getPlatformUser, isPlatformTokenExpired, clearPlatfor
 
 const navItems = [
   { name: 'Dashboard', href: '/platform', icon: LayoutDashboard },
-  { name: 'Tenants', href: '/platform', icon: Building2 },
   { name: 'Parties', href: '/platform/parties', icon: Flag },
   { name: 'Geography', href: '/platform/geography', icon: MapPin },
 ];
@@ -62,7 +61,7 @@ export default function PlatformLayout({ children }: { children: React.ReactNode
   }
 
   return (
-    <div className="flex min-h-screen bg-gray-50">
+    <div className="flex min-h-dvh w-full bg-gray-50">
       <aside className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0">
         <div className="flex flex-col flex-grow border-r bg-white overflow-y-auto">
           <div className="flex items-center h-16 px-6 border-b">
@@ -113,8 +112,8 @@ export default function PlatformLayout({ children }: { children: React.ReactNode
           </div>
         </div>
       </aside>
-      <div className="md:pl-64 flex flex-col flex-1">
-        <main className="flex-1">{children}</main>
+      <div className="flex min-w-0 flex-1 flex-col md:pl-64">
+        <main className="min-w-0 flex-1">{children}</main>
       </div>
     </div>
   );

@@ -374,16 +374,16 @@ export default function LgaAdminDashboard() {
 
         <div className="flex flex-wrap justify-between items-center gap-3">
           <div className="flex items-center gap-2">
-            <h2 className="text-2xl font-bold">Overview</h2>
+            <h2 className="text-xl font-bold sm:text-2xl">Overview</h2>
             <Badge variant="outline" className="ml-2">
               {isConnected ? 'Live Updates' : 'Offline'}
             </Badge>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Building2 className="h-4 w-4 text-muted-foreground" />
             <Select value={selectedWard} onValueChange={setSelectedWard}>
-              <SelectTrigger className="w-[260px]">
+              <SelectTrigger className="w-full sm:w-[260px]">
                 <SelectValue placeholder="Select ward scope" />
               </SelectTrigger>
               <SelectContent>

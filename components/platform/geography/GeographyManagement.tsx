@@ -59,66 +59,66 @@ export default function GeographyManagement() {
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <Card>
           <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
                 <p className="text-sm font-medium text-muted-foreground">Zones</p>
                 <p className="text-2xl font-bold">{loading ? '-' : stats.zones}</p>
               </div>
-              <Building2 className="h-8 w-8 text-blue-600" />
+              <Building2 className="h-8 w-8 shrink-0 text-blue-600" aria-hidden />
             </div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
                 <p className="text-sm font-medium text-muted-foreground">Wards</p>
                 <p className="text-2xl font-bold">{loading ? '-' : stats.wards}</p>
               </div>
-              <MapPin className="h-8 w-8 text-green-600" />
+              <MapPin className="h-8 w-8 shrink-0 text-green-600" aria-hidden />
             </div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
                 <p className="text-sm font-medium text-muted-foreground">Polling Units</p>
                 <p className="text-2xl font-bold">{loading ? '-' : stats.pollingUnits}</p>
               </div>
-              <Vote className="h-8 w-8 text-purple-600" />
+              <Vote className="h-8 w-8 shrink-0 text-purple-600" aria-hidden />
             </div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
                 <p className="text-sm font-medium text-muted-foreground">With Results</p>
                 <p className="text-2xl font-bold">{loading ? '-' : stats.withResults}</p>
               </div>
-              <Users className="h-8 w-8 text-orange-600" />
+              <Users className="h-8 w-8 shrink-0 text-orange-600" aria-hidden />
             </div>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
+            <div className="flex items-center justify-between gap-2">
+              <div className="min-w-0">
                 <p className="text-sm font-medium text-muted-foreground">Verified</p>
                 <p className="text-2xl font-bold">{loading ? '-' : stats.verified}</p>
               </div>
-              <CheckCircle className="h-8 w-8 text-emerald-600" />
+              <CheckCircle className="h-8 w-8 shrink-0 text-emerald-600" aria-hidden />
             </div>
           </CardContent>
         </Card>
       </div>
 
       <Tabs defaultValue="zones" className="space-y-4">
-        <TabsList>
+        <TabsList className="w-full sm:w-fit">
           <TabsTrigger value="zones" className="flex items-center gap-2">
             <Building2 className="h-4 w-4" />
             Zones

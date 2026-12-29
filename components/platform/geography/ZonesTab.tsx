@@ -117,20 +117,20 @@ export default function ZonesTab() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <CardTitle>Zones ({total})</CardTitle>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle className="min-w-0">Zones ({total})</CardTitle>
           <Button onClick={() => { setEditingZone(null); setFormData({ name: '', code: '' }); setDialogOpen(true); }}>
             <Plus className="h-4 w-4 mr-2" />
             Add Zone
           </Button>
         </div>
         <div className="flex items-center gap-2 mt-4">
-          <Search className="h-4 w-4 text-muted-foreground" />
+          <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
           <Input
             placeholder="Search zones..."
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-            className="max-w-sm"
+            className="max-w-full sm:max-w-sm"
           />
         </div>
       </CardHeader>
@@ -155,15 +155,17 @@ export default function ZonesTab() {
             ) : (
               zones.map((zone) => (
                 <TableRow key={zone.id}>
-                  <TableCell className="font-medium">{zone.name}</TableCell>
-                  <TableCell>{zone.code || '-'}</TableCell>
-                  <TableCell className="text-right">
-                    <Button variant="ghost" size="sm" onClick={() => openEdit(zone)}>
-                      <Edit className="h-4 w-4" />
-                    </Button>
-                    <Button variant="ghost" size="sm" onClick={() => handleDelete(zone.id)}>
-                      <Trash2 className="h-4 w-4 text-red-600" />
-                    </Button>
+                  <TableCell className="font-medium" data-label="Name">{zone.name}</TableCell>
+                  <TableCell data-label="Code">{zone.code || '-'}</TableCell>
+                  <TableCell className="text-right" data-label="Actions">
+                    <div className="flex flex-wrap items-center justify-end gap-1">
+                      <Button variant="ghost" size="icon" aria-label={`Edit ${zone.name}`} onClick={() => openEdit(zone)}>
+                        <Edit className="h-4 w-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" aria-label={`Delete ${zone.name}`} onClick={() => handleDelete(zone.id)}>
+                        <Trash2 className="h-4 w-4 text-red-600" />
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))
@@ -173,7 +175,7 @@ export default function ZonesTab() {
         {totalPages > 1 && (
           <div className="mt-4">
             <Pagination>
-              <PaginationContent>
+              <PaginationContent className="flex-wrap justify-center">
                 <PaginationItem>
                   <PaginationPrevious onClick={() => setPage(p => Math.max(1, p-1))} />
                 </PaginationItem>

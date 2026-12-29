@@ -116,10 +116,9 @@ export default function Page() {
           : 'bg-transparent'
       }`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center gap-3">
-              {/* ✅ YOUR LOGO HERE */}
-              <div className="relative w-12 h-12 flex-shrink-0">
+          <div className="flex justify-between items-center gap-2 h-16">
+            <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+              <div className="relative h-10 w-10 shrink-0 sm:h-12 sm:w-12">
                 <Image
                   src="/images/logo.png"
                   alt="ElectionMonitor Logo"
@@ -129,15 +128,15 @@ export default function Page() {
                   priority
                 />
               </div>
-              <div className="flex flex-col">
-                <span className="text-lg font-bold text-gray-900 tracking-tight">Elect Ms</span>
-                <span className="text-[10px] text-gray-500 tracking-wider uppercase">Election Integrity Platform</span>
+              <div className="flex min-w-0 flex-col">
+                <span className="truncate text-base font-bold text-gray-900 tracking-tight sm:text-lg">Elect Ms</span>
+                <span className="hidden text-[10px] text-gray-500 tracking-wider uppercase sm:block">Election Integrity Platform</span>
               </div>
             </div>
-            <div className="flex items-center gap-4">
+            <div className="flex shrink-0 items-center gap-4">
               <Link
                 href="/login"
-                className="px-6 py-2.5 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg hover:from-blue-700 hover:to-blue-800 transition-all font-medium shadow-lg shadow-blue-600/25 flex items-center gap-2"
+                className="px-3 py-2 text-sm bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-lg hover:from-blue-700 hover:to-blue-800 transition-all font-medium shadow-lg shadow-blue-600/25 flex items-center gap-2 sm:px-6 sm:py-2.5 sm:text-base"
               >
                 <span>Get Started</span>
                 <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
@@ -148,7 +147,7 @@ export default function Page() {
       </nav>
 
       {/* Hero Section - Enhanced */}
-      <section className="relative pt-32 pb-20 px-4 sm:px-6 lg:px-8 overflow-hidden">
+      <section className="relative pt-24 pb-12 sm:pt-32 sm:pb-20 px-4 sm:px-6 lg:px-8 overflow-hidden">
         {/* Background Gradient */}
         <div className="absolute inset-0 bg-gradient-to-br from-blue-50 via-white to-indigo-50"></div>
         
@@ -157,39 +156,39 @@ export default function Page() {
         <div className="absolute bottom-20 -right-20 w-96 h-96 bg-indigo-200 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-pulse delay-1000"></div>
         
         <div className="relative max-w-7xl mx-auto">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-            <div>
-              <div className="inline-flex items-center gap-2 px-4 py-2 bg-blue-50 text-blue-700 rounded-full text-sm font-medium mb-6 border border-blue-100">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 items-center">
+            <div className="min-w-0">
+              <div className="inline-flex max-w-full items-center gap-2 px-3 py-2 bg-blue-50 text-blue-700 rounded-full text-xs sm:text-sm font-medium mb-6 border border-blue-100">
                 <Zap size={16} className="text-blue-500" />
-                <span>Next Generation Election Monitoring</span>
+                <span className="truncate">Next Generation Election Monitoring</span>
               </div>
-              <h1 className="text-5xl lg:text-7xl font-bold text-gray-900 leading-tight mb-6">
+              <h1 className="text-3xl min-[400px]:text-4xl sm:text-5xl lg:text-7xl font-bold text-gray-900 leading-tight mb-6">
                 Transparent{' '}
                 <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600">
                   Election
                 </span>{' '}
                 Monitoring
               </h1>
-              <p className="text-xl text-gray-600 mb-8 leading-relaxed max-w-lg">
+              <p className="text-base sm:text-xl text-gray-600 mb-8 leading-relaxed max-w-lg">
                 Secure, real-time election monitoring system with geolocation validation, 
                 offline support, and comprehensive reporting for election integrity.
               </p>
               <div className="flex flex-wrap gap-4">
                 <Link
                   href="/login"
-                  className="px-8 py-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all font-semibold shadow-xl shadow-blue-600/30 flex items-center gap-2 group"
+                  className="w-full sm:w-auto justify-center px-5 py-3 sm:px-8 sm:py-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl hover:from-blue-700 hover:to-blue-800 transition-all text-sm sm:text-base font-semibold shadow-xl shadow-blue-600/30 flex items-center gap-2 group"
                 >
                   Access Dashboard
                   <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
                 </Link>
-                <button className="px-8 py-4 border-2 border-gray-300 text-gray-700 rounded-xl hover:border-gray-400 hover:bg-gray-50 transition-all font-semibold flex items-center gap-2">
+                <button className="w-full sm:w-auto justify-center px-5 py-3 sm:px-8 sm:py-4 border-2 border-gray-300 text-gray-700 rounded-xl hover:border-gray-400 hover:bg-gray-50 transition-all text-sm sm:text-base font-semibold flex items-center gap-2">
                   <Play size={20} />
                   Watch Demo
                 </button>
               </div>
               
               {/* Trust Indicators */}
-              <div className="flex items-center gap-8 mt-8 pt-8 border-t border-gray-200">
+              <div className="flex flex-wrap items-center gap-4 sm:gap-8 mt-8 pt-8 border-t border-gray-200">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-5 h-5 text-green-500" />
                   <span className="text-sm text-gray-600">ISO Certified</span>
@@ -207,30 +206,30 @@ export default function Page() {
             
             {/* Hero Image/Graphic */}
             <div className="relative">
-              <div className="relative h-[500px] bg-gradient-to-br from-blue-500 to-indigo-600 rounded-3xl overflow-hidden shadow-2xl">
+              <div className="relative h-[380px] sm:h-[500px] bg-gradient-to-br from-blue-500 to-indigo-600 rounded-3xl overflow-hidden shadow-2xl">
                 <div className="absolute inset-0 bg-grid-pattern opacity-10"></div>
                 
                 {/* Floating Elements */}
-                <div className="absolute top-8 left-8 bg-white/90 backdrop-blur p-4 rounded-xl shadow-lg">
-                  <div className="flex items-center gap-3">
-                    <div className="w-3 h-3 bg-green-500 rounded-full animate-pulse"></div>
-                    <span className="text-sm font-medium">Live Monitoring</span>
+                <div className="absolute top-4 left-4 sm:top-8 sm:left-8 bg-white/90 backdrop-blur p-2.5 sm:p-4 rounded-xl shadow-lg">
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    <div className="w-2.5 h-2.5 sm:w-3 sm:h-3 bg-green-500 rounded-full animate-pulse shrink-0"></div>
+                    <span className="text-xs sm:text-sm font-medium whitespace-nowrap">Live Monitoring</span>
                   </div>
                 </div>
-                
-                <div className="absolute bottom-8 right-8 bg-white/90 backdrop-blur p-4 rounded-xl shadow-lg">
-                  <div className="flex items-center gap-3">
-                    <MapPin className="w-5 h-5 text-red-500" />
-                    <span className="text-sm font-medium">1,247 Active Agents</span>
+
+                <div className="absolute top-4 right-4 sm:top-auto sm:bottom-8 sm:right-8 bg-white/90 backdrop-blur p-2.5 sm:p-4 rounded-xl shadow-lg">
+                  <div className="flex items-center gap-1.5 sm:gap-3">
+                    <MapPin className="w-4 h-4 sm:w-5 sm:h-5 text-red-500 shrink-0" />
+                    <span className="text-xs sm:text-sm font-medium whitespace-nowrap">1,247<span className="hidden min-[380px]:inline"> Active</span> Agents</span>
                   </div>
                 </div>
-                
-                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center text-white">
-                  <div className="w-20 h-20 mx-auto mb-4 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur">
-                    <MapPin size={40} className="text-white" />
+
+                <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-[15rem] sm:max-w-xs px-3 text-center text-white">
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 mx-auto mb-3 sm:mb-4 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur">
+                    <MapPin size={32} className="text-white sm:w-10 sm:h-10" />
                   </div>
-                  <p className="text-xl font-semibold">Live Election Monitoring</p>
-                  <p className="text-sm opacity-80">Real-time data across all polling units</p>
+                  <p className="text-base sm:text-xl font-semibold">Live Election Monitoring</p>
+                  <p className="text-xs sm:text-sm opacity-80">Real-time data across all polling units</p>
                 </div>
                 
                 {/* Decorative Dots */}
@@ -239,7 +238,7 @@ export default function Page() {
               </div>
               
               {/* Stats Floating Cards */}
-              <div className="absolute -bottom-6 -left-6 bg-white p-4 rounded-xl shadow-xl border border-gray-100">
+              <div className="absolute bottom-4 left-4 bg-white p-2.5 sm:-bottom-6 sm:-left-6 sm:p-4 rounded-xl shadow-xl border border-gray-100">
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
                     <CheckCircle2 className="w-6 h-6 text-green-600" />
@@ -266,7 +265,7 @@ export default function Page() {
                   <div className="w-12 h-12 mx-auto mb-4 bg-blue-500/20 rounded-xl flex items-center justify-center">
                     <Icon className="w-6 h-6 text-blue-400" />
                   </div>
-                  <div className="text-4xl font-bold mb-2 bg-gradient-to-r from-blue-400 to-indigo-400 bg-clip-text text-transparent">
+                  <div className="text-3xl sm:text-4xl font-bold mb-2 bg-gradient-to-r from-blue-400 to-indigo-400 bg-clip-text text-transparent">
                     {stat.value}
                   </div>
                   <div className="text-gray-400">{stat.label}</div>
@@ -278,20 +277,20 @@ export default function Page() {
       </section>
 
       {/* Features Section - Enhanced */}
-      <section className="py-24 px-4 sm:px-6 lg:px-8 bg-white">
+      <section className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 bg-white">
         <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
+          <div className="text-center mb-10 sm:mb-16">
             <div className="inline-flex items-center gap-2 px-4 py-2 bg-blue-50 text-blue-700 rounded-full text-sm font-medium mb-4 border border-blue-100">
               <Star size={16} className="text-blue-500" />
               <span>Premium Features</span>
             </div>
-            <h2 className="text-4xl lg:text-5xl font-bold text-gray-900 mb-4">
+            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-gray-900 mb-4">
               Everything You Need for{' '}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600">
                 Election Integrity
               </span>
             </h2>
-            <p className="text-xl text-gray-600 max-w-2xl mx-auto">
+            <p className="text-base sm:text-xl text-gray-600 max-w-2xl mx-auto">
               Comprehensive features designed to ensure transparent and fair elections
             </p>
           </div>
@@ -302,7 +301,7 @@ export default function Page() {
               return (
                 <div 
                   key={index} 
-                  className="group relative p-8 bg-white rounded-2xl border border-gray-100 hover:border-blue-200 transition-all hover:shadow-xl hover:-translate-y-1"
+                  className="group relative p-6 sm:p-8 bg-white rounded-2xl border border-gray-100 hover:border-blue-200 transition-all hover:shadow-xl hover:-translate-y-1"
                 >
                   <div className={`absolute inset-0 bg-gradient-to-br ${feature.color} opacity-0 group-hover:opacity-5 rounded-2xl transition-opacity`}></div>
                   
@@ -325,16 +324,16 @@ export default function Page() {
       </section>
 
       {/* Testimonials Section */}
-      <section className="py-24 px-4 sm:px-6 lg:px-8 bg-gray-50">
+      <section className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 bg-gray-50">
         <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold text-gray-900 mb-4">What Our Users Say</h2>
-            <p className="text-xl text-gray-600">Trusted by election officials across the nation</p>
+          <div className="text-center mb-10 sm:mb-16">
+            <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-4">What Our Users Say</h2>
+            <p className="text-base sm:text-xl text-gray-600">Trusted by election officials across the nation</p>
           </div>
           
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {testimonials.map((testimonial, index) => (
-              <div key={index} className="bg-white p-8 rounded-2xl shadow-lg border border-gray-100 hover:shadow-xl transition-all">
+              <div key={index} className="bg-white p-6 sm:p-8 rounded-2xl shadow-lg border border-gray-100 hover:shadow-xl transition-all">
                 <div className="flex items-center gap-1 mb-4">
                   {[...Array(5)].map((_, i) => (
                     <Star key={i} className="w-5 h-5 text-yellow-400 fill-current" />
@@ -357,7 +356,7 @@ export default function Page() {
       </section>
 
       {/* CTA Section - Enhanced */}
-      <section className="py-24 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-blue-600 via-indigo-600 to-blue-700 text-white relative overflow-hidden">
+      <section className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 bg-gradient-to-br from-blue-600 via-indigo-600 to-blue-700 text-white relative overflow-hidden">
         <div className="absolute inset-0 bg-grid-pattern opacity-10"></div>
         <div className="absolute top-0 right-0 w-96 h-96 bg-white/10 rounded-full filter blur-3xl"></div>
         <div className="absolute bottom-0 left-0 w-96 h-96 bg-blue-400/20 rounded-full filter blur-3xl"></div>
@@ -376,27 +375,27 @@ export default function Page() {
             </div>
           </div>
           
-          <h2 className="text-4xl lg:text-5xl font-bold mb-6">
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-6">
             Ready to Monitor Elections?
           </h2>
-          <p className="text-xl mb-8 opacity-90 max-w-2xl mx-auto">
+          <p className="text-base sm:text-xl mb-8 opacity-90 max-w-2xl mx-auto">
             Join thousands of election observers and administrators in ensuring transparent and fair elections.
           </p>
           <div className="flex flex-wrap justify-center gap-4">
             <Link
               href="/login"
-              className="px-8 py-4 bg-white text-blue-600 rounded-xl hover:bg-gray-100 transition-all font-semibold shadow-2xl flex items-center gap-2 group"
+              className="w-full sm:w-auto justify-center px-5 py-3 sm:px-8 sm:py-4 bg-white text-blue-600 rounded-xl hover:bg-gray-100 transition-all font-semibold shadow-2xl flex items-center gap-2 group"
             >
               <span>Get Started Now</span>
               <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
             </Link>
-            <button className="px-8 py-4 bg-white/20 backdrop-blur text-white rounded-xl hover:bg-white/30 transition-all font-semibold border border-white/30 flex items-center gap-2">
+            <button className="w-full sm:w-auto justify-center px-5 py-3 sm:px-8 sm:py-4 bg-white/20 backdrop-blur text-white rounded-xl hover:bg-white/30 transition-all font-semibold border border-white/30 flex items-center gap-2">
               <Phone size={20} />
               Contact Sales
             </button>
           </div>
           
-          <div className="mt-8 flex items-center justify-center gap-6 text-sm opacity-80">
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-sm opacity-80">
             <span className="flex items-center gap-2">
               <CheckCircle2 size={16} />
               No credit card required
@@ -457,7 +456,7 @@ export default function Page() {
           
           <div className="border-t border-gray-800 pt-8 flex flex-col md:flex-row justify-between items-center">
             <p className="text-sm">© 2026 ElectionMonitor. All rights reserved.</p>
-            <div className="flex items-center gap-6 mt-4 md:mt-0">
+            <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6 mt-4 md:mt-0">
               <Link href="#" className="text-sm hover:text-white transition">Privacy Policy</Link>
               <Link href="#" className="text-sm hover:text-white transition">Terms of Service</Link>
               <Link href="#" className="text-sm hover:text-white transition">Cookie Policy</Link>

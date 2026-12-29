@@ -704,13 +704,13 @@ export default function ZonePollingUnitsPage() {
   // Loading skeleton
   if (loading) {
     return (
-      <div className="flex flex-col min-h-screen">
+      <div className="flex flex-col min-h-screen min-w-0">
         <AdminHeader 
           title={isSituationRoom ? "Situation Room - Polling Units" : "Zone Polling Units"}
           subtitle={isSituationRoom ? "Viewing polling units across all zones" : "Manage polling units across all wards in your zone"}
         />
-        <div className="flex-1 container p-4 md:p-6 space-y-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="flex-1 container min-w-0 p-4 sm:p-6 space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             {[...Array(4)].map((_, i) => (
               <Skeleton key={i} className="h-24 rounded-lg" />
             ))}
@@ -722,7 +722,7 @@ export default function ZonePollingUnitsPage() {
   }
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex flex-col min-h-screen min-w-0">
       <AdminHeader 
         title={isSituationRoom ? "📊 Situation Room - Polling Units" : "Zone Polling Units"}
         subtitle={
@@ -732,7 +732,7 @@ export default function ZonePollingUnitsPage() {
         }
       />
 
-      <div className="flex-1 container p-4 md:p-6 space-y-6">
+      <div className="flex-1 container min-w-0 p-4 sm:p-6 space-y-6">
         {/* Connection Status */}
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2">
@@ -767,9 +767,9 @@ export default function ZonePollingUnitsPage() {
 
         {/* Connection Status Banner */}
         {!isConnected && (
-          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 flex items-center gap-2 text-sm text-yellow-800">
-            <AlertTriangle className="h-4 w-4" />
-            <span>Real-time connection lost. Data may not show latest updates.</span>
+          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 flex flex-wrap items-center gap-2 text-sm text-yellow-800">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <span className="min-w-0 flex-1">Real-time connection lost. Data may not show latest updates.</span>
             <Button 
               variant="outline" 
               size="sm" 
@@ -786,9 +786,9 @@ export default function ZonePollingUnitsPage() {
 
         {/* Error Message */}
         {error && (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5 text-red-600" />
-            <p className="text-red-600">{error}</p>
+          <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex flex-wrap items-center gap-2">
+            <AlertTriangle className="h-5 w-5 shrink-0 text-red-600" />
+            <p className="min-w-0 flex-1 text-red-600">{error}</p>
             <Button 
               variant="outline" 
               size="sm" 
@@ -804,7 +804,7 @@ export default function ZonePollingUnitsPage() {
         )}
 
         {/* ✅ Stats Cards - Now showing real stats */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4">
           <Card className="bg-gradient-to-br from-blue-50 to-blue-100/50 border-blue-200">
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
@@ -1160,27 +1160,27 @@ export default function ZonePollingUnitsPage() {
                     <TableBody>
                       {filteredUnits.map((unit) => (
                         <TableRow key={unit.id}>
-                          <TableCell>
+                          <TableCell data-label="Name / Code">
                             <div>
                               <p className="font-medium">{unit.name}</p>
                               <p className="text-sm text-muted-foreground">{unit.code}</p>
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Zone / Ward">
                             <div>
                               <p className="text-sm">{unit.zoneName || 'N/A'}</p>
                               <p className="text-xs text-muted-foreground">{unit.wardName || 'Unknown'}</p>
                             </div>
                           </TableCell>
                           {isSituationRoom && (
-                            <TableCell>
+                            <TableCell data-label="State / LGA">
                               <div>
                                 <p className="text-sm">{unit.stateName || 'N/A'}</p>
                                 <p className="text-xs text-muted-foreground">{unit.lgaName || 'N/A'}</p>
                               </div>
                             </TableCell>
                           )}
-                          <TableCell>
+                          <TableCell data-label="Agent">
                             {unit.agentName ? (
                               <div className="flex items-center gap-1 text-sm">
                                 <Users className="h-3 w-3" />
@@ -1190,21 +1190,21 @@ export default function ZonePollingUnitsPage() {
                               <span className="text-sm text-muted-foreground">Unassigned</span>
                             )}
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Status">
                             <div className="flex items-center">
                               {getStatusDot(unit.agentStatus)}
                               {getAgentStatusBadge(unit.agentStatus)}
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Voters">
                             <Badge variant="outline">
                               {unit.registeredVoters || 0}
                             </Badge>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Result">
                             {getResultStatusBadge(unit.resultStatus)}
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-right" data-label="Actions">
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button variant="ghost" size="sm">
@@ -1324,7 +1324,7 @@ export default function ZonePollingUnitsPage() {
               {selectedUnit && (
                 <div className="space-y-4 py-4">
                   {/* Basic Info */}
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label className="text-muted-foreground">Name</Label>
                       <p className="font-medium">{selectedUnit.name}</p>
@@ -1335,7 +1335,7 @@ export default function ZonePollingUnitsPage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label className="text-muted-foreground">Ward</Label>
                       <p className="font-medium">{selectedUnit.wardName || 'Unknown'}</p>
@@ -1347,7 +1347,7 @@ export default function ZonePollingUnitsPage() {
                   </div>
 
                   {isSituationRoom && (
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <Label className="text-muted-foreground">State</Label>
                         <p className="font-medium">{selectedUnit.stateName || 'Unknown'}</p>
@@ -1359,7 +1359,7 @@ export default function ZonePollingUnitsPage() {
                     </div>
                   )}
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label className="text-muted-foreground">Registered Voters</Label>
                       <p className="font-medium">{selectedUnit.registeredVoters || 0}</p>
@@ -1410,7 +1410,7 @@ export default function ZonePollingUnitsPage() {
                   )}
 
                   {/* Timestamps */}
-                  <div className="grid grid-cols-2 gap-4 pt-4 border-t">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t">
                     <div>
                       <Label className="text-muted-foreground">Created</Label>
                       <p className="text-sm text-muted-foreground">

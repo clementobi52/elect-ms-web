@@ -399,7 +399,7 @@ export const GeoScopeDialog: React.FC<GeoScopeDialogProps> = ({
               </div>
             ) : (
               <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-sm font-medium">Anchors ({scope.length})</p>
                   <Button
                     type="button"
@@ -547,7 +547,7 @@ export const GeoScopeDialog: React.FC<GeoScopeDialogProps> = ({
                       </SelectContent>
                     </Select>
                     {selectedLgaIds.length > 0 ? (
-                      <div className="flex flex-wrap gap-1 max-w-[320px]">
+                      <div className="flex flex-wrap gap-1 max-w-full sm:max-w-[320px]">
                         {selectedLgaIds.map((id) => {
                           const name = lgas.find((l) => l.id === id)?.name || id;
                           return (

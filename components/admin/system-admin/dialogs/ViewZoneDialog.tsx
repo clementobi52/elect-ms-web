@@ -30,7 +30,7 @@ export const ViewZoneDialog: React.FC<ViewZoneDialogProps> = ({
           <DialogTitle>Zone Details</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-4">
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="font-medium">ID:</div>
             <div className="col-span-2">{zone.id}</div>
 

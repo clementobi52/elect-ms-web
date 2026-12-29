@@ -302,7 +302,7 @@ export default function ZoneResultsPage() {
           subtitle={`Manage election results across all wards in your ${scopeNoun.toLowerCase()}`}
         />
         <div className="flex-1 container p-4 md:p-6 space-y-6">
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
             {[...Array(5)].map((_, i) => (
               <Skeleton key={i} className="h-24 rounded-lg" />
             ))}
@@ -322,7 +322,7 @@ export default function ZoneResultsPage() {
 
       <div className="flex-1 container p-4 md:p-6 space-y-6">
         {/* Stats Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-5 gap-4">
           <Card>
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
@@ -464,7 +464,7 @@ export default function ZoneResultsPage() {
 
         {/* Results Table */}
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
             <div>
               <CardTitle>Election Results</CardTitle>
               <CardDescription>
@@ -514,34 +514,34 @@ export default function ZoneResultsPage() {
                       
                       return (
                         <TableRow key={result.id}>
-                          <TableCell className="font-medium">
+                          <TableCell className="font-medium" data-label="Polling Unit">
                             <div className="flex items-center gap-2">
                               <MapPinIcon className="h-3 w-3 text-muted-foreground" />
                               {result.pollingUnitName}
                             </div>
                           </TableCell>
-                          <TableCell>{result.wardName || 'Unknown'}</TableCell>
-                          <TableCell>
+                          <TableCell data-label="Ward">{result.wardName || 'Unknown'}</TableCell>
+                          <TableCell data-label="Agent">
                             <div className="flex items-center gap-1 text-sm">
                               <Users className="h-3 w-3" />
                               {result.agentName}
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Status">
                             <div className="flex items-center gap-2">
                               {getStatusIcon(result.status)}
                               {getStatusBadge(result.status)}
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Votes">
                             <Badge variant="outline">
                               {totalVotes} votes
                             </Badge>
                           </TableCell>
-                          <TableCell className="text-sm text-muted-foreground">
+                          <TableCell className="text-sm text-muted-foreground" data-label="Submitted">
                             {formatDate(result.submittedAt)}
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-right" data-label="Actions">
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button variant="ghost" size="sm">
@@ -624,7 +624,7 @@ export default function ZoneResultsPage() {
               {selectedResult && (
                 <div className="space-y-4 py-4">
                   {/* Basic Info */}
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label className="text-muted-foreground">Polling Unit</Label>
                       <p className="font-medium">{selectedResult.pollingUnitName}</p>
@@ -635,7 +635,7 @@ export default function ZoneResultsPage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label className="text-muted-foreground">Agent</Label>
                       <p className="font-medium">{selectedResult.agentName}</p>
@@ -649,7 +649,7 @@ export default function ZoneResultsPage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label className="text-muted-foreground">Submitted</Label>
                       <p className="text-sm text-muted-foreground">

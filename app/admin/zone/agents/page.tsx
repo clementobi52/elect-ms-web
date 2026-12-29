@@ -258,7 +258,7 @@ export default function ZoneAgentsPage() {
           subtitle={`Manage polling agents across all wards in your ${scopeNoun.toLowerCase()}`}
         />
         <div className="flex-1 container p-4 md:p-6 space-y-6">
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
             {[...Array(5)].map((_, i) => (
               <Skeleton key={i} className="h-24 rounded-lg" />
             ))}
@@ -278,7 +278,7 @@ export default function ZoneAgentsPage() {
 
       <div className="flex-1 container p-4 md:p-6 space-y-6">
         {/* Stats Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-5 gap-4">
           <Card>
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
@@ -419,7 +419,7 @@ export default function ZoneAgentsPage() {
 
         {/* Agents Table */}
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
             <div>
               <CardTitle>Polling Agents</CardTitle>
               <CardDescription>
@@ -466,7 +466,7 @@ export default function ZoneAgentsPage() {
                   <TableBody>
                     {filteredAgents.map((agent) => (
                       <TableRow key={agent.id}>
-                        <TableCell>
+                        <TableCell data-label="Agent">
                           <div className="flex items-center gap-2">
                             <Avatar className="h-8 w-8">
                               <AvatarFallback>{getInitials(agent.name)}</AvatarFallback>
@@ -474,33 +474,33 @@ export default function ZoneAgentsPage() {
                             <span className="font-medium">{agent.name}</span>
                           </div>
                         </TableCell>
-                        <TableCell>
+                        <TableCell data-label="Email">
                           <div className="flex items-center gap-1 text-sm">
                             <Mail className="h-3 w-3" />
                             {agent.email}
                           </div>
                         </TableCell>
-                        <TableCell>
+                        <TableCell data-label="Polling Unit">
                           <div className="flex items-center gap-1 text-sm">
                             <MapPinIcon className="h-3 w-3" />
                             {agent.pollingUnitName || 'Unassigned'}
                           </div>
                         </TableCell>
-                        <TableCell>
+                        <TableCell data-label="Status">
                           <div className="flex items-center">
                             {getStatusDot(agent.status)}
                             {getStatusBadge(agent.status)}
                           </div>
                         </TableCell>
-                        <TableCell>
+                        <TableCell data-label="Results">
                           <Badge variant="outline">
                             {agent.resultsSubmitted || 0} submitted
                           </Badge>
                         </TableCell>
-                        <TableCell className="text-sm text-muted-foreground">
+                        <TableCell className="text-sm text-muted-foreground" data-label="Last Active">
                           {agent.lastActive || 'Never'}
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-right" data-label="Actions">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                               <Button variant="ghost" size="sm">
@@ -581,7 +581,7 @@ export default function ZoneAgentsPage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label className="text-muted-foreground">Polling Unit</Label>
                       <p className="font-medium">{selectedAgent.pollingUnitName || 'Unassigned'}</p>
@@ -592,7 +592,7 @@ export default function ZoneAgentsPage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label className="text-muted-foreground">Results Submitted</Label>
                       <p className="font-medium">{selectedAgent.resultsSubmitted || 0}</p>
@@ -617,7 +617,7 @@ export default function ZoneAgentsPage() {
                     </div>
                   )}
 
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label className="text-muted-foreground">Created At</Label>
                       <p className="text-sm text-muted-foreground">
@@ -682,7 +682,7 @@ export default function ZoneAgentsPage() {
 
               {selectedAgent && (
                 <div className="space-y-2">
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label className="text-muted-foreground">Agent</Label>
                       <p className="font-medium">{selectedAgent.name}</p>

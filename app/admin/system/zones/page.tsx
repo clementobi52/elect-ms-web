@@ -593,7 +593,7 @@ export default function AdminZonesPage() {
 
       <div className="flex-1 container p-4 md:p-6 space-y-6">
         {/* Stats Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
           <Card className="bg-gradient-to-br from-blue-50 to-blue-100/50 border-blue-200">
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
@@ -796,29 +796,29 @@ export default function AdminZonesPage() {
                     <TableBody>
                       {zones.map((zone) => (
                         <TableRow key={zone.id}>
-                          <TableCell>
+                          <TableCell data-label="Name">
                             <div className="flex items-center gap-2">
                               <Map className="h-4 w-4 text-muted-foreground" />
                               <span className="font-medium">{zone.name}</span>
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="State">
                             <Badge variant="outline">{zone.stateName || 'N/A'}</Badge>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Wards">
                             <Badge variant="secondary" className="bg-blue-100 text-blue-700">
                               {formatNumber(zone.wardCount)}
                             </Badge>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Polling Units">
                             <Badge variant="secondary" className="bg-purple-100 text-purple-700">
                               {formatNumber(zone.pollingUnitCount)}
                             </Badge>
                           </TableCell>
-                          <TableCell className="text-sm">
+                          <TableCell className="text-sm" data-label="Created">
                             {formatDate(zone.createdAt)}
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-right" data-label="Actions">
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button variant="ghost" size="sm">
@@ -925,7 +925,7 @@ export default function AdminZonesPage() {
 
             {selectedZone && (
               <div className="space-y-4 py-4">
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <Label className="text-muted-foreground">Name</Label>
                     <p className="font-medium">{selectedZone.name}</p>

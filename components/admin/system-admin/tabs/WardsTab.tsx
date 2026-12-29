@@ -172,8 +172,8 @@ export const WardsTab: React.FC<WardsTabProps> = ({
       <Card>
         <CardHeader>
           <div className="flex flex-col space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
                 <CardTitle className="flex items-center gap-2">
                   <MapPin className="h-5 w-5 text-green-500" />
                   Ward Management
@@ -187,7 +187,7 @@ export const WardsTab: React.FC<WardsTabProps> = ({
                   )}
                 </CardDescription>
               </div>
-              <Button onClick={() => setIsCreateWardOpen(true)}>
+              <Button className="w-full sm:w-auto" onClick={() => setIsCreateWardOpen(true)}>
                 <Plus className="h-4 w-4 mr-2" />
                 Add Ward
               </Button>
@@ -240,7 +240,7 @@ export const WardsTab: React.FC<WardsTabProps> = ({
 
         <CardContent>
           {/* Table */}
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto max-md:overflow-x-visible">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -274,58 +274,60 @@ export const WardsTab: React.FC<WardsTabProps> = ({
 
                     return (
                       <TableRow key={ward.id} className="hover:bg-muted/50 transition-colors">
-                        <TableCell className="font-medium">
+                        <TableCell data-label="Ward Name" className="font-medium">
                           <div className="flex items-center gap-2">
-                            <MapPin className="h-4 w-4 text-muted-foreground" />
+                            <MapPin className="h-4 w-4 shrink-0 text-muted-foreground" />
                             {wardName}
                           </div>
                         </TableCell>
-                        <TableCell>{lgaName}</TableCell>
-                        <TableCell>{stateName}</TableCell>
-                        <TableCell className="text-center">
+                        <TableCell data-label="LGA">{lgaName}</TableCell>
+                        <TableCell data-label="State">{stateName}</TableCell>
+                        <TableCell data-label="Polling Units" className="text-center">
                           <Badge variant="default" className="bg-blue-100 text-blue-800 hover:bg-blue-200 font-mono">
                             {puCount}
                           </Badge>
                         </TableCell>
-                        <TableCell className="text-muted-foreground text-sm">
+                        <TableCell data-label="Created" className="text-muted-foreground text-sm">
                           {ward.createdAt ? new Date(ward.createdAt).toLocaleDateString() : '-'}
                         </TableCell>
-                        <TableCell className="text-right">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-8 w-8">
-                                <MoreVertical className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem
-                                onClick={() => {
-                                  setViewingWard(ward);
-                                  setIsViewWardOpen(true);
-                                }}
-                              >
-                                <Eye className="h-4 w-4 mr-2" />
-                                View Details
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                onClick={() => {
-                                  setEditingWard(ward);
-                                  setIsEditWardOpen(true);
-                                }}
-                              >
-                                <Edit className="h-4 w-4 mr-2" />
-                                Edit Ward
-                              </DropdownMenuItem>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem
-                                className="text-destructive focus:text-destructive"
-                                onClick={() => onDelete('ward', ward.id, ward.name)}
-                              >
-                                <Trash2 className="h-4 w-4 mr-2" />
-                                Delete Ward
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
+                        <TableCell data-label="Actions" className="text-right">
+                          <div className="flex flex-wrap items-center justify-end gap-1">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon" aria-label="Ward actions" className="h-11 w-11 md:h-8 md:w-8">
+                                  <MoreVertical className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuItem
+                                  onClick={() => {
+                                    setViewingWard(ward);
+                                    setIsViewWardOpen(true);
+                                  }}
+                                >
+                                  <Eye className="h-4 w-4 mr-2" />
+                                  View Details
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  onClick={() => {
+                                    setEditingWard(ward);
+                                    setIsEditWardOpen(true);
+                                  }}
+                                >
+                                  <Edit className="h-4 w-4 mr-2" />
+                                  Edit Ward
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                  className="text-destructive focus:text-destructive"
+                                  onClick={() => onDelete('ward', ward.id, ward.name)}
+                                >
+                                  <Trash2 className="h-4 w-4 mr-2" />
+                                  Delete Ward
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </div>
                         </TableCell>
                       </TableRow>
                     );
@@ -344,11 +346,12 @@ export const WardsTab: React.FC<WardsTabProps> = ({
                 </span>
               </div>
 
-              <div className="flex items-center gap-1">
+              <div className="flex flex-wrap items-center justify-center gap-1">
                 <Button
                   variant="outline"
                   size="icon"
-                  className="h-8 w-8"
+                  aria-label="First page"
+                  className="h-11 w-11 md:h-8 md:w-8"
                   onClick={() => goToPage(1)}
                   disabled={pagination.page === 1}
                 >
@@ -357,7 +360,8 @@ export const WardsTab: React.FC<WardsTabProps> = ({
                 <Button
                   variant="outline"
                   size="icon"
-                  className="h-8 w-8"
+                  aria-label="Previous page"
+                  className="h-11 w-11 md:h-8 md:w-8"
                   onClick={() => goToPage(pagination.page - 1)}
                   disabled={pagination.page === 1}
                 >
@@ -373,7 +377,8 @@ export const WardsTab: React.FC<WardsTabProps> = ({
                 <Button
                   variant="outline"
                   size="icon"
-                  className="h-8 w-8"
+                  aria-label="Next page"
+                  className="h-11 w-11 md:h-8 md:w-8"
                   onClick={() => goToPage(pagination.page + 1)}
                   disabled={pagination.page === pagination.totalPages}
                 >
@@ -382,7 +387,8 @@ export const WardsTab: React.FC<WardsTabProps> = ({
                 <Button
                   variant="outline"
                   size="icon"
-                  className="h-8 w-8"
+                  aria-label="Last page"
+                  className="h-11 w-11 md:h-8 md:w-8"
                   onClick={() => goToPage(pagination.totalPages)}
                   disabled={pagination.page === pagination.totalPages}
                 >

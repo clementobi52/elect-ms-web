@@ -133,20 +133,20 @@ export default function WardsTab() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <CardTitle>Wards ({total})</CardTitle>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle className="min-w-0">Wards ({total})</CardTitle>
           <Button onClick={() => { setEditingWard(null); setFormData({ name: '', code: '', zoneId: '' }); setDialogOpen(true); }}>
             <Plus className="h-4 w-4 mr-2" />
             Add Ward
           </Button>
         </div>
         <div className="flex items-center gap-2 mt-4">
-          <Search className="h-4 w-4 text-muted-foreground" />
+          <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
           <Input
             placeholder="Search wards..."
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-            className="max-w-sm"
+            className="max-w-full sm:max-w-sm"
           />
         </div>
       </CardHeader>
@@ -172,16 +172,18 @@ export default function WardsTab() {
             ) : (
               wards.map((ward) => (
                 <TableRow key={ward.id}>
-                  <TableCell className="font-medium">{ward.name}</TableCell>
-                  <TableCell>{ward.code || '-'}</TableCell>
-                  <TableCell>{ward.zone?.name || zones.find(z => z.id === ward.zoneId)?.name || '-'}</TableCell>
-                  <TableCell className="text-right">
-                    <Button variant="ghost" size="sm" onClick={() => openEdit(ward)}>
-                      <Edit className="h-4 w-4" />
-                    </Button>
-                    <Button variant="ghost" size="sm" onClick={() => handleDelete(ward.id)}>
-                      <Trash2 className="h-4 w-4 text-red-600" />
-                    </Button>
+                  <TableCell className="font-medium" data-label="Name">{ward.name}</TableCell>
+                  <TableCell data-label="Code">{ward.code || '-'}</TableCell>
+                  <TableCell data-label="Zone">{ward.zone?.name || zones.find(z => z.id === ward.zoneId)?.name || '-'}</TableCell>
+                  <TableCell className="text-right" data-label="Actions">
+                    <div className="flex flex-wrap items-center justify-end gap-1">
+                      <Button variant="ghost" size="icon" aria-label={`Edit ${ward.name}`} onClick={() => openEdit(ward)}>
+                        <Edit className="h-4 w-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" aria-label={`Delete ${ward.name}`} onClick={() => handleDelete(ward.id)}>
+                        <Trash2 className="h-4 w-4 text-red-600" />
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))
@@ -191,7 +193,7 @@ export default function WardsTab() {
         {totalPages > 1 && (
           <div className="mt-4">
             <Pagination>
-              <PaginationContent>
+              <PaginationContent className="flex-wrap justify-center">
                 <PaginationItem>
                   <PaginationPrevious onClick={() => setPage(p => Math.max(1, p-1))} />
                 </PaginationItem>
@@ -229,7 +231,7 @@ export default function WardsTab() {
               <div>
                 <Label htmlFor="zoneId">Zone</Label>
                 <Select value={formData.zoneId} onValueChange={(value) => setFormData({ ...formData, zoneId: value })}>
-                  <SelectTrigger>
+                  <SelectTrigger className="w-full">
                     <SelectValue placeholder="Select zone" />
                   </SelectTrigger>
                   <SelectContent>

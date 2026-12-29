@@ -695,13 +695,13 @@ export default function SituationRoomIncidentsPage() {
 
   if (loading) {
     return (
-      <div className="flex flex-col min-h-screen">
+      <div className="flex flex-col min-h-screen min-w-0">
         <AdminHeader 
           title="🚨 Situation Room - Incidents"
           subtitle="Viewing all incidents across all zones"
         />
-        <div className="flex-1 container p-4 md:p-6 space-y-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="flex-1 container min-w-0 p-4 sm:p-6 space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             {[...Array(4)].map((_, i) => (
               <Skeleton key={i} className="h-24 rounded-lg" />
             ))}
@@ -717,13 +717,13 @@ export default function SituationRoomIncidentsPage() {
   // ============================================
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex flex-col min-h-screen min-w-0">
       <AdminHeader 
         title="🚨 Situation Room - Incidents"
         subtitle={`Viewing all incidents ${!isConnected ? '🔴 Offline' : '🟢 Live'}`}
       />
 
-      <div className="flex-1 container p-4 md:p-6 space-y-6">
+      <div className="flex-1 container min-w-0 p-4 sm:p-6 space-y-6">
         {/* Connection Status */}
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2">
@@ -756,9 +756,9 @@ export default function SituationRoomIncidentsPage() {
 
         {/* Connection Banner */}
         {!isConnected && (
-          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 flex items-center gap-2 text-sm text-yellow-800">
-            <AlertTriangle className="h-4 w-4" />
-            <span>Real-time connection lost. Data may not show latest updates.</span>
+          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 flex flex-wrap items-center gap-2 text-sm text-yellow-800">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <span className="min-w-0 flex-1">Real-time connection lost. Data may not show latest updates.</span>
             <Button 
               variant="outline" 
               size="sm" 
@@ -775,9 +775,9 @@ export default function SituationRoomIncidentsPage() {
 
         {/* Error Message */}
         {error && (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5 text-red-600" />
-            <p className="text-red-600">{error}</p>
+          <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex flex-wrap items-center gap-2">
+            <AlertTriangle className="h-5 w-5 shrink-0 text-red-600" />
+            <p className="min-w-0 flex-1 text-red-600">{error}</p>
             <Button 
               variant="outline" 
               size="sm" 
@@ -793,7 +793,7 @@ export default function SituationRoomIncidentsPage() {
         )}
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-4">
           <Card className="bg-gradient-to-br from-red-50 to-red-100/50 border-red-200">
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
@@ -1101,7 +1101,7 @@ export default function SituationRoomIncidentsPage() {
                       {incidents.map((incident) => (
                         <TableRow key={incident.id}>
                           {/* Image Column */}
-                          <TableCell>
+                          <TableCell data-label="Image">
                             {incident.mediaUrl && incident.mediaUrl.length > 0 ? (
                               <div 
                                 className="relative group cursor-pointer"
@@ -1127,7 +1127,7 @@ export default function SituationRoomIncidentsPage() {
                           </TableCell>
 
                           {/* Type / Description */}
-                          <TableCell>
+                          <TableCell data-label="Type / Description">
                             <div>
                               <p className="font-medium">{incident.type}</p>
                               <p className="text-sm text-muted-foreground line-clamp-2">
@@ -1137,7 +1137,7 @@ export default function SituationRoomIncidentsPage() {
                           </TableCell>
 
                           {/* Location */}
-                          <TableCell>
+                          <TableCell data-label="Location">
                             <div>
                               <p className="text-sm">{incident.zoneName}</p>
                               <p className="text-xs text-muted-foreground">{incident.wardName}</p>
@@ -1146,7 +1146,7 @@ export default function SituationRoomIncidentsPage() {
                           </TableCell>
 
                           {/* Severity */}
-                          <TableCell>
+                          <TableCell data-label="Severity">
                             <div className="flex items-center gap-1">
                               {getSeverityIcon(incident.severity)}
                               {getSeverityBadge(incident.severity)}
@@ -1154,7 +1154,7 @@ export default function SituationRoomIncidentsPage() {
                           </TableCell>
 
                           {/* Status */}
-                          <TableCell>
+                          <TableCell data-label="Status">
                             <div className="flex items-center gap-1">
                               {getStatusIcon(incident.status)}
                               {getStatusBadge(incident.status)}
@@ -1162,7 +1162,7 @@ export default function SituationRoomIncidentsPage() {
                           </TableCell>
 
                           {/* Reported */}
-                          <TableCell>
+                          <TableCell data-label="Reported">
                             <div className="text-sm">
                               {formatTimeAgo(incident.createdAt)}
                             </div>
@@ -1172,7 +1172,7 @@ export default function SituationRoomIncidentsPage() {
                           </TableCell>
 
                           {/* Actions */}
-                          <TableCell className="text-right">
+                          <TableCell className="text-right" data-label="Actions">
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button variant="ghost" size="sm">
@@ -1326,7 +1326,7 @@ export default function SituationRoomIncidentsPage() {
                   {selectedIncident.mediaUrl && selectedIncident.mediaUrl.length > 0 && (
                     <div className="border rounded-lg p-4">
                       <Label className="text-muted-foreground">Incident Images</Label>
-                      <div className="grid grid-cols-2 md:grid-cols-3 gap-2 mt-2">
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-2 mt-2">
                         {selectedIncident.mediaUrl.map((url, index) => (
                           <div key={index} className="relative group cursor-pointer">
                             <img 
@@ -1351,7 +1351,7 @@ export default function SituationRoomIncidentsPage() {
                   </div>
 
                   {/* Location */}
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label className="text-muted-foreground">Zone</Label>
                       <p className="font-medium">{selectedIncident.zoneName}</p>
@@ -1368,7 +1368,7 @@ export default function SituationRoomIncidentsPage() {
 
                   {/* Coordinates */}
                   {(selectedIncident.latitude || selectedIncident.longitude) && (
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <Label className="text-muted-foreground">Latitude</Label>
                         <p className="font-medium">{selectedIncident.latitude || 'N/A'}</p>
@@ -1381,7 +1381,7 @@ export default function SituationRoomIncidentsPage() {
                   )}
 
                   {/* Reporter Info */}
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label className="text-muted-foreground">Reported By</Label>
                       <p className="font-medium">{selectedIncident.reporterName}</p>

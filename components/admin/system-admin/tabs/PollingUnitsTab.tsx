@@ -267,6 +267,7 @@ export const PollingUnitsTab: React.FC<PollingUnitsTabProps> = ({
                 <Button
                   variant={showUnassigned ? 'default' : 'outline'}
                   size="sm"
+                  className="h-11 sm:h-8"
                   onClick={() => setShowUnassigned((v) => !v)}
                 >
                   <Users className="h-4 w-4 mr-2" />
@@ -275,13 +276,14 @@ export const PollingUnitsTab: React.FC<PollingUnitsTabProps> = ({
                 <Button
                   variant="outline"
                   size="sm"
+                  className="h-11 sm:h-8"
                   onClick={onRefresh}
                   disabled={isLoading}
                 >
                   <RefreshCw className={`h-4 w-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
                   Refresh
                 </Button>
-                <Button onClick={() => setIsCreatePUOpen(true)}>
+                <Button className="w-full sm:w-auto" onClick={() => setIsCreatePUOpen(true)}>
                   <Plus className="h-4 w-4 mr-2" />
                   Add Polling Unit
                 </Button>
@@ -407,7 +409,7 @@ export const PollingUnitsTab: React.FC<PollingUnitsTabProps> = ({
 
         <CardContent>
           {/* Table */}
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto max-md:overflow-x-visible">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -418,7 +420,7 @@ export const PollingUnitsTab: React.FC<PollingUnitsTabProps> = ({
                   <TableHead className="hidden lg:table-cell">Location</TableHead>
                   <TableHead>Agent</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead className="hidden sm:table-cell">Created</TableHead>
+                  <TableHead className="hidden md:table-cell">Created</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -453,7 +455,7 @@ export const PollingUnitsTab: React.FC<PollingUnitsTabProps> = ({
                     
                     return (
                       <TableRow key={pu.id} className="hover:bg-muted/50 transition-colors">
-                        <TableCell className="font-medium">
+                        <TableCell className="font-medium" data-label="Polling Unit">
                           <div className="flex items-center gap-2">
                             <MapPin className="h-4 w-4 text-muted-foreground" />
                             {pu.name}
@@ -462,7 +464,7 @@ export const PollingUnitsTab: React.FC<PollingUnitsTabProps> = ({
                         <TableCell className="hidden md:table-cell font-mono text-xs">
                           {pu.code || '-'}
                         </TableCell>
-                        <TableCell>{wardName}</TableCell>
+                        <TableCell data-label="Ward">{wardName}</TableCell>
                         <TableCell className="hidden lg:table-cell">{stateName}</TableCell>
                         <TableCell className="hidden lg:table-cell">
                           {pu.latitude && pu.longitude ? (
@@ -473,7 +475,7 @@ export const PollingUnitsTab: React.FC<PollingUnitsTabProps> = ({
                             <span className="text-muted-foreground text-xs">No coordinates</span>
                           )}
                         </TableCell>
-                        <TableCell>
+                        <TableCell data-label="Agent">
                           {hasAgent ? (
                             <div className="flex items-center gap-2">
                               <Avatar className="h-6 w-6">
@@ -491,11 +493,11 @@ export const PollingUnitsTab: React.FC<PollingUnitsTabProps> = ({
                             </Badge>
                           )}
                         </TableCell>
-                        <TableCell>{getStatusBadge(pu)}</TableCell>
+                        <TableCell data-label="Status">{getStatusBadge(pu)}</TableCell>
                         <TableCell className="hidden sm:table-cell text-muted-foreground text-xs">
                           {pu.createdAt ? new Date(pu.createdAt).toLocaleDateString() : '-'}
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-right" data-label="Actions">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                               <Button variant="ghost" size="icon" className="h-8 w-8">

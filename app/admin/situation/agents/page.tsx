@@ -553,13 +553,13 @@ export default function SituationRoomAgentsPage() {
 
   if (loading) {
     return (
-      <div className="flex flex-col min-h-screen">
+      <div className="flex flex-col min-h-screen min-w-0">
         <AdminHeader 
           title="👥 Situation Room - Agents"
           subtitle="Viewing all polling agents across all zones"
         />
-        <div className="flex-1 container p-4 md:p-6 space-y-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="flex-1 container min-w-0 p-4 sm:p-6 space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             {[...Array(4)].map((_, i) => (
               <Skeleton key={i} className="h-24 rounded-lg" />
             ))}
@@ -575,13 +575,13 @@ export default function SituationRoomAgentsPage() {
   // ============================================
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex flex-col min-h-screen min-w-0">
       <AdminHeader 
         title="👥 Situation Room - Agents"
         subtitle={`Viewing all polling agents ${!isConnected ? '🔴 Offline' : '🟢 Live'}`}
       />
 
-      <div className="flex-1 container p-4 md:p-6 space-y-6">
+      <div className="flex-1 container min-w-0 p-4 sm:p-6 space-y-6">
         {/* Connection Status */}
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2">
@@ -614,9 +614,9 @@ export default function SituationRoomAgentsPage() {
 
         {/* Connection Banner */}
         {!isConnected && (
-          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 flex items-center gap-2 text-sm text-yellow-800">
-            <AlertTriangle className="h-4 w-4" />
-            <span>Real-time connection lost. Data may not show latest updates.</span>
+          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 flex flex-wrap items-center gap-2 text-sm text-yellow-800">
+            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <span className="min-w-0 flex-1">Real-time connection lost. Data may not show latest updates.</span>
             <Button 
               variant="outline" 
               size="sm" 
@@ -633,9 +633,9 @@ export default function SituationRoomAgentsPage() {
 
         {/* Error Message */}
         {error && (
-          <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5 text-red-600" />
-            <p className="text-red-600">{error}</p>
+          <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex flex-wrap items-center gap-2">
+            <AlertTriangle className="h-5 w-5 shrink-0 text-red-600" />
+            <p className="min-w-0 flex-1 text-red-600">{error}</p>
             <Button 
               variant="outline" 
               size="sm" 
@@ -651,7 +651,7 @@ export default function SituationRoomAgentsPage() {
         )}
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4">
           <Card className="bg-gradient-to-br from-blue-50 to-blue-100/50 border-blue-200">
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
@@ -929,7 +929,7 @@ export default function SituationRoomAgentsPage() {
                     <TableBody>
                       {agents.map((agent) => (
                         <TableRow key={agent.id}>
-                          <TableCell>
+                          <TableCell data-label="Agent">
                             <div className="flex items-center gap-3">
                               <div className="h-10 w-10 rounded-full bg-gradient-to-br from-blue-500 to-purple-500 flex items-center justify-center text-white font-semibold text-sm">
                                 {getInitials(agent.name)}
@@ -940,7 +940,7 @@ export default function SituationRoomAgentsPage() {
                               </div>
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Contact">
                             <div className="space-y-0.5">
                               <div className="flex items-center gap-1 text-sm">
                                 <Mail className="h-3 w-3 text-muted-foreground" />
@@ -954,7 +954,7 @@ export default function SituationRoomAgentsPage() {
                               )}
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Location">
                             <div className="space-y-0.5">
                               <p className="text-sm">{agent.zoneName || 'Unknown Zone'}</p>
                               <p className="text-xs text-muted-foreground">{agent.wardName || 'Unassigned'}</p>
@@ -963,13 +963,13 @@ export default function SituationRoomAgentsPage() {
                               )}
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Status">
                             <div className="flex items-center">
                               {getStatusDot(agent.status)}
                               {getStatusBadge(agent.status)}
                             </div>
                           </TableCell>
-                          <TableCell>
+                          <TableCell data-label="Activity">
                             <div className="space-y-0.5">
                               <div className="flex items-center gap-2 text-xs">
                                 <span>🕐 {formatTimeAgo(agent.lastActive)}</span>
@@ -988,7 +988,7 @@ export default function SituationRoomAgentsPage() {
                               </div>
                             </div>
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-right" data-label="Actions">
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <Button variant="ghost" size="sm">
@@ -1115,7 +1115,7 @@ export default function SituationRoomAgentsPage() {
                   </div>
 
                   {/* Contact Info */}
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label className="text-muted-foreground">Email</Label>
                       <p className="font-medium">{selectedAgent.email}</p>
@@ -1127,7 +1127,7 @@ export default function SituationRoomAgentsPage() {
                   </div>
 
                   {/* Location */}
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label className="text-muted-foreground">Zone</Label>
                       <p className="font-medium">{selectedAgent.zoneName || 'N/A'}</p>
@@ -1146,7 +1146,7 @@ export default function SituationRoomAgentsPage() {
                   )}
 
                   {/* Activity Stats */}
-                  <div className="grid grid-cols-2 gap-4 p-4 bg-blue-50 rounded-lg">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-blue-50 rounded-lg">
                     <div>
                       <Label className="text-muted-foreground">Incidents Reported</Label>
                       <p className="text-2xl font-bold text-blue-600">{selectedAgent.incidentsReported || 0}</p>
@@ -1158,7 +1158,7 @@ export default function SituationRoomAgentsPage() {
                   </div>
 
                   {/* Timestamps */}
-                  <div className="grid grid-cols-2 gap-4 pt-4 border-t">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t">
                     <div>
                       <Label className="text-muted-foreground">Last Active</Label>
                       <p className="text-sm text-muted-foreground">

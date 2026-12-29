@@ -428,7 +428,7 @@ export function IncidentsTable({
         </div>
         
         <div className="flex items-center gap-2 flex-wrap">
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Badge variant="outline" className="px-3 py-1">
               <Clock className="h-3 w-3 mr-1" /> Pending: {pendingCount}
             </Badge>
@@ -455,7 +455,7 @@ export function IncidentsTable({
       {/* Filters */}
       {showFilters && (
         <div className="bg-muted p-4 rounded-lg flex flex-wrap gap-4 items-end">
-          <div className="flex-1 min-w-[150px]">
+          <div className="w-full min-w-0 flex-1 sm:w-auto sm:min-w-[150px]">
             <Label className="text-xs text-muted-foreground">Severity</Label>
             <select
               className="w-full mt-1 px-3 py-2 bg-background border rounded-md text-sm"
@@ -470,7 +470,7 @@ export function IncidentsTable({
             </select>
           </div>
           
-          <div className="flex-1 min-w-[150px]">
+          <div className="w-full min-w-0 flex-1 sm:w-auto sm:min-w-[150px]">
             <Label className="text-xs text-muted-foreground">Status</Label>
             <select
               className="w-full mt-1 px-3 py-2 bg-background border rounded-md text-sm"
@@ -542,23 +542,23 @@ export function IncidentsTable({
                   
                   return (
                     <TableRow key={incident.id}>
-                      <TableCell className="font-medium">{incident.type}</TableCell>
-                      <TableCell>{pollingUnitName}</TableCell>
-                      {showWard && <TableCell>{incident.wardName || 'Unknown'}</TableCell>}
-                      {showZone && <TableCell>{incident.zoneName || 'Unknown'}</TableCell>}
-                      <TableCell>{reporterName}</TableCell>
-                      <TableCell>
+                      <TableCell className="font-medium" data-label="Type">{incident.type}</TableCell>
+                      <TableCell data-label="Polling Unit">{pollingUnitName}</TableCell>
+                      {showWard && <TableCell data-label="Ward">{incident.wardName || 'Unknown'}</TableCell>}
+                      {showZone && <TableCell data-label="Zone">{incident.zoneName || 'Unknown'}</TableCell>}
+                      <TableCell data-label="Reported By">{reporterName}</TableCell>
+                      <TableCell data-label="Severity">
                         <Badge className={severityColorFn(incident.severity)}>
                           {incident.severity}
                         </Badge>
                       </TableCell>
-                      <TableCell>
+                      <TableCell data-label="Status">
                         <Badge className={statusColorFn(incident.status)}>
                           {incident.status}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{formatTime(incident.time)}</TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="text-sm text-muted-foreground" data-label="Time">{formatTime(incident.time)}</TableCell>
+                      <TableCell className="text-right" data-label="Actions">
                         <div className="flex items-center justify-end gap-1">
                           <Button 
                             variant="ghost" 
@@ -614,7 +614,7 @@ export function IncidentsTable({
           <ScrollArea className="max-h-[60vh] pr-4">
             {selectedIncident && (
               <div className="space-y-4 py-4">
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <Label className="text-muted-foreground">Type</Label>
                     <p className="font-medium">{selectedIncident.type}</p>
@@ -627,7 +627,7 @@ export function IncidentsTable({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <Label className="text-muted-foreground">Status</Label>
                     <Badge className={statusColorFn(selectedIncident.status)}>
@@ -640,7 +640,7 @@ export function IncidentsTable({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
                     <Label className="text-muted-foreground">Polling Unit</Label>
                     <p className="font-medium">{getPollingUnitName(selectedIncident)}</p>
@@ -687,7 +687,7 @@ export function IncidentsTable({
                 {selectedIncident.images && selectedIncident.images.length > 0 && (
                   <div>
                     <Label className="text-muted-foreground">Evidence</Label>
-                    <div className="mt-2 grid grid-cols-2 gap-2">
+                    <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {selectedIncident.images.map((image, index) => (
                         <div 
                           key={index} 

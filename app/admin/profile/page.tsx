@@ -106,7 +106,7 @@ export default function ProfilePage() {
     <div className="flex flex-col">
       <AdminHeader title="My Profile" subtitle="Manage your personal details" />
 
-      <div className="p-6 max-w-2xl">
+      <div className="p-4 sm:p-6 max-w-2xl">
         <form onSubmit={handleSubmit}>
           <div className="bg-white rounded-lg shadow-sm border">
             <div className="border-b px-6 py-4">

@@ -263,8 +263,8 @@ export default function PartiesManagement() {
     <>
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
               <CardTitle>Political Parties</CardTitle>
               <CardDescription>Manage all political parties globally</CardDescription>
             </div>
@@ -276,8 +276,8 @@ export default function PartiesManagement() {
         </CardHeader>
         <CardContent>
           <div className="mb-4">
-            <div className="relative max-w-sm">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <div className="relative w-full max-w-full sm:max-w-sm">
+              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" aria-hidden />
               <Input
                 placeholder="Search parties..."
                 value={searchQuery}
@@ -294,13 +294,13 @@ export default function PartiesManagement() {
                 <TableHead>Party Name</TableHead>
                 <TableHead>Slogan</TableHead>
                 <TableHead>Registration #</TableHead>
-                <TableHead></TableHead>
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredParties.map((party) => (
                 <TableRow key={party.id}>
-                  <TableCell>
+                  <TableCell data-label="Logo">
                     {party.logoUrl ? (
                       <img
                         src={party.logoUrl}
@@ -315,10 +315,10 @@ export default function PartiesManagement() {
                       </div>
                     )}
                   </TableCell>
-                  <TableCell className="font-medium">{party.name}</TableCell>
-                  <TableCell>{party.slogan || '-'}</TableCell>
-                  <TableCell>{party.registrationNumber || '-'}</TableCell>
-                  <TableCell>
+                  <TableCell className="font-medium" data-label="Party Name">{party.name}</TableCell>
+                  <TableCell data-label="Slogan">{party.slogan || '-'}</TableCell>
+                  <TableCell data-label="Registration #">{party.registrationNumber || '-'}</TableCell>
+                  <TableCell data-label="Actions">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="icon">

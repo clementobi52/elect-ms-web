@@ -524,7 +524,7 @@ export function AgentsTab({ wardId }: AgentsTabProps) {
               <TableBody>
                 {filteredAgents.map((agent) => (
                   <TableRow key={agent.id}>
-                    <TableCell>
+                    <TableCell data-label="Agent">
                       <div className="flex items-center gap-2">
                         <Avatar className="h-8 w-8">
                           <AvatarFallback>
@@ -545,14 +545,14 @@ export function AgentsTab({ wardId }: AgentsTabProps) {
                         </div>
                       </div>
                     </TableCell>
-                    <TableCell>
+                    <TableCell data-label="Email">
                       <div className="flex items-center gap-1 text-sm">
                         <Mail className="h-3 w-3" />
                         {agent.email}
                       </div>
                     </TableCell>
-                    <TableCell>{agent.pollingUnitName}</TableCell>
-                    <TableCell>
+                    <TableCell data-label="Polling Unit">{agent.pollingUnitName}</TableCell>
+                    <TableCell data-label="Status">
                       <Badge
                         variant={
                           agent.status === "Online" ? "default" : "secondary"
@@ -573,15 +573,15 @@ export function AgentsTab({ wardId }: AgentsTabProps) {
                         {agent.status}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
+                    <TableCell className="text-sm text-muted-foreground" data-label="Last Active">
                       {agent.lastActive}
                     </TableCell>
-                    <TableCell>
+                    <TableCell data-label="Results">
                       <Badge variant="outline">
                         {agent.resultsSubmitted || 0} submitted
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell className="text-right" data-label="Actions">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="ghost" size="icon">

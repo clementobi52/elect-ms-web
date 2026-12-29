@@ -486,23 +486,23 @@ export function IncidentsTab({
                   
                   return (
                     <TableRow key={incident.id}>
-                      <TableCell className="font-medium">{incident.type}</TableCell>
-                      <TableCell>{pollingUnitName}</TableCell>
-                      <TableCell>{reporterName}</TableCell>
-                      <TableCell>
+                      <TableCell className="font-medium" data-label="Type">{incident.type}</TableCell>
+                      <TableCell data-label="Polling Unit">{pollingUnitName}</TableCell>
+                      <TableCell data-label="Reporter">{reporterName}</TableCell>
+                      <TableCell data-label="Severity">
                         <Badge className={getSeverityColor(incident.severity)}>
                           {incident.severity}
                         </Badge>
                       </TableCell>
-                      <TableCell>
+                      <TableCell data-label="Status">
                         <Badge className={getStatusColor(incident.status)}>
                           {incident.status}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-muted-foreground">
+                      <TableCell className="text-muted-foreground" data-label="Time">
                         {formatTime(incident.time)}
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="text-right" data-label="Actions">
                         <div className="flex items-center justify-end gap-1">
                           <Button 
                             variant="ghost" 
@@ -558,7 +558,7 @@ export function IncidentsTab({
           <ScrollArea className="max-h-[60vh] pr-4">
             {selectedIncident && (
               <div className="space-y-4 py-4">
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <Label className="text-muted-foreground">Type</Label>
                     <p className="font-medium">{selectedIncident.type}</p>
@@ -571,7 +571,7 @@ export function IncidentsTab({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <Label className="text-muted-foreground">Status</Label>
                     <Badge className={getStatusColor(selectedIncident.status)}>
@@ -617,7 +617,7 @@ export function IncidentsTab({
                 {Array.isArray(selectedIncident.images) && selectedIncident.images.length > 0 && (
                   <div>
                     <Label className="text-muted-foreground">Evidence</Label>
-                    <div className="mt-2 grid grid-cols-2 gap-2">
+                    <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {selectedIncident.images.map((image, index) => (
                         <div 
                           key={index} 

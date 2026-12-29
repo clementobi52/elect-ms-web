@@ -620,10 +620,10 @@ export function PollingUnitsTab({ wardId }: PollingUnitsTabProps) {
             <TableBody>
               {filteredUnits.map((pu) => (
                 <TableRow key={pu.id}>
-                  <TableCell className="font-medium">{pu.name}</TableCell>
-                  <TableCell>{pu.code}</TableCell>
-                  <TableCell>{pu.registeredVoters.toLocaleString()}</TableCell>
-                  <TableCell>
+                  <TableCell className="font-medium" data-label="Polling Unit">{pu.name}</TableCell>
+                  <TableCell data-label="Code">{pu.code}</TableCell>
+                  <TableCell data-label="Registered Voters">{pu.registeredVoters.toLocaleString()}</TableCell>
+                  <TableCell data-label="Agent">
                     <div className="flex items-center gap-2">
                       <Avatar className="h-6 w-6">
                         <AvatarFallback className="text-xs">
@@ -633,7 +633,7 @@ export function PollingUnitsTab({ wardId }: PollingUnitsTabProps) {
                       {pu.agent}
                     </div>
                   </TableCell>
-                  <TableCell>
+                  <TableCell data-label="Status">
                     <Badge
                       variant={pu.status === 'active' ? 'default' : 'secondary'}
                       className={
@@ -645,14 +645,14 @@ export function PollingUnitsTab({ wardId }: PollingUnitsTabProps) {
                       {pu.status === 'active' ? 'Active' : 'Inactive'}
                     </Badge>
                   </TableCell>
-                  <TableCell>
+                  <TableCell data-label="Results">
                     {pu.resultsSubmitted ? (
                       <Badge className="bg-green-100 text-green-800">Submitted</Badge>
                     ) : (
                       <Badge variant="outline">Pending</Badge>
                     )}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-right" data-label="Actions">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="icon">
@@ -745,7 +745,7 @@ export function PollingUnitsTab({ wardId }: PollingUnitsTabProps) {
         }}
       >
         <div className="flex h-[600px] max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-lg bg-background shadow-xl">
-          <div className="flex items-center justify-between border-b px-4 py-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
             <div className="flex items-center gap-3">
               <Avatar className="h-9 w-9">
                 <AvatarFallback>{getInitials(contactAgent.name)}</AvatarFallback>

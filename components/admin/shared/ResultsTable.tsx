@@ -369,18 +369,18 @@ export function ResultsTable({
                               )}
                             </Button>
                           </TableCell>
-                          <TableCell className="font-medium">{result.pollingUnit || 'Unknown'}</TableCell>
-                          <TableCell>{result.agent || 'Unknown'}</TableCell>
-                          <TableCell>{formatDate(result.submittedAt)}</TableCell>
-                          {showWard && <TableCell>{result.wardName || result.wardId || 'Unknown'}</TableCell>}
-                          {showZone && <TableCell>{result.zoneName || result.zoneId || 'Unknown'}</TableCell>}
-                          <TableCell>{getStatusBadge(result.status)}</TableCell>
-                          <TableCell>
+                          <TableCell className="font-medium" data-label="Polling Unit">{result.pollingUnit || 'Unknown'}</TableCell>
+                          <TableCell data-label="Agent">{result.agent || 'Unknown'}</TableCell>
+                          <TableCell data-label="Submitted">{formatDate(result.submittedAt)}</TableCell>
+                          {showWard && <TableCell data-label="Ward">{result.wardName || result.wardId || 'Unknown'}</TableCell>}
+                          {showZone && <TableCell data-label="Zone">{result.zoneName || result.zoneId || 'Unknown'}</TableCell>}
+                          <TableCell data-label="Status">{getStatusBadge(result.status)}</TableCell>
+                          <TableCell data-label="Total Votes">
                             <Badge variant="outline" className="font-mono">
                               {totalVotes.toLocaleString()}
                             </Badge>
                           </TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-right" data-label="Actions">
                             <div className="flex justify-end gap-1">
                               <Button
                                 variant="ghost"
@@ -421,7 +421,7 @@ export function ResultsTable({
                             <TableCell colSpan={showWard && showZone ? 9 : showWard || showZone ? 8 : 7}>
                               <div className="p-4">
                                 <h4 className="text-sm font-medium mb-3">Vote Breakdown by Party</h4>
-                                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+                                <div className="grid grid-cols-1 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
                                   {(result.votes || []).map((vote, idx) => {
                                     const colors = getPartyColor(vote.party);
                                     return (
@@ -493,7 +493,7 @@ export function ResultsTable({
               {/* Vote Counts */}
               <div className="space-y-3">
                 <h4 className="font-medium">Vote Counts by Party</h4>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   {(selectedResult?.votes || []).length > 0 ? (
                     (selectedResult?.votes || []).map((vote, idx) => {
                       const colors = getPartyColor(vote.party);
@@ -595,7 +595,7 @@ export function ResultsTable({
               {/* Vote Counts */}
               <div className="space-y-3">
                 <h4 className="font-medium">Vote Counts by Party</h4>
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   {(selectedResult?.votes || []).length > 0 ? (
                     (selectedResult?.votes || []).map((vote, idx) => {
                       const colors = getPartyColor(vote.party);

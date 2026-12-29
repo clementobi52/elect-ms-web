@@ -1002,7 +1002,7 @@ export function IrevCompareDialog({
                       {latest.irevImageSha256 ? ` · IReV SHA-256 ${latest.irevImageSha256.slice(0, 16)}…` : ""}
                     </p>
                     {latest.differences.length > 0 ? (
-                      <div className="rounded-lg border overflow-hidden">
+                      <div className="rounded-lg border overflow-x-auto">
                         <div className="grid grid-cols-[minmax(0,1fr)_120px_120px] gap-3 bg-muted/50 px-3 py-2 text-xs font-medium text-muted-foreground">
                           <span>Party</span>
                           <span className="text-right">Elect-MS</span>

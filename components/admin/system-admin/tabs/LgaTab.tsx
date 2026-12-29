@@ -129,8 +129,10 @@ export const LgaTab: React.FC<LgaTabProps> = ({
               />
               {localSearch && (
                 <button
+                  type="button"
+                  aria-label="Clear search"
                   onClick={() => handleSearch('')}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2"
+                  className="absolute right-1 top-1/2 transform -translate-y-1/2 p-2"
                 >
                   <X className="h-4 w-4 text-gray-400 hover:text-gray-600" />
                 </button>
@@ -198,22 +200,22 @@ export const LgaTab: React.FC<LgaTabProps> = ({
             ) : (
               pageLgas.map((lga) => (
                 <TableRow key={lga.id} className="hover:bg-muted/50 transition-colors">
-                  <TableCell className="font-medium">
+                  <TableCell data-label="LGA Name" className="font-medium">
                     <div className="flex items-center gap-2">
-                      <Landmark className="h-4 w-4 text-muted-foreground" />
+                      <Landmark className="h-4 w-4 shrink-0 text-muted-foreground" />
                       {lga.name}
                     </div>
                   </TableCell>
-                  <TableCell>{getStateName(lga)}</TableCell>
-                  <TableCell className="font-mono text-sm text-muted-foreground">
+                  <TableCell data-label="State">{getStateName(lga)}</TableCell>
+                  <TableCell data-label="Code" className="font-mono text-sm text-muted-foreground">
                     {lga.code || '-'}
                   </TableCell>
-                  <TableCell className="text-center">
+                  <TableCell data-label="Wards" className="text-center">
                     <Badge variant="secondary" className="font-mono">
                       {lga.wardCount || 0}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-center">
+                  <TableCell data-label="Polling Units" className="text-center">
                     <Badge variant="default" className="bg-blue-100 text-blue-800 hover:bg-blue-200 font-mono">
                       {lga.pollingUnitCount || 0}
                     </Badge>
@@ -232,11 +234,12 @@ export const LgaTab: React.FC<LgaTabProps> = ({
               </span>
             </div>
 
-            <div className="flex items-center gap-1">
+            <div className="flex flex-wrap items-center justify-center gap-1">
               <Button
                 variant="outline"
                 size="icon"
-                className="h-8 w-8"
+                aria-label="First page"
+                className="h-11 w-11 md:h-8 md:w-8"
                 onClick={() => setPage(1)}
                 disabled={safePage === 1}
               >
@@ -245,7 +248,8 @@ export const LgaTab: React.FC<LgaTabProps> = ({
               <Button
                 variant="outline"
                 size="icon"
-                className="h-8 w-8"
+                aria-label="Previous page"
+                className="h-11 w-11 md:h-8 md:w-8"
                 onClick={() => setPage(safePage - 1)}
                 disabled={safePage === 1}
               >
@@ -261,7 +265,8 @@ export const LgaTab: React.FC<LgaTabProps> = ({
               <Button
                 variant="outline"
                 size="icon"
-                className="h-8 w-8"
+                aria-label="Next page"
+                className="h-11 w-11 md:h-8 md:w-8"
                 onClick={() => setPage(safePage + 1)}
                 disabled={safePage === totalPages}
               >
@@ -270,7 +275,8 @@ export const LgaTab: React.FC<LgaTabProps> = ({
               <Button
                 variant="outline"
                 size="icon"
-                className="h-8 w-8"
+                aria-label="Last page"
+                className="h-11 w-11 md:h-8 md:w-8"
                 onClick={() => setPage(totalPages)}
                 disabled={safePage === totalPages}
               >
