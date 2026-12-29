@@ -150,7 +150,9 @@ export function PollingUnitsMap({
   const [showAgentLayer, setShowAgentLayer] = useState(showAgents);
   const [showBoundary, setShowBoundary] = useState(true);
   const [onlineOnly, setOnlineOnly] = useState(false);
-  const [showLabels, setShowLabels] = useState(true);
+  const [showLabels, setShowLabels] = useState(
+    () => role !== 'lga' || pollingUnits.length + agents.length <= 120
+  );
 
   const unitsWithCoords = pollingUnits.filter(u => hasCoords(u.location));
   const agentsWithCoords = agents.filter(a => hasCoords(a.lastKnownLocation));
