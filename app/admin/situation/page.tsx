@@ -782,7 +782,7 @@ export default function SituationRoomDashboard() {
 
           {/* Analytics Tab - Keep existing */}
           <TabsContent value="analytics">
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-2">
               <Card>
                 <CardHeader>
                   <CardTitle>Incident Distribution by Severity</CardTitle>
@@ -816,7 +816,7 @@ export default function SituationRoomDashboard() {
 
                     <div className="pt-4 border-t">
                       <h4 className="text-sm font-medium mb-2">Severity Legend</h4>
-                      <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
+                      <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-2">
                         <div className="flex items-center gap-2">
                           <div className="w-3 h-3 rounded-full bg-red-500" />
                           <span>Critical</span>

@@ -1291,7 +1291,7 @@ export default function SystemResultsPage() {
                   </div>
 
                   {/* Total Votes */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3 bg-blue-50 rounded-lg">
+                  <div className="grid grid-cols-2 sm:grid-cols-2 gap-4 p-3 bg-blue-50 rounded-lg">
                     <div>
                       <Label className="text-muted-foreground">Total Votes</Label>
                       <p className="text-2xl font-bold text-blue-600">{formatNumber(selectedResult.totalVotes)}</p>

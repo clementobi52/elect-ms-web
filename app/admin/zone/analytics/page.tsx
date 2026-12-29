@@ -262,7 +262,7 @@ export default function ZoneAnalyticsPage() {
             ))}
           </div>
           <Skeleton className="h-96 rounded-lg" />
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-2 gap-6">
             <Skeleton className="h-64 rounded-lg" />
             <Skeleton className="h-64 rounded-lg" />
           </div>
