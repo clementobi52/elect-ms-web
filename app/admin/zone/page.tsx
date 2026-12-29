@@ -932,7 +932,7 @@ export default function ZonalAdminDashboard() {
           subtitle={`Loading ${scopeNoun.toLowerCase()} data...`}
         />
         <div className="flex-1 p-4 md:p-6 space-y-6">
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-2 lg:grid-cols-4">
             {[1,2,3,4].map(i => (
               <Card key={i}>
                 <CardContent className="pt-6">
@@ -1037,7 +1037,7 @@ export default function ZonalAdminDashboard() {
         )}
 
         {/* Stats Overview */}
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-2 lg:grid-cols-4">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2">
               <CardTitle className="text-sm font-medium">Total Wards</CardTitle>
@@ -1097,7 +1097,7 @@ export default function ZonalAdminDashboard() {
         </div>
 
         {/* Results Summary Cards */}
-        <div className="grid gap-4 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
           <Card className="bg-slate-50">
             <CardContent className="flex items-center gap-4 pt-6">
               <div className="p-3 bg-slate-200 rounded-full">
@@ -1181,7 +1181,7 @@ export default function ZonalAdminDashboard() {
           </CardHeader>
           <CardContent>
             {votesSummary.length > 0 ? (
-              <div className="grid gap-4 md:grid-cols-4">
+              <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
                 {votesSummary.map((item, idx) => (
                   <div key={idx} className="p-4 border rounded-lg hover:shadow-md transition-shadow">
                     <div className="flex items-center justify-between mb-2">

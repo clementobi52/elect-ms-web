@@ -542,7 +542,7 @@ export default function SituationRoomDashboard() {
         )}
 
         {/* Key Metrics */}
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-2 lg:grid-cols-4">
           <Card className="bg-white relative">
             {notificationCount > 0 && (
               <div className="absolute -top-2 -right-2">
