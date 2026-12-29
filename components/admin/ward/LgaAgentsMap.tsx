@@ -8,7 +8,21 @@ import { useToast } from '@/components/ui/use-toast';
 import { withTenantHeaders } from '@/lib/tenant';
 import { apiClient } from '@/lib/api/client';
 import { API_BASE_URL } from '@/lib/config';
-import { getSocket, sendSocketMessage } from '@/lib/socket-service';
+import { getSocket, onConnectionChange, onSocketMessage, sendSocketMessage } from '@/lib/socket-service';
+
+const MAP_SOCKET_EVENTS = new Set([
+  'ward-data-update',
+  'agent-status-update',
+  'agent-presence-change',
+  'agent-location-alert',
+  'polling-unit-status-update',
+  'polling-unit-added',
+  'polling-unit-updated',
+  'polling-unit-removed',
+  'result-submitted',
+  'new-incident',
+  'incident-updated',
+]);
 
 interface LgaAgentsMapProps {
   wardId?: string;
@@ -46,6 +60,7 @@ export function LgaAgentsMap({ wardId, height = 'calc(100vh - 340px)', refreshKe
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const hasFetched = useRef(false);
+  const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const wardQuery = wardId && wardId !== 'my-wards' ? `?wardId=${encodeURIComponent(wardId)}` : '';
 
@@ -150,18 +165,43 @@ export function LgaAgentsMap({ wardId, height = 'calc(100vh - 340px)', refreshKe
     }
   }, [wardId, wardQuery, user?.assignedWardIds, toast]);
 
-  useEffect(() => {
-    fetchMapData(false);
-    const interval = setInterval(() => fetchMapData(false), 30000);
-    return () => clearInterval(interval);
-  }, [fetchMapData, refreshKey]);
+  const scheduleMapRefresh = useCallback(() => {
+    if (refreshTimer.current) clearTimeout(refreshTimer.current);
+    refreshTimer.current = setTimeout(() => {
+      fetchMapData(false);
+    }, 800);
+  }, [fetchMapData]);
 
   useEffect(() => {
-    const socket = getSocket();
-    if (socket?.connected && assignedWardIds.length) {
-      sendSocketMessage('join-lga-wards', { wardIds: assignedWardIds });
-    }
-  }, [assignedWardIds]);
+    fetchMapData(false);
+    return () => {
+      if (refreshTimer.current) clearTimeout(refreshTimer.current);
+    };
+  }, [fetchMapData, refreshKey]);
+
+  const assignedWardIdsKey = assignedWardIds.join(',');
+  useEffect(() => {
+    const joinRooms = () => {
+      const socket = getSocket();
+      if (socket?.connected && assignedWardIdsKey) {
+        sendSocketMessage('join-lga-wards', { wardIds: assignedWardIdsKey.split(',') });
+      }
+    };
+
+    const unsubConnection = onConnectionChange((connected) => {
+      if (connected) joinRooms();
+    });
+    const unsubMessages = onSocketMessage((event) => {
+      if (MAP_SOCKET_EVENTS.has(event)) scheduleMapRefresh();
+    });
+
+    joinRooms();
+    return () => {
+      unsubConnection();
+      unsubMessages();
+      if (refreshTimer.current) clearTimeout(refreshTimer.current);
+    };
+  }, [assignedWardIdsKey, scheduleMapRefresh]);
 
   return (
     <div className="space-y-3">

@@ -66,6 +66,7 @@ export interface Incident {
   severity: string;
   status: string;
   description?: string;
+  wardId?: string;
 }
 
 export interface DashboardData {

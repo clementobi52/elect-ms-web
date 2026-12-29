@@ -59,6 +59,66 @@ import { getSocket, onConnectionChange, onSocketMessage, sendSocketMessage } fro
 
 const ALL_WARDS = 'my-wards';
 
+const LIVE_SOCKET_EVENTS = new Set([
+  'ward-data-update',
+  'agent-status-update',
+  'agent-presence-change',
+  'new-result',
+  'result-approved',
+  'result-rejected',
+  'result-verified',
+  'result-deleted',
+  'new-incident',
+  'incident-updated',
+  'incidents-update',
+  'ward-incident-update',
+  'new-message',
+  'message-notification',
+]);
+
+function formatSignalTime(value: any): string {
+  if (!value) return 'Just now';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return date.toLocaleString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  });
+}
+
+function normalizeSocketIncident(raw: any): Incident {
+  const src = raw?.incident && typeof raw.incident === 'object' ? raw.incident : raw || {};
+  const pollingUnitName =
+    src.pollingUnitName ||
+    (typeof src.pollingUnit === 'string' ? src.pollingUnit : src.pollingUnit?.name) ||
+    'Unknown';
+  const reporterName =
+    src.reporterName ||
+    (typeof src.reporter === 'string' ? src.reporter : src.reporter?.name) ||
+    'Unknown';
+  return {
+    id: String(src.id || src.incidentId || `inc-${Date.now()}`),
+    type: src.type || 'Unknown',
+    description: src.description || '',
+    pollingUnitId: src.pollingUnitId || src.pollingUnit?.id,
+    pollingUnitName,
+    pollingUnit: pollingUnitName,
+    reporterName,
+    reporter: reporterName,
+    severity: src.severity || 'info',
+    status: src.status || 'Reported',
+    time: src.time || formatSignalTime(src.createdAt || src.timestamp),
+    polling_unit: src.polling_unit,
+    reported_by: src.reported_by,
+    reviewComment: src.reviewComment,
+    images: src.images || [],
+    wardId: raw?.wardId || src.wardId || src.pollingUnit?.wardId,
+  } as unknown as Incident;
+}
+
 interface AssignedWard {
   id: string;
   name: string;
@@ -99,16 +159,31 @@ export default function LgaAdminDashboard() {
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [unreadMessageCount, setUnreadMessageCount] = useState(0);
   const [isConnected, setIsConnected] = useState(false);
-  const [mapRefreshKey, setMapRefreshKey] = useState(0);
-  const refreshTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [signalPulse, setSignalPulse] = useState(false);
+  const hasLoadedRef = useRef(false);
+  const scopeWardIdsRef = useRef<string[]>([]);
+  const wardStatsRef = useRef<WardStats>({
+    totalPollingUnits: 0,
+    activeAgents: 0,
+    offlineAgents: 0,
+    totalResults: 0,
+    pendingResults: 0,
+    approvedResults: 0,
+    rejectedResults: 0,
+    totalIncidents: 0,
+    criticalIncidents: 0,
+  });
+  const pendingResultsRef = useRef<PendingResult[]>([]);
+  const processedSignalsRef = useRef<Set<string>>(new Set());
+  const signalTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const wardQuery = selectedWard === ALL_WARDS ? '' : `?wardId=${encodeURIComponent(selectedWard)}`;
 
-  const fetchAllData = useCallback(async (showRefreshToast = false) => {
+  const fetchAllData = useCallback(async (showRefreshToast = false, silent = false) => {
     if (!user) return;
     try {
       if (showRefreshToast) setRefreshing(true);
-      else setLoading(true);
+      else if (!silent && !hasLoadedRef.current) setLoading(true);
 
       const token = localStorage.getItem('authToken');
       if (!token) throw new Error('No authentication token found');
@@ -140,6 +215,7 @@ export default function LgaAdminDashboard() {
         wards: scopeData.wards || [],
       };
       setScope(nextScope);
+      scopeWardIdsRef.current = nextScope.assignedWardIds;
       if (selectedWard !== ALL_WARDS && !nextScope.wards.some((w) => w.id === selectedWard)) {
         setSelectedWard(ALL_WARDS);
       }
@@ -172,31 +248,200 @@ export default function LgaAdminDashboard() {
       }
     } catch (error: any) {
       console.error('Error fetching LGA dashboard data:', error);
-      toast({
-        title: 'Error',
-        description: error.message || 'Failed to load dashboard.',
-        variant: 'destructive',
-      });
+      if (!silent) {
+        toast({
+          title: 'Error',
+          description: error.message || 'Failed to load dashboard.',
+          variant: 'destructive',
+        });
+      }
     } finally {
+      hasLoadedRef.current = true;
       setLoading(false);
       setRefreshing(false);
-      setMapRefreshKey((k) => k + 1);
     }
   }, [user, wardQuery, selectedWard, toast]);
 
-  const scheduleRefresh = useCallback(() => {
-    if (refreshTimer.current) clearTimeout(refreshTimer.current);
-    refreshTimer.current = setTimeout(() => {
-      fetchAllData(false);
-    }, 600);
-  }, [fetchAllData]);
+  useEffect(() => {
+    fetchAllData(false, hasLoadedRef.current);
+  }, [user, wardQuery, selectedWard]);
 
   useEffect(() => {
-    fetchAllData(false);
-    return () => {
-      if (refreshTimer.current) clearTimeout(refreshTimer.current);
-    };
-  }, [user, wardQuery, selectedWard]);
+    wardStatsRef.current = wardStats;
+  }, [wardStats]);
+
+  useEffect(() => {
+    pendingResultsRef.current = pendingResults;
+    setWardStats((prev) =>
+      prev.pendingResults === pendingResults.length
+        ? prev
+        : { ...prev, pendingResults: pendingResults.length }
+    );
+  }, [pendingResults]);
+
+  useEffect(() => {
+    const criticalIncidents = incidents.filter(
+      (incident) => incident.severity?.toLowerCase() === 'critical'
+    ).length;
+    setWardStats((prev) =>
+      prev.totalIncidents === incidents.length && prev.criticalIncidents === criticalIncidents
+        ? prev
+        : { ...prev, totalIncidents: incidents.length, criticalIncidents }
+    );
+  }, [incidents]);
+
+  const pulseSignal = useCallback(() => {
+    setSignalPulse(true);
+    if (signalTimerRef.current) clearTimeout(signalTimerRef.current);
+    signalTimerRef.current = setTimeout(() => setSignalPulse(false), 1500);
+  }, []);
+
+  const applyStatsSignal = useCallback((patch: Partial<WardStats>) => {
+    const current = wardStatsRef.current;
+    const changed = (Object.keys(patch) as Array<keyof WardStats>).some(
+      (key) => patch[key] !== undefined && current[key] !== patch[key]
+    );
+    if (!changed) return;
+    const next = { ...current, ...patch };
+    wardStatsRef.current = next;
+    setWardStats(next);
+    pulseSignal();
+  }, [pulseSignal]);
+
+  const markSignal = useCallback((key: string) => {
+    if (processedSignalsRef.current.has(key)) return false;
+    processedSignalsRef.current.add(key);
+    if (processedSignalsRef.current.size > 1000) processedSignalsRef.current.clear();
+    return true;
+  }, []);
+
+  const handleSocketSignal = useCallback((event: string, data: any) => {
+    if (!LIVE_SOCKET_EVENTS.has(event) || !data) return;
+
+    switch (event) {
+      case 'ward-data-update': {
+        const stats = data.stats;
+        if (!stats) return;
+        applyStatsSignal({
+          activeAgents: stats.activeAgents ?? wardStatsRef.current.activeAgents,
+          offlineAgents: stats.offlineAgents ?? wardStatsRef.current.offlineAgents,
+        });
+        break;
+      }
+
+      case 'agent-status-update': {
+        if (typeof data.online !== 'number' || typeof data.total !== 'number') return;
+        applyStatsSignal({
+          activeAgents: data.online,
+          offlineAgents: Math.max(0, data.total - data.online),
+        });
+        break;
+      }
+
+      case 'new-result': {
+        const result = data.result || (data.id && data.votes ? data : null);
+        if (!result?.id || !markSignal(`new-result:${result.id}`)) return;
+        setPendingResults((prev) =>
+          prev.some((item) => item.id === result.id) ? prev : [result, ...prev]
+        );
+        pulseSignal();
+        break;
+      }
+
+      case 'result-approved':
+      case 'result-rejected':
+      case 'result-verified':
+      case 'result-deleted': {
+        const resultId = data.resultId || data.id;
+        if (!resultId || !markSignal(`${event}:${resultId}`)) return;
+        const wasPending = pendingResultsRef.current.some((item) => item.id === resultId);
+        setPendingResults((prev) => prev.filter((item) => item.id !== resultId));
+        const approved = event === 'result-approved' || event === 'result-verified';
+        const rejected = event === 'result-rejected';
+        if (wasPending && (approved || rejected)) {
+          setWardStats((prev) => ({
+            ...prev,
+            approvedResults: prev.approvedResults + (approved ? 1 : 0),
+            rejectedResults: prev.rejectedResults + (rejected ? 1 : 0),
+          }));
+        }
+        pulseSignal();
+        if (data.reviewerName && data.reviewerName !== user?.name) {
+          toast({
+            title: approved ? 'Result approved' : 'Result rejected',
+            description: data.pollingUnitName ? `Polling unit: ${data.pollingUnitName}` : undefined,
+            duration: 4000,
+          });
+        }
+        break;
+      }
+
+      case 'new-incident':
+      case 'ward-incident-update':
+      case 'incident-updated': {
+        const incoming = normalizeSocketIncident(data);
+        if (selectedWard !== ALL_WARDS && incoming.wardId && incoming.wardId !== selectedWard) return;
+        if (!markSignal(`${event}:${incoming.id}:${data.status || incoming.status || ''}`)) return;
+        const status = data.status || incoming.status;
+        setIncidents((prev) => {
+          const existingIndex = prev.findIndex((item) => item.id === incoming.id);
+          if (existingIndex >= 0) {
+            return prev.map((item, index) =>
+              index === existingIndex
+                ? {
+                    ...item,
+                    severity: data.severity || item.severity,
+                    status: status || item.status,
+                    description: data.description || item.description,
+                  }
+                : item
+            );
+          }
+          return [incoming, ...prev];
+        });
+        pulseSignal();
+        if (event === 'new-incident') {
+          toast({
+            title: data.severity === 'critical' ? 'Critical incident reported' : 'New incident reported',
+            description: data.message || `${incoming.type} at ${incoming.pollingUnitName}`,
+            duration: 5000,
+            variant: data.severity === 'critical' ? 'destructive' : 'default',
+          });
+        }
+        break;
+      }
+
+      case 'incidents-update':
+      case 'incidents-data': {
+        const list = Array.isArray(data.incidents) ? data.incidents : null;
+        if (!list) return;
+        const normalized: Incident[] = list
+          .map((raw: any) => normalizeSocketIncident(raw))
+          .filter((item: Incident) => selectedWard === ALL_WARDS || !item.wardId || item.wardId === selectedWard);
+        setIncidents(normalized);
+        pulseSignal();
+        break;
+      }
+
+      case 'new-message':
+      case 'message-notification': {
+        if (data.toId && data.toId !== user?.id) return;
+        const key = `message:${data.id || `${data.fromId}:${data.timestamp}`}`;
+        if (!markSignal(key)) return;
+        setUnreadMessageCount((count) => count + 1);
+        pulseSignal();
+        toast({
+          title: data.fromName ? `Message from ${data.fromName}` : 'New message',
+          description: data.message,
+          duration: 4000,
+        });
+        break;
+      }
+
+      default:
+        break;
+    }
+  }, [selectedWard, toast, user?.id, user?.name, applyStatsSignal, markSignal, pulseSignal]);
 
   useEffect(() => {
     if (!user) return;
@@ -204,7 +449,9 @@ export default function LgaAdminDashboard() {
     const joinRooms = () => {
       const socket = getSocket();
       if (socket?.connected) {
-        sendSocketMessage('join-lga-wards', { wardIds: user.assignedWardIds || scope?.assignedWardIds || [] });
+        sendSocketMessage('join-lga-wards', {
+          wardIds: user.assignedWardIds?.length ? user.assignedWardIds : scopeWardIdsRef.current,
+        });
       }
     };
 
@@ -212,19 +459,7 @@ export default function LgaAdminDashboard() {
       setIsConnected(connected);
       if (connected) joinRooms();
     });
-
-    const liveEvents = new Set([
-      'ward-data-update',
-      'agent-status-update',
-      'new-result',
-      'result-approved',
-      'result-rejected',
-      'new-incident',
-      'incident-updated',
-    ]);
-    const unsubMessages = onSocketMessage((event) => {
-      if (liveEvents.has(event)) scheduleRefresh();
-    });
+    const unsubMessages = onSocketMessage(handleSocketSignal);
 
     joinRooms();
     setIsConnected(!!getSocket()?.connected);
@@ -233,9 +468,15 @@ export default function LgaAdminDashboard() {
       unsubConnection();
       unsubMessages();
     };
-  }, [user, scope?.assignedWardIds, scheduleRefresh]);
+  }, [user, handleSocketSignal]);
 
-  const handleResultAction = async (resultId: string, action: 'approve' | 'reject', comment: string) => {
+  useEffect(() => {
+    return () => {
+      if (signalTimerRef.current) clearTimeout(signalTimerRef.current);
+    };
+  }, []);
+
+  const handleResultAction = async (resultId: string, action: 'approve' | 'reject', comment: string): Promise<boolean> => {
     try {
       const token = localStorage.getItem('authToken');
       const response = await fetch(`${API_BASE_URL}/admin/results/${resultId}/${action}`, {
@@ -248,11 +489,19 @@ export default function LgaAdminDashboard() {
       });
       if (!response.ok) throw new Error(`Failed to ${action} result`);
 
+      markSignal(`${action === 'approve' ? 'result-approved' : 'result-rejected'}:${resultId}`);
+      setPendingResults((prev) => prev.filter((item) => item.id !== resultId));
+      setWardStats((prev) => ({
+        ...prev,
+        approvedResults: prev.approvedResults + (action === 'approve' ? 1 : 0),
+        rejectedResults: prev.rejectedResults + (action === 'reject' ? 1 : 0),
+      }));
+
       toast({
         title: action === 'approve' ? 'Result approved' : 'Result rejected',
         description: 'The result list has been updated.',
       });
-      await fetchAllData(false);
+      return true;
     } catch (error) {
       console.error(`Error ${action} result:`, error);
       toast({
@@ -260,6 +509,7 @@ export default function LgaAdminDashboard() {
         description: `Failed to ${action} result`,
         variant: 'destructive',
       });
+      return false;
     }
   };
 
@@ -330,8 +580,11 @@ export default function LgaAdminDashboard() {
         hideNotifications={true}
         actions={
           <div className="flex items-center gap-2">
-            <Badge variant={isConnected ? 'default' : 'destructive'} className="hidden sm:flex">
-              {isConnected ? <><Wifi className="h-3 w-3 mr-1" /> Live</> : <><WifiOff className="h-3 w-3 mr-1" /> Offline</>}
+            <Badge
+              variant={isConnected ? 'default' : 'destructive'}
+              className={`hidden sm:flex transition-colors ${signalPulse ? 'bg-green-500 text-white animate-pulse' : ''}`}
+            >
+              {isConnected ? <><Wifi className="h-3 w-3 mr-1" /> {signalPulse ? 'Signal' : 'Live'}</> : <><WifiOff className="h-3 w-3 mr-1" /> Offline</>}
             </Badge>
 
             {user?.id && (
@@ -375,8 +628,8 @@ export default function LgaAdminDashboard() {
         <div className="flex flex-wrap justify-between items-center gap-3">
           <div className="flex items-center gap-2">
             <h2 className="text-xl font-bold sm:text-2xl">Overview</h2>
-            <Badge variant="outline" className="ml-2">
-              {isConnected ? 'Live Updates' : 'Offline'}
+            <Badge variant="outline" className={`ml-2 ${signalPulse ? 'border-green-500 text-green-700' : ''}`}>
+              {isConnected ? (signalPulse ? 'Live Signal' : 'Live Updates') : 'Offline'}
             </Badge>
           </div>
 
@@ -445,7 +698,7 @@ export default function LgaAdminDashboard() {
           </TabsContent>
 
           <TabsContent value="map">
-            <LgaAgentsMap wardId={selectedWard} refreshKey={mapRefreshKey} height="calc(100vh - 340px)" />
+            <LgaAgentsMap wardId={selectedWard} height="calc(100vh - 340px)" />
           </TabsContent>
 
           <TabsContent value="incidents">
@@ -454,7 +707,7 @@ export default function LgaAdminDashboard() {
               wardId={selectedWard}
               getSeverityColor={getSeverityColor}
               getStatusColor={getStatusColor}
-              onRefresh={() => fetchAllData(false)}
+              onRefresh={() => fetchAllData(false, true)}
             />
           </TabsContent>
         </Tabs>

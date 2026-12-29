@@ -34,9 +34,9 @@ import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '@/lib/auth-context';
-import { getSocketAuth, withTenantHeaders } from '@/lib/tenant';
-import { io, Socket } from 'socket.io-client';
-import { API_BASE_URL, SOCKET_URL } from '@/lib/config';
+import { withTenantHeaders } from '@/lib/tenant';
+import { getSocket, onConnectionChange, onSocketMessage, sendSocketMessage } from '@/lib/socket-service';
+import { API_BASE_URL } from '@/lib/config';
 
 interface PollingUnit {
   id: string;
@@ -93,7 +93,6 @@ export function PollingUnitsTab({ wardId }: PollingUnitsTabProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isConnected, setIsConnected] = useState(false);
-  const [socket, setSocket] = useState<Socket | null>(null);
   const [selectedUnit, setSelectedUnit] = useState<PollingUnit | null>(null);
   const [showDetailsDialog, setShowDetailsDialog] = useState(false);
   const [showMessagingModal, setShowMessagingModal] = useState(false);
@@ -102,128 +101,67 @@ export function PollingUnitsTab({ wardId }: PollingUnitsTabProps) {
   const targetWardId = wardId || user?.wardId;
   const isMyWards = targetWardId === 'my-wards';
 
-  // ✅ Socket.IO setup
+  // ✅ Socket.IO setup via the shared connection
   const setupSocket = useCallback(() => {
-    const token = localStorage.getItem('authToken');
-    if (!token || !targetWardId) return;
+    if (!targetWardId) return () => {};
 
-    if (socket) {
-      socket.disconnect();
-    }
-
-    console.log('🔌 PollingUnitsTab: Connecting to Socket.IO...');
-
-    const newSocket = io(SOCKET_URL, {
-      transports: ['websocket', 'polling'],
-      reconnection: true,
-      reconnectionAttempts: Infinity,
-      reconnectionDelay: 1000,
-      reconnectionDelayMax: 5000,
-      timeout: 20000,
-      // Both the token and the tenant are required: io.use() resolves the
-      // tenant from the handshake and refuses the connection with 400 if the
-      // slug is missing, then checks it against the token's tenantId.
-      auth: getSocketAuth(token),
-    });
-
-    newSocket.on('connect', () => {
-      console.log('✅ PollingUnitsTab: Socket.IO connected');
-      setIsConnected(true);
-
+    const joinRooms = () => {
+      const socket = getSocket();
+      if (!socket?.connected) return;
       if (isMyWards) {
-        newSocket.emit('join-lga-wards', { wardIds: user?.assignedWardIds || [] });
+        sendSocketMessage('join-lga-wards', { wardIds: user?.assignedWardIds || [] });
       } else {
-        newSocket.emit('join-ward', {
+        sendSocketMessage('join-ward', {
           wardId: targetWardId,
           userId: user?.id,
           role: user?.role,
           userName: user?.name,
         });
+        sendSocketMessage('request-polling-units-data', { wardId: targetWardId });
+      }
+    };
 
-        newSocket.emit('request-polling-units-data', {
-          wardId: targetWardId,
-        });
+    const unsubConnection = onConnectionChange((connected) => {
+      setIsConnected(connected);
+      if (connected) joinRooms();
+    });
+
+    const unsubMessages = onSocketMessage((event, payload) => {
+      switch (event) {
+        case 'polling-unit-status-update':
+          handlePollingUnitStatusUpdate(payload);
+          break;
+        case 'polling-unit-added':
+          handlePollingUnitAdded(payload);
+          break;
+        case 'polling-unit-updated':
+          handlePollingUnitUpdated(payload);
+          break;
+        case 'polling-unit-removed':
+          handlePollingUnitRemoved(payload);
+          break;
+        case 'result-submitted':
+          handleResultSubmitted(payload);
+          break;
+        case 'polling-units-data-refresh':
+          if (payload?.pollingUnits) {
+            setPollingUnits(payload.pollingUnits.map(normalizeUnit));
+          }
+          break;
+        default:
+          break;
       }
     });
 
-    newSocket.on('disconnect', (reason) => {
-      console.log('🔌 PollingUnitsTab: Socket.IO disconnected:', reason);
-      setIsConnected(false);
-    });
+    const socket = getSocket();
+    setIsConnected(!!socket?.connected);
+    joinRooms();
 
-    newSocket.on('connect_error', (error) => {
-      console.error('❌ PollingUnitsTab: Socket.IO connection error:', error.message);
-      setIsConnected(false);
-    });
-
-      newSocket.io.on('reconnect', (attempt) => {
-        console.log('🔁 PollingUnitsTab: Socket.IO reconnected after', attempt, 'attempts');
-        setIsConnected(true);
-        if (isMyWards) {
-          newSocket.emit('join-lga-wards', { wardIds: user?.assignedWardIds || [] });
-        } else {
-          newSocket.emit('join-ward', {
-            wardId: targetWardId,
-            userId: user?.id,
-            role: user?.role,
-            userName: user?.name,
-          });
-          newSocket.emit('request-polling-units-data', {
-            wardId: targetWardId,
-          });
-        }
-      });
-
-    newSocket.io.on('reconnect_attempt', (attempt) => {
-      console.log('🔁 PollingUnitsTab: Reconnection attempt:', attempt);
-      setIsConnected(false);
-    });
-
-    newSocket.io.on('reconnect_failed', () => {
-      console.log('❌ PollingUnitsTab: Reconnection failed, will keep retrying...');
-      setIsConnected(false);
-    });
-
-    // ✅ Polling unit status update
-    newSocket.on('polling-unit-status-update', (payload) => {
-      console.log('📊 PollingUnitsTab: Status update:', payload);
-      handlePollingUnitStatusUpdate(payload);
-    });
-
-    // ✅ New polling unit added
-    newSocket.on('polling-unit-added', (payload) => {
-      console.log('📊 PollingUnitsTab: New polling unit:', payload);
-      handlePollingUnitAdded(payload);
-    });
-
-    // ✅ Polling unit updated
-    newSocket.on('polling-unit-updated', (payload) => {
-      console.log('📊 PollingUnitsTab: Polling unit updated:', payload);
-      handlePollingUnitUpdated(payload);
-    });
-
-    // ✅ Polling unit removed
-    newSocket.on('polling-unit-removed', (payload) => {
-      console.log('📊 PollingUnitsTab: Polling unit removed:', payload);
-      handlePollingUnitRemoved(payload);
-    });
-
-    // ✅ Results submitted
-    newSocket.on('result-submitted', (payload) => {
-      console.log('📊 PollingUnitsTab: Result submitted:', payload);
-      handleResultSubmitted(payload);
-    });
-
-    // ✅ Full data refresh
-    newSocket.on('polling-units-data-refresh', (payload) => {
-      console.log('🔄 PollingUnitsTab: Data refresh:', payload);
-      if (payload.pollingUnits) {
-        setPollingUnits(payload.pollingUnits.map(normalizeUnit));
-      }
-    });
-
-    setSocket(newSocket);
-  }, [targetWardId, user?.id, user?.role, user?.name]);
+    return () => {
+      unsubConnection();
+      unsubMessages();
+    };
+  }, [targetWardId, isMyWards, user?.assignedWardIds, user?.id, user?.role, user?.name]);
 
   // ✅ Handle polling unit status update
   const handlePollingUnitStatusUpdate = (payload: any) => {
@@ -309,8 +247,8 @@ export function PollingUnitsTab({ wardId }: PollingUnitsTabProps) {
     }
 
     // If Socket.IO is connected, request data via socket
-    if (socket && isConnected && !isMyWards) {
-      socket.emit('request-polling-units-data', {
+    if (getSocket()?.connected && !isMyWards) {
+      sendSocketMessage('request-polling-units-data', {
         wardId: targetWardId,
       });
 
@@ -379,55 +317,18 @@ export function PollingUnitsTab({ wardId }: PollingUnitsTabProps) {
     }
   };
 
-  // ✅ Setup Socket.IO
+  // ✅ Initial load and shared socket listeners
   useEffect(() => {
     if (targetWardId) {
       fetchPollingUnits();
-      setupSocket();
     }
-
-    return () => {
-      if (socket) {
-        socket.disconnect();
-      }
-    };
   }, [targetWardId]);
 
-  // ✅ Auto-reconnect when network/tab comes back online
-  useEffect(() => {
-    const tryReconnect = () => {
-      if (!isConnected && targetWardId) {
-        console.log('🔁 Attempting auto-reconnect (online/focus/visibility)');
-        setupSocket();
-        fetchPollingUnits(true);
-      }
-    };
-
-    const handleOnline = () => tryReconnect();
-    const handleFocus = () => tryReconnect();
-    const handleVisibility = () => {
-      if (document.visibilityState === 'visible') {
-        tryReconnect();
-      }
-    };
-
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('focus', handleFocus);
-    document.addEventListener('visibilitychange', handleVisibility);
-
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('focus', handleFocus);
-      document.removeEventListener('visibilitychange', handleVisibility);
-    };
-  }, [isConnected, targetWardId, setupSocket]);
+  useEffect(() => setupSocket(), [setupSocket]);
 
   // ✅ Reconnect handler
   const handleReconnect = () => {
-    if (socket) {
-      socket.disconnect();
-    }
-    setupSocket();
+    getSocket()?.connect();
     fetchPollingUnits(true);
   };
 
