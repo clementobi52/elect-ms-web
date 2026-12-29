@@ -115,7 +115,11 @@ export function LgaAgentsMap({ wardId, height = 'calc(100vh - 340px)', refreshKe
       setPollingUnits(units);
       setAgents(mappedAgents);
       setAssignedWardIds(data.scope?.wardIds || user?.assignedWardIds || []);
-      setLgaBoundary(data.lgaBoundary || null);
+      setLgaBoundary((prev: any) =>
+        JSON.stringify(prev) === JSON.stringify(data.lgaBoundary || null)
+          ? prev
+          : (data.lgaBoundary || null)
+      );
       setLgaName(data.lga?.name || '');
       if (wardId && wardId !== 'my-wards') {
         setWardLabel(wardNames.get(wardId) || 'Selected Ward');

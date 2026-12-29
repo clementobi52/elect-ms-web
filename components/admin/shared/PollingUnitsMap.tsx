@@ -1,7 +1,7 @@
 // components/admin/shared/PollingUnitsMap.tsx
 "use client";
 
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import mapboxgl from 'mapbox-gl';
 // @ts-ignore: side-effect import for Mapbox GL CSS without type declarations
 import 'mapbox-gl/dist/mapbox-gl.css';
@@ -144,6 +144,7 @@ export function PollingUnitsMap({
   const markers = useRef<mapboxgl.Marker[]>([]);
   const hasFitted = useRef(false);
   const lastUnitKey = useRef<string>('');
+  const lastBoundaryKey = useRef<string>('');
   const [mapReady, setMapReady] = useState(false);
   const [currentStyle, setCurrentStyle] = useState<MapStyleKey>('satellite');
   const [showUnits, setShowUnits] = useState(true);
@@ -154,12 +155,15 @@ export function PollingUnitsMap({
     () => role !== 'lga' || pollingUnits.length + agents.length <= 120
   );
 
-  const unitsWithCoords = pollingUnits.filter(u => hasCoords(u.location));
-  const agentsWithCoords = agents.filter(a => hasCoords(a.lastKnownLocation));
+  const unitsWithCoords = useMemo(() => pollingUnits.filter(u => hasCoords(u.location)), [pollingUnits]);
+  const agentsWithCoords = useMemo(() => agents.filter(a => hasCoords(a.lastKnownLocation)), [agents]);
 
-  const visibleAgents = onlineOnly
-    ? agentsWithCoords.filter(a => (a.status || '').toLowerCase() === 'online')
-    : agentsWithCoords;
+  const visibleAgents = useMemo(
+    () => onlineOnly
+      ? agentsWithCoords.filter(a => (a.status || '').toLowerCase() === 'online')
+      : agentsWithCoords,
+    [onlineOnly, agentsWithCoords]
+  );
 
   const clearMarkers = useCallback(() => {
     markers.current.forEach(m => m.remove());
@@ -311,10 +315,14 @@ export function PollingUnitsMap({
     lastUnitKey.current = unitKey;
 
     const boundaryBounds = showBoundary ? getBoundaryBounds(boundaryGeoJson) : null;
-    if (boundaryBounds) {
+    const boundaryKey = boundaryBounds ? boundaryBounds.toArray().flat().join(',') : '';
+    const boundaryChanged = boundaryKey !== lastBoundaryKey.current;
+    lastBoundaryKey.current = boundaryKey;
+
+    if (boundaryBounds && (!hasFitted.current || boundaryChanged)) {
       map.current.fitBounds(boundaryBounds, { padding: 60, maxZoom: 14 });
       hasFitted.current = true;
-    } else if ((!hasFitted.current || unitsChanged) && allPoints.length > 0) {
+    } else if (!boundaryBounds && (!hasFitted.current || unitsChanged) && allPoints.length > 0) {
       if (allPoints.length > 1) {
         const bounds = new mapboxgl.LngLatBounds();
         allPoints.forEach(p => bounds.extend(p));
