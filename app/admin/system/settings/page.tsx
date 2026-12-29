@@ -693,7 +693,7 @@ export default function AdminSettingsPage() {
 
         {/* Tabs */}
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-1 lg:grid-cols-5 gap-1">
+          <TabsList className="grid w-full grid-cols-2 lg:grid-cols-5 gap-1">
             <TabsTrigger value="general" className="flex items-center gap-2">
               <Settings className="h-4 w-4" />
               <span className="hidden sm:inline">General</span>
@@ -1101,7 +1101,7 @@ export default function AdminSettingsPage() {
               </CardHeader>
               <CardContent className="space-y-6">
                 {/* System Stats Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   <div className="p-4 bg-muted rounded-lg">
                     <p className="text-sm text-muted-foreground">Node Version</p>
                     <p className="text-lg font-bold">{systemInfo.nodeVersion}</p>
@@ -1172,7 +1172,7 @@ export default function AdminSettingsPage() {
                 {/* Data Stats */}
                 <div className="pt-4 border-t">
                   <h4 className="font-medium mb-3">Data Statistics</h4>
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                     <div className="text-center p-3 bg-blue-50 rounded-lg">
                       <p className="text-2xl font-bold text-blue-600">{systemInfo.totalUsers}</p>
                       <p className="text-xs text-muted-foreground">Total Users</p>

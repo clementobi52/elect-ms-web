@@ -256,7 +256,7 @@ export default function ZoneAnalyticsPage() {
           subtitle={`Comprehensive analytics and insights for your ${scopeNoun.toLowerCase()}`}
         />
         <div className="flex-1 container p-4 md:p-6 space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[...Array(4)].map((_, i) => (
               <Skeleton key={i} className="h-24 rounded-lg" />
             ))}
@@ -319,7 +319,7 @@ export default function ZoneAnalyticsPage() {
 
       <div className="flex-1 container p-4 md:p-6 space-y-6">
         {/* Overview Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-4 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-4">
           <Card>
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
@@ -394,7 +394,7 @@ export default function ZoneAnalyticsPage() {
         </div>
 
         {/* Progress and Additional Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
           <Card>
             <CardContent className="p-4">
               <div className="flex items-center justify-between">

@@ -128,13 +128,13 @@ export const searchPollingUnits = async (
 /**
  * Search wards with server-side filtering.
  *
- * `scope.zoneId` narrows the results, so the Role & Assignment cascade (pick a
- * zone, then a ward inside it) hits the same endpoint as the walk-anywhere
- * search. getAllWards accepts zoneId.
+ * `scope.zoneId`/`scope.lgaId` narrow the results, so the Role & Assignment
+ * cascade (zone -> LGA -> ward) hits the same endpoint as the walk-anywhere
+ * search.
  */
 export const searchWards = async (
   search: string,
-  scope?: { zoneId?: string; limit?: number }
+  scope?: { zoneId?: string; lgaId?: string; limit?: number }
 ): Promise<PollingUnitOption[]> => {
   try {
     const token = apiClient.getAuthToken();
@@ -150,6 +150,9 @@ export const searchWards = async (
     }
     if (scope?.zoneId) {
       params.append('zoneId', scope.zoneId);
+    }
+    if (scope?.lgaId) {
+      params.append('lgaId', scope.lgaId);
     }
     
     const url = `${API_BASE_URL}/admin/system/wards?${params.toString()}`;

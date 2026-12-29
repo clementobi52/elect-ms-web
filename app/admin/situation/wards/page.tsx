@@ -621,7 +621,7 @@ export default function SituationRoomWardsPage() {
           subtitle="Viewing all wards across all zones"
         />
         <div className="flex-1 container p-4 md:p-6 space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[...Array(4)].map((_, i) => (
               <Skeleton key={i} className="h-24 rounded-lg" />
             ))}
@@ -713,7 +713,7 @@ export default function SituationRoomWardsPage() {
         )}
 
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
           <Card className="bg-gradient-to-br from-blue-50 to-blue-100/50 border-blue-200">
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
@@ -850,7 +850,7 @@ export default function SituationRoomWardsPage() {
 
           {/* Filter Panel */}
           {showFilters && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-muted rounded-lg">
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-4 p-4 bg-muted rounded-lg">
               <div>
                 <Label className="text-xs text-muted-foreground">Zone</Label>
                 <select
@@ -1156,7 +1156,7 @@ export default function SituationRoomWardsPage() {
               {selectedWard && (
                 <div className="space-y-4 py-4">
                   {/* Summary Cards */}
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                     <div className="p-3 bg-blue-50 rounded-lg">
                       <p className="text-xs text-blue-600">Polling Units</p>
                       <p className="text-xl font-bold text-blue-700">{formatNumber(selectedWard.pollingUnits)}</p>
@@ -1205,7 +1205,7 @@ export default function SituationRoomWardsPage() {
                   {/* Results Breakdown */}
                   <div className="p-4 bg-muted rounded-lg">
                     <Label className="text-muted-foreground">Results Breakdown</Label>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-2">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mt-2">
                       <div>
                         <p className="text-xs text-muted-foreground">Total</p>
                         <p className="text-lg font-bold">{formatNumber(selectedWard.results?.total || 0)}</p>

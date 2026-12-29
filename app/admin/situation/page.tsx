@@ -438,7 +438,7 @@ export default function SituationRoomDashboard() {
         subtitle="Loading real-time data..."
       />
         <div className="flex-1 space-y-6 p-4 sm:p-6">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[1,2,3,4].map(i => (
               <Card key={i}>
                 <CardContent className="pt-6">
@@ -881,7 +881,7 @@ export default function SituationRoomDashboard() {
 
                     <div className="pt-4 border-t">
                       <h4 className="text-sm font-medium mb-2">Status Summary</h4>
-                      <div className="grid grid-cols-1 gap-2 text-center text-xs sm:grid-cols-3">
+                      <div className="grid grid-cols-2 gap-2 text-center text-xs sm:grid-cols-3">
                         <div>
                           <div className="font-bold">{safeIncidents.filter(i => i?.status === 'pending').length}</div>
                           <div className="text-muted-foreground">Pending</div>
@@ -904,7 +904,7 @@ export default function SituationRoomDashboard() {
         </Tabs>
 
         {/* Live Activity Feed and Vote Summary */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
           {/* Live Activity Feed */}
           <div className="min-w-0 lg:col-span-1">
             <Card className="flex h-[500px] flex-col">
@@ -967,7 +967,7 @@ export default function SituationRoomDashboard() {
               </CardHeader>
               <CardContent>
                 {votesSummary && votesSummary.length > 0 ? (
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     {votesSummary.map((item, idx) => (
                       <div key={idx} className="p-4 border rounded-lg bg-white">
                         <div className="flex items-center justify-between mb-2">

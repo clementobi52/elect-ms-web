@@ -202,7 +202,7 @@ export default function ZoneIncidentsPage() {
           subtitle={`Manage incidents across all wards in your ${scopeNoun.toLowerCase()}`}
         />
         <div className="flex-1 container p-4 md:p-6 space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
             {[...Array(6)].map((_, i) => (
               <Skeleton key={i} className="h-24 rounded-lg" />
             ))}
@@ -264,7 +264,7 @@ export default function ZoneIncidentsPage() {
 
       <div className="flex-1 container p-4 md:p-6 space-y-6">
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
           <Card>
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
@@ -351,7 +351,7 @@ export default function ZoneIncidentsPage() {
         </div>
 
         {/* Severity Breakdown */}
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <div className="flex items-center gap-2 p-2 bg-red-50 rounded-lg">
             <span className="w-3 h-3 rounded-full bg-red-500"></span>
             <span className="text-sm">Critical: {stats.critical || 0}</span>
@@ -398,7 +398,7 @@ export default function ZoneIncidentsPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
               <div>
                 <p className="text-sm text-muted-foreground">Total Incidents</p>
                 <p className="text-xl font-bold">{stats.total || 0}</p>

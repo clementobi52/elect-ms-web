@@ -710,7 +710,7 @@ export default function ZonePollingUnitsPage() {
           subtitle={isSituationRoom ? "Viewing polling units across all zones" : "Manage polling units across all wards in your zone"}
         />
         <div className="flex-1 container min-w-0 p-4 sm:p-6 space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[...Array(4)].map((_, i) => (
               <Skeleton key={i} className="h-24 rounded-lg" />
             ))}
@@ -804,7 +804,7 @@ export default function ZonePollingUnitsPage() {
         )}
 
         {/* ✅ Stats Cards - Now showing real stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
           <Card className="bg-gradient-to-br from-blue-50 to-blue-100/50 border-blue-200">
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
@@ -994,7 +994,7 @@ export default function ZonePollingUnitsPage() {
 
           {/* Enhanced Filter Panel */}
           {showFilters && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 p-4 bg-muted rounded-lg">
+            <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 p-4 bg-muted rounded-lg">
               <div>
                 <Label className="text-xs text-muted-foreground">Agent Status</Label>
                 <select

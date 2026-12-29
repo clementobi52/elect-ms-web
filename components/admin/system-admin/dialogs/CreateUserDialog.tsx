@@ -69,10 +69,11 @@ export const CreateUserDialog: React.FC<CreateUserDialogProps> = ({
   const [selectedPollingUnitName, setSelectedPollingUnitName] = useState<string>('');
   const [selectedWardName, setSelectedWardName] = useState<string>('');
   // Cascade filters for the Role & Assignment section. They narrow where the
-  // assignment picker searches: a zone narrows the wards, a ward (in turn)
-  // narrows the polling units. They are orthogonal to the assignment itself -
-  // choosing a polling unit still auto-detects its ward and zone.
+  // assignment picker searches: zone -> LGA -> ward -> polling unit. They are
+  // orthogonal to the assignment itself - choosing a polling unit still
+  // auto-detects its ward and zone.
   const [filterZoneId, setFilterZoneId] = useState('');
+  const [filterLgaId, setFilterLgaId] = useState('');
   const [filterWardId, setFilterWardId] = useState('');
   const [filterStateId, setFilterStateId] = useState('');
   const [formData, setFormData] = useState({
@@ -113,6 +114,7 @@ export const CreateUserDialog: React.FC<CreateUserDialogProps> = ({
       setSelectedPollingUnitName('');
       setSelectedWardName('');
       setFilterZoneId('');
+      setFilterLgaId('');
       setFilterWardId('');
       setFilterStateId('');
     }
@@ -242,8 +244,18 @@ export const CreateUserDialog: React.FC<CreateUserDialogProps> = ({
 
   const handleZoneFilterChange = (zoneId: string) => {
     setFilterZoneId(zoneId);
+    setFilterLgaId('');
     setFilterWardId('');
     // A changed filter invalidates whatever was picked under the old one.
+    setFormData(prev => ({ ...prev, pollingUnitId: '', wardId: '', zoneId: '' }));
+    setAutoDetectedWard(null);
+    setAutoDetectedZone(null);
+    setSelectedPollingUnitName('');
+  };
+
+  const handleLgaFilterChange = (lgaId: string) => {
+    setFilterLgaId(lgaId);
+    setFilterWardId('');
     setFormData(prev => ({ ...prev, pollingUnitId: '', wardId: '', zoneId: '' }));
     setAutoDetectedWard(null);
     setAutoDetectedZone(null);
@@ -405,6 +417,7 @@ export const CreateUserDialog: React.FC<CreateUserDialogProps> = ({
     setSelectedPollingUnitName('');
     setSelectedWardName('');
     setFilterZoneId('');
+    setFilterLgaId('');
     setFilterWardId('');
     setFilterStateId('');
   };
@@ -629,12 +642,32 @@ export const CreateUserDialog: React.FC<CreateUserDialogProps> = ({
                       fetchOptions={searchZones}
                       placeholder="All zones"
                       searchPlaceholder="Type to search..."
-                      emptyMessage="No states found"
+                      emptyMessage="No zones found"
                       className="mt-1"
                       initialOptions={zones.slice(0, 20)}
                     />
                     <p className="text-xs text-gray-400 mt-1">
-                      Optional - narrows the ward and polling unit lists below
+                      Optional - narrows the LGA, ward and polling unit lists below
+                    </p>
+                  </div>
+
+                  {/* LGA filter */}
+                  <div>
+                    <Label className="text-xs font-medium text-gray-600 flex items-center gap-1">
+                      <Map className="h-3.5 w-3.5" />
+                      Filter by LGA
+                    </Label>
+                    <SearchableSelectServer
+                      value={filterLgaId}
+                      onChange={handleLgaFilterChange}
+                      fetchOptions={searchLgas}
+                      placeholder="All LGAs"
+                      searchPlaceholder="Type to search..."
+                      emptyMessage="No LGAs found"
+                      className="mt-1"
+                    />
+                    <p className="text-xs text-gray-400 mt-1">
+                      Optional - narrows the ward list below
                     </p>
                   </div>
 
@@ -648,8 +681,8 @@ export const CreateUserDialog: React.FC<CreateUserDialogProps> = ({
                       value={filterWardId}
                       onChange={handleWardFilterChange}
                       fetchOptions={searchWards}
-                      fetchParams={filterZoneId ? { zoneId: filterZoneId } : undefined}
-                      placeholder={filterZoneId ? 'Select a ward in zone...' : 'All wards'}
+                      fetchParams={filterLgaId ? { lgaId: filterLgaId } : (filterZoneId ? { zoneId: filterZoneId } : undefined)}
+                      placeholder={filterLgaId ? 'Select a ward in LGA...' : (filterZoneId ? 'Select a ward in zone...' : 'All wards')}
                       searchPlaceholder="Type to search..."
                       emptyMessage="No wards found"
                       className="mt-1"
@@ -921,7 +954,7 @@ export const CreateUserDialog: React.FC<CreateUserDialogProps> = ({
                           value={formData.wardId}
                           onChange={(value) => setFormData({ ...formData, wardId: value })}
                           fetchOptions={searchWards}
-                          fetchParams={filterZoneId ? { zoneId: filterZoneId } : undefined}
+                          fetchParams={filterLgaId ? { lgaId: filterLgaId } : (filterZoneId ? { zoneId: filterZoneId } : undefined)}
                           placeholder="Search ward..."
                           searchPlaceholder="Type to search..."
                           emptyMessage="No wards found"
@@ -937,9 +970,9 @@ export const CreateUserDialog: React.FC<CreateUserDialogProps> = ({
                           value={formData.zoneId}
                           onChange={(value) => setFormData({ ...formData, zoneId: value })}
                           fetchOptions={searchZones}
-                          placeholder="Search state..."
+                          placeholder="Search zone..."
                           searchPlaceholder="Type to search..."
-                          emptyMessage="No states found"
+                          emptyMessage="No zones found"
                           className="mt-0.5"
                           initialOptions={zones.slice(0, 20)}
                         />

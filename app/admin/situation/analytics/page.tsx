@@ -372,7 +372,7 @@ export default function SituationRoomAnalyticsPage() {
           subtitle="Viewing analytics and insights"
         />
         <div className="flex-1 container p-4 md:p-6 space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {[...Array(6)].map((_, i) => (
               <Skeleton key={i} className="h-24 rounded-lg" />
             ))}
@@ -513,7 +513,7 @@ export default function SituationRoomAnalyticsPage() {
           {/* Overview Tab */}
           <TabsContent value="overview" className="space-y-4">
             {/* Key Metrics */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
               <Card className="bg-gradient-to-br from-blue-50 to-blue-100/50 border-blue-200">
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between">
@@ -753,7 +753,7 @@ export default function SituationRoomAnalyticsPage() {
               </CardHeader>
               <CardContent>
                 {data.distribution.incidentsByZone.length > 0 ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-3">
                     {data.distribution.incidentsByZone.map((item) => (
                       <div key={item.zone} className="flex items-center justify-between p-3 border rounded-lg">
                         <div>

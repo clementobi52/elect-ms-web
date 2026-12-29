@@ -688,7 +688,7 @@ export default function AdminWardsPage() {
 
           {/* Filter Panel */}
           {showFilters && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 bg-muted rounded-lg">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 p-4 bg-muted rounded-lg">
               <div>
                 <Label className="text-xs text-muted-foreground">Zone</Label>
                 <select
