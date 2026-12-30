@@ -32,6 +32,7 @@ interface Agent {
   resultsSubmitted?: number;
   status?: 'Online' | 'Offline';
   lastActive?: string;
+  locationSource?: 'active' | 'passive' | null;
 }
 
 export function useAgents(options?: {
@@ -139,7 +140,13 @@ export function useAgents(options?: {
           };
         });
 
-        setAgents(processedAgents);
+        setAgents(prev => {
+          const prevSources = new Map(prev.map(a => [a.id, a.locationSource]));
+          return processedAgents.map((a: Agent) => ({
+            ...a,
+            locationSource: prevSources.get(a.id) ?? null,
+          }));
+        });
         setError(null);
         
         if (showToastMessage) {
@@ -264,6 +271,10 @@ export function useAgents(options?: {
                 ...agent,
                 status: 'Online',
                 updatedAt: data.timestamp ?? agent.updatedAt,
+                locationSource:
+                  data.source === 'active' || data.source === 'passive'
+                    ? data.source
+                    : agent.locationSource,
                 lastKnownLocation:
                   lat !== undefined && lng !== undefined
                     ? { latitude: lat, longitude: lng }

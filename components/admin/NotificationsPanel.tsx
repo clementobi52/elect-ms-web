@@ -25,6 +25,7 @@ interface LocationNotification {
   id: string;
   event: string;
   severity: 'critical' | 'warning' | 'info' | 'good';
+  source?: 'active' | 'passive';
   message: string;
   timestamp: string;
   agent: {
@@ -123,23 +124,30 @@ export function NotificationsPanel({ wardId, userId, userRole }: NotificationsPa
       
       setNotifications(prev => [newNotification, ...prev].slice(0, 50));
       setUnreadCount(prev => prev + 1);
-      
+
+      const sourceLabel =
+        notification.source === 'active'
+          ? 'Active in app'
+          : notification.source === 'passive'
+            ? 'Background GPS'
+            : null;
+
       if (notification.severity === 'critical') {
         toast({
-          title: "🚨 Critical Alert",
+          title: sourceLabel ? `🚨 Critical Alert · ${sourceLabel}` : "🚨 Critical Alert",
           description: notification.message,
           variant: "destructive",
           duration: 10000,
         });
       } else if (notification.severity === 'warning') {
         toast({
-          title: "⚠️ Warning",
+          title: sourceLabel ? `⚠️ Warning · ${sourceLabel}` : "⚠️ Warning",
           description: notification.message,
           duration: 8000,
         });
       } else if (notification.severity === 'good') {
         toast({
-          title: "✅ Agent Check-in",
+          title: sourceLabel ? `✅ Agent Check-in · ${sourceLabel}` : "✅ Agent Check-in",
           description: notification.message,
           duration: 5000,
         });
@@ -500,6 +508,21 @@ export function NotificationsPanel({ wardId, userId, userRole }: NotificationsPa
                     <p className="text-sm text-muted-foreground line-clamp-2">
                       {getNotificationMessage(notification)}
                     </p>
+                    {'source' in notification && (notification.source === 'active' || notification.source === 'passive') && (
+                      <div className="mt-1">
+                        <Badge
+                          variant="outline"
+                          className={cn(
+                            'text-[11px] px-1.5 py-0 font-normal',
+                            notification.source === 'active'
+                              ? 'bg-green-50 text-green-700 border-green-200'
+                              : 'bg-slate-100 text-slate-700 border-slate-300'
+                          )}
+                        >
+                          {notification.source === 'active' ? 'Active in app' : 'Background GPS'}
+                        </Badge>
+                      </div>
+                    )}
                     {'agent' in notification && notification.agent && (
                       <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
                         <User className="h-3 w-3" />

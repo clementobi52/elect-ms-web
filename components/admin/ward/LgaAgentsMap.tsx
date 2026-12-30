@@ -128,7 +128,13 @@ export function LgaAgentsMap({ wardId, height = 'calc(100vh - 340px)', refreshKe
       });
 
       setPollingUnits(units);
-      setAgents(mappedAgents);
+      setAgents(prev => {
+        const prevSources = new Map(prev.map(a => [a.id, a.locationSource]));
+        return mappedAgents.map(a => ({
+          ...a,
+          locationSource: prevSources.get(a.id) ?? null,
+        }));
+      });
       setAssignedWardIds(data.scope?.wardIds || user?.assignedWardIds || []);
       setLgaBoundary((prev: any) =>
         JSON.stringify(prev) === JSON.stringify(data.lgaBoundary || null)
@@ -191,8 +197,31 @@ export function LgaAgentsMap({ wardId, height = 'calc(100vh - 340px)', refreshKe
     const unsubConnection = onConnectionChange((connected) => {
       if (connected) joinRooms();
     });
-    const unsubMessages = onSocketMessage((event) => {
-      if (MAP_SOCKET_EVENTS.has(event)) scheduleMapRefresh();
+    const unsubMessages = onSocketMessage((event, data) => {
+      if (MAP_SOCKET_EVENTS.has(event)) {
+        scheduleMapRefresh();
+      } else if (event === 'agent-location-update' && data?.agentId) {
+        setAgents(prev =>
+          prev.map(agent => {
+            if (agent.id !== data.agentId) return agent;
+            const lat = toCoord(data.lastKnownLatitude ?? data.latitude);
+            const lng = toCoord(data.lastKnownLongitude ?? data.longitude);
+            return {
+              ...agent,
+              status: 'Online',
+              lastActive: 'Just now',
+              locationSource:
+                data.source === 'active' || data.source === 'passive'
+                  ? data.source
+                  : agent.locationSource,
+              lastKnownLocation:
+                lat !== undefined && lng !== undefined
+                  ? { latitude: lat, longitude: lng }
+                  : agent.lastKnownLocation,
+            };
+          })
+        );
+      }
     });
 
     joinRooms();

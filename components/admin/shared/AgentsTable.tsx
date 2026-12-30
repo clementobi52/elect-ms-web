@@ -28,6 +28,7 @@ interface Agent {
   resultsSubmitted?: number;
   status?: 'Online' | 'Offline';
   lastActive?: string;
+  locationSource?: 'active' | 'passive' | null;
 }
 
 interface AgentsTableProps {
@@ -189,13 +190,27 @@ export function AgentsTable({
                     {showWard && <TableCell data-label="Ward" className="min-w-0 break-words">{agent.wardName || agent.wardId || 'Unknown'}</TableCell>}
                     {showZone && <TableCell data-label="Zone" className="min-w-0 break-words">{agent.zoneName || agent.zoneId || 'Unknown'}</TableCell>}
                     <TableCell data-label="Status">
-                      <Badge 
-                        variant={agent.status === 'Online' ? 'default' : 'secondary'}
-                        className={agent.status === 'Online' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}
-                      >
-                        <span className={`mr-1 h-2 w-2 rounded-full inline-block ${agent.status === 'Online' ? 'bg-green-600 animate-pulse' : 'bg-gray-500'}`} />
-                        {agent.status}
-                      </Badge>
+                      <div className="flex flex-col items-start gap-1">
+                        <Badge 
+                          variant={agent.status === 'Online' ? 'default' : 'secondary'}
+                          className={agent.status === 'Online' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}
+                        >
+                          <span className={`mr-1 h-2 w-2 rounded-full inline-block ${agent.status === 'Online' ? 'bg-green-600 animate-pulse' : 'bg-gray-500'}`} />
+                          {agent.status}
+                        </Badge>
+                        {agent.status === 'Online' && (agent.locationSource === 'active' || agent.locationSource === 'passive') && (
+                          <Badge
+                            variant="outline"
+                            className={`text-[10px] px-1.5 py-0 font-normal ${
+                              agent.locationSource === 'active'
+                                ? 'bg-green-50 text-green-700 border-green-200'
+                                : 'bg-slate-100 text-slate-700 border-slate-300'
+                            }`}
+                          >
+                            {agent.locationSource === 'active' ? 'Active in app' : 'Background GPS'}
+                          </Badge>
+                        )}
+                      </div>
                     </TableCell>
                     <TableCell data-label="Last Active" className="text-sm text-muted-foreground">
                       {agent.lastActive}

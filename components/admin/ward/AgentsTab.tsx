@@ -71,6 +71,7 @@ interface Agent {
   resultsSubmitted?: number;
   status: "Online" | "Offline";
   lastActive?: string;
+  locationSource?: 'active' | 'passive' | null;
   locationReconciledBy?: string;
   locationReconciledAt?: string;
 }
@@ -119,7 +120,13 @@ export function AgentsTab({ wardId }: AgentsTabProps) {
             lastActive: isOnline ? 'Just now' : agent.lastActive || 'Offline'
           };
         });
-        setAgents(processedAgents);
+        setAgents(prev => {
+          const prevSources = new Map(prev.map(a => [a.id, a.locationSource]));
+          return processedAgents.map((a: Agent) => ({
+            ...a,
+            locationSource: prevSources.get(a.id) ?? null,
+          }));
+        });
         
         // Show toast for status changes
         const onlineAgents = processedAgents.filter((a: Agent) => a.status === 'Online');
@@ -156,9 +163,35 @@ export function AgentsTab({ wardId }: AgentsTabProps) {
       }
     };
 
+    const handleAgentLocationUpdate = (data: any) => {
+      if (!data || !data.agentId) return;
+      setAgents(prev =>
+        prev.map(agent => {
+          if (agent.id !== data.agentId) return agent;
+          const lat = Number(data.lastKnownLatitude ?? data.latitude);
+          const lng = Number(data.lastKnownLongitude ?? data.longitude);
+          const hasCoords = Number.isFinite(lat) && Number.isFinite(lng);
+          return {
+            ...agent,
+            status: 'Online',
+            lastActive: 'Just now',
+            updatedAt: data.timestamp || new Date().toISOString(),
+            locationSource:
+              data.source === 'active' || data.source === 'passive'
+                ? data.source
+                : agent.locationSource,
+            lastKnownLocation: hasCoords
+              ? { latitude: lat, longitude: lng }
+              : agent.lastKnownLocation,
+          };
+        })
+      );
+    };
+
     if (socket) {
       socket.on('ward-data-update', handleWardDataUpdate);
       socket.on('agent-status-update', handleAgentStatusUpdate);
+      socket.on('agent-location-update', handleAgentLocationUpdate);
       
       // Check connection status
       setIsConnected(socket.connected);
@@ -171,6 +204,7 @@ export function AgentsTab({ wardId }: AgentsTabProps) {
       if (socket) {
         socket.off('ward-data-update', handleWardDataUpdate);
         socket.off('agent-status-update', handleAgentStatusUpdate);
+        socket.off('agent-location-update', handleAgentLocationUpdate);
       }
     };
   }, [targetWardId, toast]);
@@ -259,7 +293,13 @@ export function AgentsTab({ wardId }: AgentsTabProps) {
         };
       });
 
-      setAgents(processedAgents);
+      setAgents(prev => {
+        const prevSources = new Map(prev.map(a => [a.id, a.locationSource]));
+        return processedAgents.map((a: Agent) => ({
+          ...a,
+          locationSource: prevSources.get(a.id) ?? null,
+        }));
+      });
 
       if (showToast) {
         toast({
@@ -553,25 +593,39 @@ export function AgentsTab({ wardId }: AgentsTabProps) {
                     </TableCell>
                     <TableCell data-label="Polling Unit">{agent.pollingUnitName}</TableCell>
                     <TableCell data-label="Status">
-                      <Badge
-                        variant={
-                          agent.status === "Online" ? "default" : "secondary"
-                        }
-                        className={
-                          agent.status === "Online"
-                            ? "bg-green-100 text-green-800"
-                            : "bg-gray-100 text-gray-800"
-                        }
-                      >
-                        <span
-                          className={`mr-1 h-2 w-2 rounded-full inline-block ${
+                      <div className="flex flex-col items-start gap-1">
+                        <Badge
+                          variant={
+                            agent.status === "Online" ? "default" : "secondary"
+                          }
+                          className={
                             agent.status === "Online"
-                              ? "bg-green-600 animate-pulse"
-                              : "bg-gray-500"
-                          }`}
-                        />
-                        {agent.status}
-                      </Badge>
+                              ? "bg-green-100 text-green-800"
+                              : "bg-gray-100 text-gray-800"
+                          }
+                        >
+                          <span
+                            className={`mr-1 h-2 w-2 rounded-full inline-block ${
+                              agent.status === "Online"
+                                ? "bg-green-600 animate-pulse"
+                                : "bg-gray-500"
+                            }`}
+                          />
+                          {agent.status}
+                        </Badge>
+                        {agent.status === "Online" && (agent.locationSource === 'active' || agent.locationSource === 'passive') && (
+                          <Badge
+                            variant="outline"
+                            className={`text-[10px] px-1.5 py-0 font-normal ${
+                              agent.locationSource === 'active'
+                                ? 'bg-green-50 text-green-700 border-green-200'
+                                : 'bg-slate-100 text-slate-700 border-slate-300'
+                            }`}
+                          >
+                            {agent.locationSource === 'active' ? 'Active in app' : 'Background GPS'}
+                          </Badge>
+                        )}
+                      </div>
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground" data-label="Last Active">
                       {agent.lastActive}

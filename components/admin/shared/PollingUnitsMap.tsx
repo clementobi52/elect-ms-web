@@ -43,6 +43,7 @@ export interface MapAgent {
   zoneName?: string;
   status?: string;
   lastActive?: string;
+  locationSource?: 'active' | 'passive' | null;
   lastKnownLocation?: { latitude: number; longitude: number } | null;
 }
 
@@ -272,6 +273,7 @@ export function PollingUnitsMap({
             <h3 style="font-weight:bold; margin-bottom:6px; color:#111;">${agent.name}</h3>
             <div style="font-size:12px; color:#555; border-top:1px solid #e5e7eb; padding-top:6px;">
               <div><strong>Status:</strong> <span style="color:${color}">${agent.status || 'Offline'}</span></div>
+              ${agent.locationSource ? `<div><strong>Location source:</strong> ${agent.locationSource === 'active' ? 'Active in app' : 'Background GPS'}</div>` : ''}
               ${agent.pollingUnitName ? `<div><strong>Polling Unit:</strong> ${agent.pollingUnitName}</div>` : ''}
               ${agent.wardName ? `<div><strong>Ward:</strong> ${agent.wardName}</div>` : ''}
               ${agent.lastActive ? `<div><strong>Last active:</strong> ${agent.lastActive}</div>` : ''}
