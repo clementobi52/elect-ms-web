@@ -266,13 +266,18 @@ export function PollingUnitsMap({
         const lat = Number(agent.lastKnownLocation!.latitude);
         const lng = Number(agent.lastKnownLocation!.longitude);
         const online = (agent.status || '').toLowerCase() === 'online';
-        const color = online ? '#16a34a' : '#f97316';
+        const statusColor = online ? '#16a34a' : '#dc2626';
+        const pinColor = !online
+          ? '#dc2626'
+          : agent.locationSource === 'passive'
+            ? '#eab308'
+            : '#16a34a';
 
         const popup = new mapboxgl.Popup({ offset: 22 }).setHTML(`
           <div style="padding:10px; min-width:200px; max-width:280px;">
             <h3 style="font-weight:bold; margin-bottom:6px; color:#111;">${agent.name}</h3>
             <div style="font-size:12px; color:#555; border-top:1px solid #e5e7eb; padding-top:6px;">
-              <div><strong>Status:</strong> <span style="color:${color}">${agent.status || 'Offline'}</span></div>
+              <div><strong>Status:</strong> <span style="color:${statusColor}">${agent.status || 'Offline'}</span></div>
               ${agent.locationSource ? `<div><strong>Location source:</strong> ${agent.locationSource === 'active' ? 'Active in app' : 'Background GPS'}</div>` : ''}
               ${agent.pollingUnitName ? `<div><strong>Polling Unit:</strong> ${agent.pollingUnitName}</div>` : ''}
               ${agent.wardName ? `<div><strong>Ward:</strong> ${agent.wardName}</div>` : ''}
@@ -291,7 +296,7 @@ export function PollingUnitsMap({
         pin.style.height = '100%';
         pin.style.borderRadius = '50% 50% 50% 0';
         pin.style.transform = 'rotate(-45deg)';
-        pin.style.backgroundColor = color;
+        pin.style.backgroundColor = pinColor;
         pin.style.border = '2px solid white';
         pin.style.boxShadow = '0 3px 6px rgba(0,0,0,0.35)';
         el.appendChild(pin);
@@ -489,6 +494,23 @@ export function PollingUnitsMap({
               Names
             </Button>
           </div>
+          {showAgentLayer && (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+              <span className="font-medium text-foreground">Agent pins:</span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full inline-block" style={{ backgroundColor: '#16a34a' }} />
+                Active in app
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full inline-block" style={{ backgroundColor: '#eab308' }} />
+                Background GPS
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="h-2.5 w-2.5 rounded-full inline-block" style={{ backgroundColor: '#dc2626' }} />
+                Offline
+              </span>
+            </div>
+          )}
         </div>
       </CardHeader>
 
