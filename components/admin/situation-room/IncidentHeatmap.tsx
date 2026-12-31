@@ -362,8 +362,8 @@ export function IncidentHeatmap({
   const errorType = error ? getErrorType(error) : null;
 
   return (
-    <Card className="overflow-hidden">
-      <CardHeader className="border-b bg-white/50 backdrop-blur-sm">
+    <Card className={`overflow-hidden ${height === '100%' ? 'h-full flex flex-col' : ''}`}>
+      <CardHeader className="border-b bg-white/50 backdrop-blur-sm shrink-0">
         <div className="flex items-center justify-between">
           <div>
             <CardTitle>Incident Map</CardTitle>
@@ -481,7 +481,7 @@ export function IncidentHeatmap({
         )}
       </CardHeader>
 
-      <CardContent className="p-0 relative" style={{ height }}>
+      <CardContent className={`p-0 relative ${height === '100%' ? 'flex-1 min-h-0' : ''}`} style={height === '100%' ? undefined : { height }}>
         {loading && (
           <div className="absolute inset-0 flex items-center justify-center bg-white/80 z-10">
             <div className="flex flex-col items-center gap-2">

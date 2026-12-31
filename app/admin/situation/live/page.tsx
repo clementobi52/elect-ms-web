@@ -5,11 +5,13 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { IncidentHeatmap } from '@/components/admin/situation-room/IncidentHeatmap';
 import { incidentsApi, Incident, hasValidCoordinates } from '@/lib/api/incidents';
-import { getSocket, onSocketMessage, onConnectionChange } from '@/lib/socket-service';
+import { getSocket, onSocketMessage, onConnectionChange, sendSocketMessage } from '@/lib/socket-service';
 import { Loader2, Wifi, WifiOff, Activity } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { useAuth } from '@/lib/auth-context';
 
 export default function SituationRoomLivePage() {
+  const { user } = useAuth();
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [loading, setLoading] = useState(true);
   const [isConnected, setIsConnected] = useState(false);
@@ -112,12 +114,27 @@ export default function SituationRoomLivePage() {
 
     // Get socket instance
     const socket = getSocket();
+    if (socket?.connected) {
+      setIsConnected(true);
+      sendSocketMessage('join-situation-room', {
+        userId: user?.id,
+        role: user?.role,
+        userName: user?.name
+      });
+      sendSocketMessage('request-incidents', { userId: user?.id, situationRoom: true });
+    }
 
     // Connection status listener
     const unsubscribeConnection = onConnectionChange((connected) => {
       setIsConnected(connected);
       if (connected) {
         console.log('✅ WebSocket connected to situation room');
+        sendSocketMessage('join-situation-room', {
+          userId: user?.id,
+          role: user?.role,
+          userName: user?.name
+        });
+        sendSocketMessage('request-incidents', { userId: user?.id, situationRoom: true });
         // Re-fetch data on reconnect
         fetchIncidents();
       } else {
@@ -220,13 +237,15 @@ export default function SituationRoomLivePage() {
             </div>
           </div>
         ) : (
-          <IncidentHeatmap
-            incidents={incidents}
-            height="100%"
-            autoFetch={false}
-            showControls={true}
-            onError={(err) => console.error('Map error:', err)}
-          />
+          <div className="h-full min-h-[60dvh]">
+            <IncidentHeatmap
+              incidents={incidents}
+              height="100%"
+              autoFetch={false}
+              showControls={true}
+              onError={(err) => console.error('Map error:', err)}
+            />
+          </div>
         )}
       </div>
 
