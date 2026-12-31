@@ -651,7 +651,10 @@ export default function LgaAdminDashboard() {
           </div>
         </div>
 
-        <StatsCards stats={wardStats} />
+        <StatsCards
+          stats={wardStats}
+          scopeLabel={selectedWard === ALL_WARDS ? 'In your LGA' : 'In selected ward'}
+        />
         <ResultStatusCards stats={wardStats} />
 
         <Tabs defaultValue="pending-results" className="space-y-4">

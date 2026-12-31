@@ -7,9 +7,10 @@ import { WardStats } from '@/lib/types/ward-admin';
 
 interface StatsCardsProps {
   stats: WardStats;
+  scopeLabel?: string;
 }
 
-export function StatsCards({ stats }: StatsCardsProps) {
+export function StatsCards({ stats, scopeLabel = 'In your ward' }: StatsCardsProps) {
   return (
     <div className="grid grid-cols-2 gap-4 md:grid-cols-2 lg:grid-cols-4">
       <Card>
@@ -19,7 +20,7 @@ export function StatsCards({ stats }: StatsCardsProps) {
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold">{stats.totalPollingUnits}</div>
-          <p className="text-xs text-muted-foreground">In your ward</p>
+          <p className="text-xs text-muted-foreground">{scopeLabel}</p>
         </CardContent>
       </Card>
 
