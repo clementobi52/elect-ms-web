@@ -156,9 +156,20 @@ export default function WardDetailsPage() {
 
       // Fetch ward details
       const wardResponse = await fetch(`${API_BASE_URL}/admin/wards/${wardId}`, { headers });
+      let wardPayload: any = null;
       if (wardResponse.ok) {
         const data = await wardResponse.json();
-        setWardName(data.name);
+        wardPayload = data?.data || data;
+        setWardName(wardPayload?.name || '');
+        if (wardPayload?.adminId && wardPayload?.adminName) {
+          setWardAdmin({
+            id: wardPayload.adminId,
+            name: wardPayload.adminName,
+            email: wardPayload.adminEmail || '',
+            status: 'Offline',
+            lastActive: 'Unknown'
+          });
+        }
       }
 
       // Fetch ward stats
@@ -204,21 +215,15 @@ export default function WardDetailsPage() {
           }
         }
 
-        // If not found, try to get from ward details (some APIs return admin info)
-        if (!wardAdmin) {
-          const wardDetailsResponse = await fetch(`${API_BASE_URL}/admin/wards/${wardId}`, { headers });
-          if (wardDetailsResponse.ok) {
-            const data = await wardDetailsResponse.json();
-            if (data.adminId && data.adminName) {
-              setWardAdmin({
-                id: data.adminId,
-                name: data.adminName,
-                email: data.adminEmail || '',
-                status: 'Offline',
-                lastActive: 'Unknown'
-              });
-            }
-          }
+        // If not found, use ward details payload (already fetched)
+        if (!wardAdmin && wardPayload?.adminId && wardPayload?.adminName) {
+          setWardAdmin({
+            id: wardPayload.adminId,
+            name: wardPayload.adminName,
+            email: wardPayload.adminEmail || '',
+            status: 'Offline',
+            lastActive: 'Unknown'
+          });
         }
       } catch (adminError) {
         console.log('Error fetching ward admin:', adminError);

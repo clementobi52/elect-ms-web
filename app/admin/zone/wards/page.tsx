@@ -781,15 +781,15 @@ export default function ZoneWardsPage() {
                                   }}
                                 >
                                   <Eye className="h-4 w-4 mr-2" />
-                                  View Details
+                                  Quick View
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
                                   onClick={() => {
-                                    router.push(`/admin/wards/${ward.id}`);
+                                    router.push(`/admin/ward/${ward.id}`);
                                   }}
                                 >
-                                  <Users className="h-4 w-4 mr-2" />
-                                  View Agents
+                                  <Building2 className="h-4 w-4 mr-2" />
+                                  Open Ward
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
                                   onClick={() => {
@@ -797,15 +797,23 @@ export default function ZoneWardsPage() {
                                   }}
                                 >
                                   <MapPin className="h-4 w-4 mr-2" />
-                                  View Polling Units
+                                  Polling Units
                                 </DropdownMenuItem>
                                 <DropdownMenuItem
                                   onClick={() => {
-                                    router.push(`/admin/wards/${ward.id}/incidents`);
+                                    router.push(`/admin/ward/${ward.id}/results`);
+                                  }}
+                                >
+                                  <FileText className="h-4 w-4 mr-2" />
+                                  Results
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  onClick={() => {
+                                    router.push(`/admin/ward/${ward.id}/incidents`);
                                   }}
                                 >
                                   <AlertTriangle className="h-4 w-4 mr-2" />
-                                  View Incidents
+                                  Incidents
                                 </DropdownMenuItem>
                               </DropdownMenuContent>
                             </DropdownMenu>
@@ -970,21 +978,41 @@ export default function ZoneWardsPage() {
                       variant="outline"
                       onClick={() => {
                         setIsViewDialogOpen(false);
-                        router.push(`/admin/wards/${selectedWard.id}/polling-units`);
+                        router.push(`/admin/ward/${selectedWard.id}`);
                       }}
                     >
-                      <MapPin className="h-4 w-4 mr-2" />
-                      View Units
+                      <Building2 className="h-4 w-4 mr-2" />
+                      Open Ward
                     </Button>
                     <Button
                       variant="outline"
                       onClick={() => {
                         setIsViewDialogOpen(false);
-                        router.push(`/admin/wards/${selectedWard.id}/agents`);
+                        router.push(`/admin/wards/${selectedWard.id}/polling-units`);
                       }}
                     >
-                      <Users className="h-4 w-4 mr-2" />
-                      View Agents
+                      <MapPin className="h-4 w-4 mr-2" />
+                      Polling Units
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setIsViewDialogOpen(false);
+                        router.push(`/admin/ward/${selectedWard.id}/results`);
+                      }}
+                    >
+                      <FileText className="h-4 w-4 mr-2" />
+                      Results
+                    </Button>
+                    <Button
+                      variant="outline"
+                      onClick={() => {
+                        setIsViewDialogOpen(false);
+                        router.push(`/admin/ward/${selectedWard.id}/incidents`);
+                      }}
+                    >
+                      <AlertTriangle className="h-4 w-4 mr-2" />
+                      Incidents
                     </Button>
                   </div>
                 </div>
