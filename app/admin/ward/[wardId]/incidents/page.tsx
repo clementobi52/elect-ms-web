@@ -87,24 +87,37 @@ interface Incident {
   longitude?: number | null;
 }
 
-function IncidentMap({ incidents }: { incidents: Incident[] }) {
+const MAP_STYLES = {
+  street: 'mapbox://styles/mapbox/streets-v12',
+  satellite: 'mapbox://styles/mapbox/satellite-streets-v12',
+  terrain: 'mapbox://styles/mapbox/outdoors-v12',
+  dark: 'mapbox://styles/mapbox/dark-v11',
+} as const;
+type MapStyleKey = keyof typeof MAP_STYLES;
+
+function IncidentMap({ incidents, boundaryGeoJson }: { incidents: Incident[]; boundaryGeoJson?: any }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<mapboxgl.Map | null>(null);
   const markersRef = useRef<mapboxgl.Marker[]>([]);
   const [mapError, setMapError] = useState<string | null>(null);
+  const [mapReady, setMapReady] = useState(false);
+  const [styleKey, setStyleKey] = useState<MapStyleKey>('street');
+  const [showBoundary, setShowBoundary] = useState(true);
   const points = useMemo(() => incidents.filter((i) => Number.isFinite(Number(i.latitude)) && Number.isFinite(Number(i.longitude)) && (Number(i.latitude) !== 0 || Number(i.longitude) !== 0)), [incidents]);
 
-  useEffect(() => {
-    if (!containerRef.current || mapRef.current) return;
-    if (!MAPBOX_TOKEN) { setMapError('Mapbox token not configured.'); return; }
-    mapboxgl.accessToken = MAPBOX_TOKEN;
-    const map = new mapboxgl.Map({ container: containerRef.current, style: 'mapbox://styles/mapbox/streets-v12', center: [7.0336, 5.4836], zoom: 10 });
-    map.addControl(new mapboxgl.NavigationControl(), 'top-right');
-    mapRef.current = map;
-    return () => { markersRef.current.forEach(m => m.remove()); markersRef.current = []; map.remove(); mapRef.current = null; };
-  }, []);
+  const drawBoundary = useCallback(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (map.getLayer('ward-boundary-line')) map.removeLayer('ward-boundary-line');
+    if (map.getLayer('ward-boundary-fill')) map.removeLayer('ward-boundary-fill');
+    if (map.getSource('ward-boundary')) map.removeSource('ward-boundary');
+    if (!showBoundary || !boundaryGeoJson) return;
+    map.addSource('ward-boundary', { type: 'geojson', data: boundaryGeoJson });
+    map.addLayer({ id: 'ward-boundary-fill', type: 'fill', source: 'ward-boundary', paint: { 'fill-color': '#2563eb', 'fill-opacity': 0.12 } });
+    map.addLayer({ id: 'ward-boundary-line', type: 'line', source: 'ward-boundary', paint: { 'line-color': '#1d4ed8', 'line-width': 3 } });
+  }, [boundaryGeoJson, showBoundary]);
 
-  useEffect(() => {
+  const drawMarkers = useCallback(() => {
     const map = mapRef.current;
     if (!map) return;
     markersRef.current.forEach(m => m.remove());
@@ -124,9 +137,44 @@ function IncidentMap({ incidents }: { incidents: Incident[] }) {
     if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: 50, maxZoom: 15, duration: 500 });
   }, [points]);
 
+  useEffect(() => {
+    if (!containerRef.current || mapRef.current) return;
+    if (!MAPBOX_TOKEN) { setMapError('Mapbox token not configured.'); return; }
+    mapboxgl.accessToken = MAPBOX_TOKEN;
+    const map = new mapboxgl.Map({ container: containerRef.current, style: MAP_STYLES[styleKey], center: [7.0336, 5.4836], zoom: 10 });
+    map.addControl(new mapboxgl.NavigationControl(), 'top-right');
+    map.on('load', () => setMapReady(true));
+    mapRef.current = map;
+    return () => { markersRef.current.forEach(m => m.remove()); markersRef.current = []; map.remove(); mapRef.current = null; };
+  }, []);
+
+  useEffect(() => { if (mapReady) { drawBoundary(); drawMarkers(); } }, [mapReady, drawBoundary, drawMarkers]);
+
+  const handleStyleChange = (next: MapStyleKey) => {
+    const map = mapRef.current;
+    if (!map) return;
+    setStyleKey(next);
+    map.setStyle(MAP_STYLES[next]);
+    map.once('idle', () => { drawBoundary(); drawMarkers(); });
+  };
+
   if (mapError) return <div className="p-4 text-sm text-red-600 bg-red-50 rounded-lg">{mapError}</div>;
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        {(['street', 'satellite', 'terrain', 'dark'] as MapStyleKey[]).map((s) => (
+          <Button key={s} variant={styleKey === s ? 'default' : 'outline'} size="sm" onClick={() => handleStyleChange(s)}>
+            {s.charAt(0).toUpperCase() + s.slice(1)}
+          </Button>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs text-muted-foreground">Layers:</span>
+        <Button variant="outline" size="sm" onClick={() => setShowBoundary(v => !v)} className={showBoundary && boundaryGeoJson ? 'ring-2 ring-blue-500 bg-blue-50' : ''} disabled={!boundaryGeoJson}>
+          <span className="w-2 h-2 rounded-sm mr-1.5 inline-block border-2 border-blue-600 bg-blue-300/40" />
+          LGA Boundary
+        </Button>
+      </div>
       <div className="text-sm text-muted-foreground">{points.length} of {incidents.length} incidents have map coordinates.</div>
       <div ref={containerRef} className="w-full rounded-lg border" style={{ height: '420px' }} />
       {points.length === 0 && <p className="text-sm text-muted-foreground">No incident coordinates available for the current filter.</p>}
@@ -155,6 +203,7 @@ export default function WardIncidentsPage() {
   const [updateComment, setUpdateComment] = useState('');
   const [isUpdating, setIsUpdating] = useState(false);
   const [wardName, setWardName] = useState<string>('');
+  const [wardBoundary, setWardBoundary] = useState<any>(null);
 
 
   // Fetch incidents
@@ -196,9 +245,24 @@ export default function WardIncidentsPage() {
         })
       });
 
+      let lgaId: string | undefined;
       if (wardResponse.ok) {
         const wardData = await wardResponse.json();
-        setWardName(wardData?.data?.name || wardData?.name || '');
+        const w = wardData?.data || wardData;
+        setWardName(w?.name || '');
+        lgaId = w?.lgaId;
+      }
+
+      if (lgaId) {
+        try {
+          const bRes = await fetch(`${API_BASE_URL}/admin/boundaries/lga/${lgaId}`, {
+            headers: withTenantHeaders({ 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' })
+          });
+          if (bRes.ok) {
+            const b = await bRes.json();
+            if (b?.exists !== false && b?.geojson) setWardBoundary(b.geojson);
+          }
+        } catch {}
       }
     } catch (error) {
       console.error('Error fetching incidents:', error);
@@ -587,7 +651,7 @@ export default function WardIncidentsPage() {
                 <TabsTrigger value="map" className="gap-1.5"><MapPin className="h-4 w-4" />Map</TabsTrigger>
               </TabsList>
               <TabsContent value="map">
-                <IncidentMap incidents={filteredIncidents} />
+                <IncidentMap incidents={filteredIncidents} boundaryGeoJson={wardBoundary} />
               </TabsContent>
               <TabsContent value="list">
             {incidents.length === 0 ? (
