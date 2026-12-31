@@ -17,6 +17,10 @@ export const API_BASE_URL = normalize(
   process.env.NEXT_PUBLIC_API_URL || 'https://d-elect-db.onrender.com/api'
 );
 
+/** Native fetch captured before AuthProvider installs its 401/logout interceptor. */
+export const RAW_FETCH: typeof fetch =
+  typeof window !== 'undefined' ? window.fetch.bind(window) : fetch;
+
 /**
  * API origin with no /api suffix, for URLs that are not REST calls - the
  * static /uploads image paths stored in the database are the only current use.

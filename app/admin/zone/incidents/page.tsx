@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import AdminHeader from '@/components/admin/AdminHeader';
+import { API_BASE_URL, RAW_FETCH } from '@/lib/config';
 
 interface ZoneStats {
   total: number;
@@ -72,7 +73,7 @@ export default function ZoneIncidentsPage() {
       try {
         const token = localStorage.getItem('authToken');
         if (!token || !scope?.id) return;
-        const base = ((process.env.NEXT_PUBLIC_API_URL as string) || '').replace(/\/$/, '') || '/api';
+        const base = API_BASE_URL;
         const headers: any = { Authorization: `Bearer ${token}` };
         try { const { withTenantHeaders } = await import('@/lib/tenant'); Object.assign(headers, withTenantHeaders(headers)); } catch {}
 
@@ -80,7 +81,7 @@ export default function ZoneIncidentsPage() {
           const url = scope.kind === 'lga'
             ? `${base}/admin/boundaries/lga/${scope.id}`
             : `${base}/admin/boundaries/state/${scope.id}`;
-          const res = await fetch(url, { headers }).catch(() => null);
+          const res = await RAW_FETCH(url, { headers }).catch(() => null);
           if (res?.ok) {
             const b = await res.json().catch(() => null);
             if (b?.exists !== false && b?.geojson) { setBoundaryGeoJson(b.geojson); return; }
@@ -90,12 +91,12 @@ export default function ZoneIncidentsPage() {
 
         // Ward/zone fallback: derive LGA boundary from first ward in scope.
         if (!apiBase) return;
-        const wardsRes = await fetch(`${base}${apiBase}/wards?limit=1`, { headers }).catch(() => null);
+        const wardsRes = await RAW_FETCH(`${base}${apiBase}/wards?limit=1`, { headers }).catch(() => null);
         const wardsJson = wardsRes?.ok ? await wardsRes.json().catch(() => null) : null;
         const wards = wardsJson?.wards || wardsJson?.data || [];
         const lgaId = wards[0]?.lgaId || wards[0]?.lga_id;
         if (!lgaId) return;
-        const bRes = await fetch(`${base}/admin/boundaries/lga/${lgaId}`, { headers }).catch(() => null);
+        const bRes = await RAW_FETCH(`${base}/admin/boundaries/lga/${lgaId}`, { headers }).catch(() => null);
         if (!bRes?.ok) return;
         const b = await bRes.json().catch(() => null);
         if (b?.exists !== false && b?.geojson) setBoundaryGeoJson(b.geojson);

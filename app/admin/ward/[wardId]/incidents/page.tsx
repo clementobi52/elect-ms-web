@@ -58,7 +58,7 @@ import { apiClient } from '@/lib/api/client';
 import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
 import { withTenantHeaders } from '@/lib/tenant';
-import { API_BASE_URL } from '@/lib/config';
+import { API_BASE_URL, RAW_FETCH } from '@/lib/config';
 import mapboxgl from 'mapbox-gl';
 // @ts-ignore
 import 'mapbox-gl/dist/mapbox-gl.css';
@@ -255,7 +255,7 @@ export default function WardIncidentsPage() {
 
       if (lgaId) {
         try {
-          const bRes = await fetch(`${API_BASE_URL}/admin/boundaries/lga/${lgaId}`, {
+          const bRes = await RAW_FETCH(`${API_BASE_URL}/admin/boundaries/lga/${lgaId}`, {
             headers: withTenantHeaders({ 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' })
           });
           if (bRes.ok) {
