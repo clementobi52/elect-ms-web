@@ -25,6 +25,16 @@ export default function SituationRoomLivePage() {
   const [boundaryGeoJson, setBoundaryGeoJson] = useState<any>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
+  // Fallback: some roles (e.g. situation room) may still carry a geo assignment.
+  const boundaryScope = scope ?? (
+    (user as any)?.stateId ? { kind: 'state' as const, id: String((user as any).stateId) } :
+    (user as any)?.lgaId ? { kind: 'lga' as const, id: String((user as any).lgaId) } :
+    (user as any)?.zoneId ? { kind: 'zone' as const, id: String((user as any).zoneId) } :
+    (user as any)?.wardId ? { kind: 'ward' as const, id: String((user as any).wardId) } :
+    null
+  );
+  const boundaryApiBase = apiBase ?? (boundaryScope ? `/admin/${boundaryScope.kind}/${boundaryScope.id}` : null);
+
   // Fetch initial data
   const fetchIncidents = useCallback(async () => {
     try {
@@ -46,39 +56,62 @@ export default function SituationRoomLivePage() {
     const loadBoundary = async () => {
       try {
         const token = localStorage.getItem('authToken');
-        if (!token || !scope?.id) { setBoundaryGeoJson(null); return; }
+        if (!token) { setBoundaryGeoJson(null); return; }
         const headers: any = { Authorization: `Bearer ${token}` };
         try { const { withTenantHeaders } = await import('@/lib/tenant'); Object.assign(headers, withTenantHeaders(headers)); } catch {}
 
-        if (scope.kind === 'lga' || scope.kind === 'state') {
-          const url = scope.kind === 'lga'
-            ? `${API_BASE_URL}/admin/boundaries/lga/${scope.id}`
-            : `${API_BASE_URL}/admin/boundaries/state/${scope.id}`;
+        const fetchBoundary = async (kind: 'lga' | 'state', id: string) => {
+          const url = kind === 'lga'
+            ? `${API_BASE_URL}/admin/boundaries/lga/${id}`
+            : `${API_BASE_URL}/admin/boundaries/state/${id}`;
           const res = await RAW_FETCH(url, { headers }).catch(() => null);
-          if (res?.ok) {
-            const b = await res.json().catch(() => null);
-            if (b?.exists !== false && b?.geojson) { setBoundaryGeoJson(b.geojson); return; }
-          }
-          setBoundaryGeoJson(null);
-          return;
+          if (!res?.ok) return null;
+          const b = await res.json().catch(() => null);
+          return b?.exists !== false && b?.geojson ? b.geojson : null;
+        };
+
+        if (boundaryScope?.id && (boundaryScope.kind === 'lga' || boundaryScope.kind === 'state')) {
+          const gj = await fetchBoundary(boundaryScope.kind, boundaryScope.id);
+          if (gj) { setBoundaryGeoJson(gj); return; }
         }
 
-        if (!apiBase) { setBoundaryGeoJson(null); return; }
-        const wardsRes = await RAW_FETCH(`${API_BASE_URL}${apiBase}/wards?limit=1`, { headers }).catch(() => null);
-        const wardsJson = wardsRes?.ok ? await wardsRes.json().catch(() => null) : null;
-        const wards = wardsJson?.wards || wardsJson?.data || [];
-        const lgaId = wards[0]?.lgaId || wards[0]?.lga_id;
-        if (!lgaId) { setBoundaryGeoJson(null); return; }
-        const bRes = await RAW_FETCH(`${API_BASE_URL}/admin/boundaries/lga/${lgaId}`, { headers }).catch(() => null);
-        if (!bRes?.ok) { setBoundaryGeoJson(null); return; }
-        const b = await bRes.json().catch(() => null);
-        setBoundaryGeoJson(b?.exists !== false && b?.geojson ? b.geojson : null);
+        if (boundaryScope?.id && boundaryApiBase) {
+          const wardsRes = await RAW_FETCH(`${API_BASE_URL}${boundaryApiBase}/wards?limit=1`, { headers }).catch(() => null);
+          const wardsJson = wardsRes?.ok ? await wardsRes.json().catch(() => null) : null;
+          const wards = wardsJson?.wards || wardsJson?.data || [];
+          const lgaId = wards[0]?.lgaId || wards[0]?.lga_id;
+          if (lgaId) {
+            const gj = await fetchBoundary('lga', String(lgaId));
+            if (gj) { setBoundaryGeoJson(gj); return; }
+          }
+        }
+
+        // Tenant-wide / situation-room fallback: derive from loaded incidents.
+        const sample = incidents.find((i: any) => i?.wardId || i?.lgaId || i?.pollingUnit?.ward?.lgaId || i?.pollingUnit?.wardId);
+        const lgaId = (sample as any)?.lgaId || (sample as any)?.pollingUnit?.ward?.lgaId;
+        if (lgaId) {
+          const gj = await fetchBoundary('lga', String(lgaId));
+          if (gj) { setBoundaryGeoJson(gj); return; }
+        }
+        const wardId = (sample as any)?.wardId || (sample as any)?.pollingUnit?.wardId;
+        if (wardId) {
+          // Resolve ward -> lga via admin ward endpoint, then fetch lga boundary.
+          const wardRes = await RAW_FETCH(`${API_BASE_URL}/admin/wards/${wardId}`, { headers }).catch(() => null);
+          const wardJson = wardRes?.ok ? await wardRes.json().catch(() => null) : null;
+          const wardLgaId = wardJson?.ward?.lgaId || wardJson?.ward?.lga_id || wardJson?.lgaId || wardJson?.data?.lgaId;
+          if (wardLgaId) {
+            const gj = await fetchBoundary('lga', String(wardLgaId));
+            if (gj) { setBoundaryGeoJson(gj); return; }
+          }
+        }
+
+        setBoundaryGeoJson(null);
       } catch {
-        // ignore boundary failures
+        setBoundaryGeoJson(null);
       }
     };
     loadBoundary();
-  }, [scope?.id, scope?.kind, apiBase]);
+  }, [boundaryScope?.id, boundaryScope?.kind, boundaryApiBase, incidents.length, incidents[0]?.id]);
 
   // Handle new incident from WebSocket
   const handleNewIncident = useCallback((data: any) => {
@@ -272,7 +305,7 @@ export default function SituationRoomLivePage() {
               showControls={!isFullscreen}
               onError={(err) => console.error('Map error:', err)}
               boundaryGeoJson={boundaryGeoJson}
-              boundaryLabel={scope?.kind === 'state' ? 'State Boundary' : scope?.kind === 'lga' ? 'LGA Boundary' : 'Boundary'}
+              boundaryLabel={boundaryScope?.kind === 'state' ? 'State Boundary' : boundaryScope?.kind === 'lga' ? 'LGA Boundary' : 'Boundary'}
             />
           </div>
         )}

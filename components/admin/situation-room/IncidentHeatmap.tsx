@@ -501,15 +501,15 @@ export function IncidentHeatmap({
                   {s.charAt(0).toUpperCase() + s.slice(1)}
                 </Button>
               ))}
-              {boundaryGeoJson && (
-                <Button
-                  variant={showBoundary ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => setShowBoundary(v => !v)}
-                >
-                  {boundaryLabel}
-                </Button>
-              )}
+              <Button
+                variant={showBoundary ? 'default' : 'outline'}
+                size="sm"
+                onClick={() => setShowBoundary(v => !v)}
+                disabled={!boundaryGeoJson}
+                title={boundaryGeoJson ? `Toggle ${boundaryLabel}` : 'No boundary geometry available for this scope'}
+              >
+                {boundaryLabel}
+              </Button>
             </div>
 
             {/* Severity Filters */}
