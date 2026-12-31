@@ -10,15 +10,19 @@ import { Loader2, Wifi, WifiOff, Activity, Maximize2, Minimize2 } from 'lucide-r
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth-context';
+import { useAdminScope } from '@/hooks/useAdminScope';
+import { API_BASE_URL, RAW_FETCH } from '@/lib/config';
 
 export default function SituationRoomLivePage() {
   const { user } = useAuth();
+  const { scope, apiBase } = useAdminScope();
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [loading, setLoading] = useState(true);
   const [isConnected, setIsConnected] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
   const [incidentCount, setIncidentCount] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [boundaryGeoJson, setBoundaryGeoJson] = useState<any>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
   // Fetch initial data
@@ -37,6 +41,44 @@ export default function SituationRoomLivePage() {
       setLoading(false);
     }
   }, []);
+
+  useEffect(() => {
+    const loadBoundary = async () => {
+      try {
+        const token = localStorage.getItem('authToken');
+        if (!token || !scope?.id) { setBoundaryGeoJson(null); return; }
+        const headers: any = { Authorization: `Bearer ${token}` };
+        try { const { withTenantHeaders } = await import('@/lib/tenant'); Object.assign(headers, withTenantHeaders(headers)); } catch {}
+
+        if (scope.kind === 'lga' || scope.kind === 'state') {
+          const url = scope.kind === 'lga'
+            ? `${API_BASE_URL}/admin/boundaries/lga/${scope.id}`
+            : `${API_BASE_URL}/admin/boundaries/state/${scope.id}`;
+          const res = await RAW_FETCH(url, { headers }).catch(() => null);
+          if (res?.ok) {
+            const b = await res.json().catch(() => null);
+            if (b?.exists !== false && b?.geojson) { setBoundaryGeoJson(b.geojson); return; }
+          }
+          setBoundaryGeoJson(null);
+          return;
+        }
+
+        if (!apiBase) { setBoundaryGeoJson(null); return; }
+        const wardsRes = await RAW_FETCH(`${API_BASE_URL}${apiBase}/wards?limit=1`, { headers }).catch(() => null);
+        const wardsJson = wardsRes?.ok ? await wardsRes.json().catch(() => null) : null;
+        const wards = wardsJson?.wards || wardsJson?.data || [];
+        const lgaId = wards[0]?.lgaId || wards[0]?.lga_id;
+        if (!lgaId) { setBoundaryGeoJson(null); return; }
+        const bRes = await RAW_FETCH(`${API_BASE_URL}/admin/boundaries/lga/${lgaId}`, { headers }).catch(() => null);
+        if (!bRes?.ok) { setBoundaryGeoJson(null); return; }
+        const b = await bRes.json().catch(() => null);
+        setBoundaryGeoJson(b?.exists !== false && b?.geojson ? b.geojson : null);
+      } catch {
+        // ignore boundary failures
+      }
+    };
+    loadBoundary();
+  }, [scope?.id, scope?.kind, apiBase]);
 
   // Handle new incident from WebSocket
   const handleNewIncident = useCallback((data: any) => {
@@ -229,6 +271,8 @@ export default function SituationRoomLivePage() {
               autoFetch={false}
               showControls={!isFullscreen}
               onError={(err) => console.error('Map error:', err)}
+              boundaryGeoJson={boundaryGeoJson}
+              boundaryLabel={scope?.kind === 'state' ? 'State Boundary' : scope?.kind === 'lga' ? 'LGA Boundary' : 'Boundary'}
             />
           </div>
         )}

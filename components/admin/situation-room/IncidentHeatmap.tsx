@@ -34,6 +34,26 @@ interface IncidentHeatmapProps {
   zoom?: number;
   useMapEndpoint?: boolean; // New prop to use the map-specific endpoint
   onError?: (error: string) => void;
+  boundaryGeoJson?: any;
+  boundaryLabel?: string;
+}
+
+function getBoundaryBounds(geojson: any): mapboxgl.LngLatBounds | null {
+  if (!geojson) return null;
+  const features = geojson.type === 'FeatureCollection' ? (geojson.features || [])
+    : geojson.type === 'Feature' ? [geojson]
+    : [{ type: 'Feature', geometry: geojson, properties: {} }];
+  const bounds = new mapboxgl.LngLatBounds();
+  let found = false;
+  const walk = (coords: any): void => {
+    if (!Array.isArray(coords)) return;
+    if (typeof coords[0] === 'number' && typeof coords[1] === 'number') {
+      bounds.extend([Number(coords[0]), Number(coords[1])]); found = true; return;
+    }
+    coords.forEach(walk);
+  };
+  for (const f of features) if (f?.geometry?.coordinates) walk(f.geometry.coordinates);
+  return found ? bounds : null;
 }
 
 export function IncidentHeatmap({
@@ -47,7 +67,9 @@ export function IncidentHeatmap({
   center = [7.0304, 5.4833],
   zoom = 13,
   useMapEndpoint = true, // Default to using the map endpoint
-  onError
+  onError,
+  boundaryGeoJson = null,
+  boundaryLabel = 'Boundary',
 }: IncidentHeatmapProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
@@ -58,6 +80,9 @@ export function IncidentHeatmap({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [totalIncidents, setTotalIncidents] = useState(0);
+  const [showBoundary, setShowBoundary] = useState(true);
+  const lastBoundaryKey = useRef<string>('');
+  const hasFittedRef = useRef(false);
 
   // Initialize with provided incidents if available
   useEffect(() => {
@@ -186,6 +211,18 @@ export function IncidentHeatmap({
            s === 'pending' ? '#ef4444' : '#6b7280';
   };
 
+  const drawBoundary = useCallback(() => {
+    const mapInstance = map.current;
+    if (!mapInstance) return;
+    if (mapInstance.getLayer('scope-boundary-line')) mapInstance.removeLayer('scope-boundary-line');
+    if (mapInstance.getLayer('scope-boundary-fill')) mapInstance.removeLayer('scope-boundary-fill');
+    if (mapInstance.getSource('scope-boundary')) mapInstance.removeSource('scope-boundary');
+    if (!showBoundary || !boundaryGeoJson) return;
+    mapInstance.addSource('scope-boundary', { type: 'geojson', data: boundaryGeoJson as any });
+    mapInstance.addLayer({ id: 'scope-boundary-fill', type: 'fill', source: 'scope-boundary', paint: { 'fill-color': '#2563eb', 'fill-opacity': 0.10 } });
+    mapInstance.addLayer({ id: 'scope-boundary-line', type: 'line', source: 'scope-boundary', paint: { 'line-color': '#1d4ed8', 'line-width': 3, 'line-opacity': 0.95 } });
+  }, [boundaryGeoJson, showBoundary]);
+
   // Add markers to map
   const addMarkers = useCallback(() => {
     if (!map.current) return;
@@ -241,7 +278,12 @@ export function IncidentHeatmap({
         .addTo(map.current!);
     });
 
-    // Fit bounds to show all markers
+    const boundaryBounds = showBoundary ? getBoundaryBounds(boundaryGeoJson) : null;
+    const boundaryKey = boundaryBounds ? boundaryBounds.toArray().flat().join(',') : '';
+    const boundaryChanged = boundaryKey !== lastBoundaryKey.current;
+    lastBoundaryKey.current = boundaryKey;
+
+    // Fit bounds to show all markers (or boundary when no incidents)
     if (incidentsWithCoordinates.length > 1) {
       const bounds = new mapboxgl.LngLatBounds();
       incidentsWithCoordinates.forEach(inc => {
@@ -250,19 +292,30 @@ export function IncidentHeatmap({
           bounds.extend([lng, lat]);
         }
       });
+      if (boundaryBounds) {
+        bounds.extend(boundaryBounds.getSouthWest());
+        bounds.extend(boundaryBounds.getNorthEast());
+      }
       map.current.fitBounds(bounds, { padding: 70, maxZoom: 15 });
     } else if (incidentsWithCoordinates.length === 1) {
       const inc = incidentsWithCoordinates[0];
       const { lat, lng } = extractCoordinates(inc);
       if (lat !== null && lng !== null) {
-        map.current.flyTo({
-          center: [lng, lat],
-          zoom: 14,
-          essential: true
-        });
+        if (boundaryBounds) {
+          const bounds = new mapboxgl.LngLatBounds();
+          bounds.extend([lng, lat]);
+          bounds.extend(boundaryBounds.getSouthWest());
+          bounds.extend(boundaryBounds.getNorthEast());
+          map.current.fitBounds(bounds, { padding: 70, maxZoom: 15 });
+        } else {
+          map.current.flyTo({ center: [lng, lat], zoom: 14, essential: true });
+        }
       }
+    } else if (boundaryBounds && (!hasFittedRef.current || boundaryChanged)) {
+      map.current.fitBounds(boundaryBounds, { padding: 50, maxZoom: 14 });
+      hasFittedRef.current = true;
     }
-  }, [incidentsWithCoordinates]);
+  }, [incidentsWithCoordinates, boundaryGeoJson, showBoundary]);
 
   // Initialize map
   useEffect(() => {
@@ -289,6 +342,7 @@ export function IncidentHeatmap({
     mapInstance.on("load", () => {
       setMapReady(true);
       mapInstance.resize();
+      drawBoundary();
       addMarkers();
       setTimeout(() => mapInstance.resize(), 0);
     });
@@ -308,8 +362,9 @@ export function IncidentHeatmap({
   // Update markers when data changes
   useEffect(() => {
     if (!map.current || !mapReady) return;
+    drawBoundary();
     addMarkers();
-  }, [incidentsWithCoordinates, mapReady, addMarkers]);
+  }, [incidentsWithCoordinates, mapReady, addMarkers, drawBoundary]);
 
   // Handle style change
   const handleStyleChange = (style: keyof typeof MAP_STYLES) => {
@@ -321,6 +376,7 @@ export function IncidentHeatmap({
     map.current.setStyle(MAP_STYLES[style]);
 
     map.current.once("idle", () => {
+      drawBoundary();
       addMarkers();
       setLoading(false);
     });
@@ -445,6 +501,15 @@ export function IncidentHeatmap({
                   {s.charAt(0).toUpperCase() + s.slice(1)}
                 </Button>
               ))}
+              {boundaryGeoJson && (
+                <Button
+                  variant={showBoundary ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setShowBoundary(v => !v)}
+                >
+                  {boundaryLabel}
+                </Button>
+              )}
             </div>
 
             {/* Severity Filters */}
