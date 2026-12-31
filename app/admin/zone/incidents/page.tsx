@@ -72,19 +72,35 @@ export default function ZoneIncidentsPage() {
       try {
         const token = localStorage.getItem('authToken');
         if (!token || !scope?.id) return;
-        let url = '';
         const base = (process.env.NEXT_PUBLIC_API_URL || '/api').replace(/\/$/, '');
-        if (scope.kind === 'lga') url = `${base}/admin/boundaries/lga/${scope.id}`;
-        else if (scope.kind === 'state') url = `${base}/admin/boundaries/state/${scope.id}`;
-        if (!url) return;
-        const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
-        if (!res.ok) return;
-        const b = await res.json();
+        const headers: any = { Authorization: `Bearer ${token}` };
+        try { const { withTenantHeaders } = await import('@/lib/tenant'); Object.assign(headers, withTenantHeaders(headers)); } catch {}
+
+        if (scope.kind === 'lga' || scope.kind === 'state') {
+          const url = scope.kind === 'lga'
+            ? `${base}/admin/boundaries/lga/${scope.id}`
+            : `${base}/admin/boundaries/state/${scope.id}`;
+          const res = await fetch(url, { headers });
+          if (res.ok) {
+            const b = await res.json();
+            if (b?.exists !== false && b?.geojson) { setBoundaryGeoJson(b.geojson); return; }
+          }
+        }
+
+        // Fallback: derive an LGA boundary for this scoped view (works for ward/zone/LGA).
+        const wardsRes = await fetch(`${base}${apiBase || ''}/wards?limit=200`, { headers }).catch(() => null);
+        const wardsJson = wardsRes?.ok ? await wardsRes.json().catch(() => null) : null;
+        const wards = wardsJson?.wards || wardsJson?.data || [];
+        const lgaId = scope.kind === 'lga' ? scope.id : (wards[0]?.lgaId || wards[0]?.lga_id);
+        if (!lgaId) return;
+        const bRes = await fetch(`${base}/admin/boundaries/lga/${lgaId}`, { headers });
+        if (!bRes.ok) return;
+        const b = await bRes.json();
         if (b?.exists !== false && b?.geojson) setBoundaryGeoJson(b.geojson);
       } catch {}
     };
     loadBoundary();
-  }, [scope?.id, scope?.kind]);
+  }, [scope?.id, scope?.kind, apiBase]);
 
   // Fetch incidents and stats
   const fetchData = useCallback(async (showLoading = true) => {
