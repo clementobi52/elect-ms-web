@@ -72,7 +72,7 @@ export default function ZoneIncidentsPage() {
       try {
         const token = localStorage.getItem('authToken');
         if (!token || !scope?.id) return;
-        const base = (process.env.NEXT_PUBLIC_API_URL || '/api').replace(/\/$/, '');
+        const base = ((process.env.NEXT_PUBLIC_API_URL as string) || '').replace(/\/$/, '') || '/api';
         const headers: any = { Authorization: `Bearer ${token}` };
         try { const { withTenantHeaders } = await import('@/lib/tenant'); Object.assign(headers, withTenantHeaders(headers)); } catch {}
 
@@ -80,24 +80,28 @@ export default function ZoneIncidentsPage() {
           const url = scope.kind === 'lga'
             ? `${base}/admin/boundaries/lga/${scope.id}`
             : `${base}/admin/boundaries/state/${scope.id}`;
-          const res = await fetch(url, { headers });
-          if (res.ok) {
-            const b = await res.json();
+          const res = await fetch(url, { headers }).catch(() => null);
+          if (res?.ok) {
+            const b = await res.json().catch(() => null);
             if (b?.exists !== false && b?.geojson) { setBoundaryGeoJson(b.geojson); return; }
           }
+          return;
         }
 
-        // Fallback: derive an LGA boundary for this scoped view (works for ward/zone/LGA).
-        const wardsRes = await fetch(`${base}${apiBase || ''}/wards?limit=200`, { headers }).catch(() => null);
+        // Ward/zone fallback: derive LGA boundary from first ward in scope.
+        if (!apiBase) return;
+        const wardsRes = await fetch(`${base}${apiBase}/wards?limit=1`, { headers }).catch(() => null);
         const wardsJson = wardsRes?.ok ? await wardsRes.json().catch(() => null) : null;
         const wards = wardsJson?.wards || wardsJson?.data || [];
-        const lgaId = scope.kind === 'lga' ? scope.id : (wards[0]?.lgaId || wards[0]?.lga_id);
+        const lgaId = wards[0]?.lgaId || wards[0]?.lga_id;
         if (!lgaId) return;
-        const bRes = await fetch(`${base}/admin/boundaries/lga/${lgaId}`, { headers });
-        if (!bRes.ok) return;
-        const b = await bRes.json();
+        const bRes = await fetch(`${base}/admin/boundaries/lga/${lgaId}`, { headers }).catch(() => null);
+        if (!bRes?.ok) return;
+        const b = await bRes.json().catch(() => null);
         if (b?.exists !== false && b?.geojson) setBoundaryGeoJson(b.geojson);
-      } catch {}
+      } catch {
+        // ignore boundary failures
+      }
     };
     loadBoundary();
   }, [scope?.id, scope?.kind, apiBase]);
