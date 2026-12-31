@@ -76,6 +76,7 @@ import {
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import AdminHeader from '@/components/admin/AdminHeader';
+import { IrevCompareDialog } from '@/components/admin/shared/IrevCompareDialog';
 import { resultsApi, Result, ResultStats } from '@/lib/api/results';
 import { collectAllPages } from '@/lib/api/paginate';
 
@@ -91,6 +92,7 @@ export default function ZoneResultsPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedResult, setSelectedResult] = useState<Result | null>(null);
   const [isViewDialogOpen, setIsViewDialogOpen] = useState(false);
+  const [isCompareDialogOpen, setIsCompareDialogOpen] = useState(false);
   const [isApproveDialogOpen, setIsApproveDialogOpen] = useState(false);
   const [isRejectDialogOpen, setIsRejectDialogOpen] = useState(false);
   const [reviewComment, setReviewComment] = useState('');
@@ -560,6 +562,15 @@ export default function ZoneResultsPage() {
                                   <Eye className="h-4 w-4 mr-2" />
                                   View Details
                                 </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  onClick={() => {
+                                    setSelectedResult(result);
+                                    setIsCompareDialogOpen(true);
+                                  }}
+                                >
+                                  <Shield className="h-4 w-4 mr-2" />
+                                  Compare with IReV
+                                </DropdownMenuItem>
                                 {result.status?.toLowerCase() === 'pending' && (
                                   <>
                                     <DropdownMenuItem
@@ -862,6 +873,14 @@ export default function ZoneResultsPage() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+
+        <IrevCompareDialog
+          open={isCompareDialogOpen}
+          onOpenChange={setIsCompareDialogOpen}
+          resultId={selectedResult?.id ?? null}
+          pollingUnitName={selectedResult?.pollingUnitName}
+          onReconciled={() => fetchData(false)}
+        />
       </div>
     </div>
   );
