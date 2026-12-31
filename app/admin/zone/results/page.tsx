@@ -79,6 +79,7 @@ import AdminHeader from '@/components/admin/AdminHeader';
 import { IrevCompareDialog } from '@/components/admin/shared/IrevCompareDialog';
 import { resultsApi, Result, ResultStats } from '@/lib/api/results';
 import { collectAllPages } from '@/lib/api/paginate';
+import { API_ORIGIN } from '@/lib/config';
 
 export default function ZoneResultsPage() {
   const router = useRouter();
@@ -599,7 +600,12 @@ export default function ZoneResultsPage() {
                                 )}
                                 {result.resultFileUrl && (
                                   <DropdownMenuItem
-                                    onClick={() => window.open(result.resultFileUrl, '_blank')}
+                                    onClick={() => {
+                                      const url = result.resultFileUrl.startsWith('http')
+                                        ? result.resultFileUrl
+                                        : `${API_ORIGIN}${result.resultFileUrl.startsWith('/') ? '' : '/'}${result.resultFileUrl}`;
+                                      window.open(url, '_blank');
+                                    }}
                                   >
                                     <Download className="h-4 w-4 mr-2" />
                                     Download File
@@ -714,15 +720,28 @@ export default function ZoneResultsPage() {
                   {/* Result File */}
                   {selectedResult.resultFileUrl && (
                     <div>
-                      <Label className="text-muted-foreground">Result File</Label>
-                      <Button
-                        variant="outline"
-                        className="mt-1"
-                        onClick={() => window.open(selectedResult.resultFileUrl, '_blank')}
-                      >
-                        <Download className="h-4 w-4 mr-2" />
-                        Download File
-                      </Button>
+                      <Label className="text-muted-foreground">Result Sheet</Label>
+                      <div className="mt-2 space-y-2">
+                        {(() => {
+                          const url = selectedResult.resultFileUrl.startsWith('http')
+                            ? selectedResult.resultFileUrl
+                            : `${API_ORIGIN}${selectedResult.resultFileUrl.startsWith('/') ? '' : '/'}${selectedResult.resultFileUrl}`;
+                          return (
+                            <>
+                              <img
+                                src={url}
+                                alt="Result sheet"
+                                className="w-full max-h-[420px] object-contain rounded-lg border bg-muted/20"
+                                onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
+                              />
+                              <Button variant="outline" onClick={() => window.open(url, '_blank')}>
+                                <Download className="h-4 w-4 mr-2" />
+                                Open / Download
+                              </Button>
+                            </>
+                          );
+                        })()}
+                      </div>
                     </div>
                   )}
                 </div>
