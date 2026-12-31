@@ -33,31 +33,45 @@ import {
   X,
   ChevronDown,
   ChevronUp,
-  Loader2
+  Loader2,
+  List
 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { useAuth } from '@/lib/auth-context';
 import { incidentsApi } from '@/lib/api/incidents';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import mapboxgl from 'mapbox-gl';
+// @ts-ignore
+import 'mapbox-gl/dist/mapbox-gl.css';
+
+const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || '';
+const MAP_STYLES = {
+  street: 'mapbox://styles/mapbox/streets-v12',
+  satellite: 'mapbox://styles/mapbox/satellite-streets-v12',
+  terrain: 'mapbox://styles/mapbox/outdoors-v12',
+  dark: 'mapbox://styles/mapbox/dark-v11',
+} as const;
+type MapStyleKey = keyof typeof MAP_STYLES;
 
 export interface Incident {
   id: string;
   type: string;
   description?: string;
   pollingUnitId?: string;
-  pollingUnitName: string;
-  pollingUnit?: string;
-  polling_unit?: string;
+  pollingUnitName?: string;
+  pollingUnit?: any;
+  polling_unit?: any;
   wardId?: string;
   wardName?: string;
   zoneId?: string;
   zoneName?: string;
   reporterId?: string;
-  reporterName: string;
-  reporter?: string;
+  reporterName?: string;
+  reporter?: any;
   reported_by?: string;
   severity: string;
   status: string;
-  time: string;
+  time?: string;
   images?: string[];
   mediaUrl?: string;
   createdAt?: string;
@@ -65,6 +79,9 @@ export interface Incident {
   reviewComment?: string;
   latitude?: number;
   longitude?: number;
+  ward?: string;
+  zone?: string;
+  [key: string]: any;
 }
 
 interface IncidentsTableProps {
@@ -83,6 +100,80 @@ interface IncidentsTableProps {
   zoneId?: string;
   getSeverityColor?: (severity: string) => string;
   getStatusColor?: (status: string) => string;
+  boundaryGeoJson?: any;
+  boundaryLabel?: string;
+}
+
+function IncidentMap({ incidents, boundaryGeoJson, boundaryLabel = 'LGA Boundary' }: { incidents: Incident[]; boundaryGeoJson?: any; boundaryLabel?: string }) {
+  const containerRef = React.useRef<HTMLDivElement | null>(null);
+  const mapRef = React.useRef<mapboxgl.Map | null>(null);
+  const markersRef = React.useRef<mapboxgl.Marker[]>([]);
+  const [mapError, setMapError] = React.useState<string | null>(null);
+  const [mapReady, setMapReady] = React.useState(false);
+  const [styleKey, setStyleKey] = React.useState<MapStyleKey>('street');
+  const [showBoundary, setShowBoundary] = React.useState(true);
+  const points = React.useMemo(() => incidents.filter((i) => Number.isFinite(Number((i as any).latitude)) && Number.isFinite(Number((i as any).longitude)) && (Number((i as any).latitude) !== 0 || Number((i as any).longitude) !== 0)), [incidents]);
+
+  const drawBoundary = React.useCallback(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (map.getLayer('inc-boundary-line')) map.removeLayer('inc-boundary-line');
+    if (map.getLayer('inc-boundary-fill')) map.removeLayer('inc-boundary-fill');
+    if (map.getSource('inc-boundary')) map.removeSource('inc-boundary');
+    if (!showBoundary || !boundaryGeoJson) return;
+    map.addSource('inc-boundary', { type: 'geojson', data: boundaryGeoJson });
+    map.addLayer({ id: 'inc-boundary-fill', type: 'fill', source: 'inc-boundary', paint: { 'fill-color': '#2563eb', 'fill-opacity': 0.12 } });
+    map.addLayer({ id: 'inc-boundary-line', type: 'line', source: 'inc-boundary', paint: { 'line-color': '#1d4ed8', 'line-width': 3 } });
+  }, [boundaryGeoJson, showBoundary]);
+
+  const drawMarkers = React.useCallback(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    markersRef.current.forEach(m => m.remove()); markersRef.current = [];
+    if (points.length === 0) return;
+    const bounds = new mapboxgl.LngLatBounds();
+    points.forEach((incident: any) => {
+      const lat = Number(incident.latitude); const lng = Number(incident.longitude);
+      const color = incident.severity?.toLowerCase() === 'critical' ? '#dc2626' : incident.severity?.toLowerCase() === 'high' ? '#ea580c' : incident.severity?.toLowerCase() === 'medium' ? '#ca8a04' : '#2563eb';
+      const el = document.createElement('div');
+      el.style.width = '18px'; el.style.height = '18px'; el.style.borderRadius = '50%'; el.style.background = color; el.style.border = '3px solid white'; el.style.boxShadow = '0 2px 6px rgba(0,0,0,.35)';
+      const popup = new mapboxgl.Popup({ offset: 18 }).setHTML(`<div style="padding:8px;min-width:200px"><div style="font-weight:700;margin-bottom:4px">${incident.type || 'Incident'}</div><div style="font-size:12px;color:#555"><div><strong>Status:</strong> ${incident.status || 'Unknown'}</div><div><strong>Severity:</strong> ${incident.severity || 'Unknown'}</div><div><strong>PU:</strong> ${incident.pollingUnitName || incident.pollingUnit || 'Unknown'}</div><div><strong>Reporter:</strong> ${incident.reporterName || incident.reporter || 'Unknown'}</div></div></div>`);
+      markersRef.current.push(new mapboxgl.Marker(el).setLngLat([lng, lat]).setPopup(popup).addTo(map));
+      bounds.extend([lng, lat]);
+    });
+    if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: 50, maxZoom: 15, duration: 500 });
+  }, [points]);
+
+  React.useEffect(() => {
+    if (!containerRef.current || mapRef.current) return;
+    if (!MAPBOX_TOKEN) { setMapError('Mapbox token not configured.'); return; }
+    mapboxgl.accessToken = MAPBOX_TOKEN;
+    const map = new mapboxgl.Map({ container: containerRef.current, style: MAP_STYLES[styleKey], center: [7.0336, 5.4836], zoom: 8 });
+    map.addControl(new mapboxgl.NavigationControl(), 'top-right');
+    map.on('load', () => setMapReady(true));
+    mapRef.current = map;
+    return () => { markersRef.current.forEach(m => m.remove()); markersRef.current = []; map.remove(); mapRef.current = null; };
+  }, []);
+
+  React.useEffect(() => { if (mapReady) { drawBoundary(); drawMarkers(); } }, [mapReady, drawBoundary, drawMarkers]);
+
+  const handleStyleChange = (next: MapStyleKey) => { const map = mapRef.current; if (!map) return; setStyleKey(next); map.setStyle(MAP_STYLES[next]); map.once('idle', () => { drawBoundary(); drawMarkers(); }); };
+
+  if (mapError) return <div className="p-4 text-sm text-red-600 bg-red-50 rounded-lg">{mapError}</div>;
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        {(['street','satellite','terrain','dark'] as MapStyleKey[]).map((st) => (<Button key={st} variant={styleKey===st?'default':'outline'} size="sm" onClick={() => handleStyleChange(st)}>{st.charAt(0).toUpperCase()+st.slice(1)}</Button>))}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs text-muted-foreground">Layers:</span>
+        <Button variant="outline" size="sm" onClick={() => setShowBoundary(v=>!v)} className={showBoundary && boundaryGeoJson ? 'ring-2 ring-blue-500 bg-blue-50' : ''} disabled={!boundaryGeoJson}><span className="w-2 h-2 rounded-sm mr-1.5 inline-block border-2 border-blue-600 bg-blue-300/40" />{boundaryLabel}</Button>
+      </div>
+      <div className="text-sm text-muted-foreground">{points.length} of {incidents.length} incidents have map coordinates.</div>
+      <div ref={containerRef} className="w-full rounded-lg border" style={{ height: '420px' }} />
+      {points.length === 0 && <p className="text-sm text-muted-foreground">No incident coordinates available for the current filter.</p>}
+    </div>
+  );
 }
 
 export function IncidentsTable({ 
@@ -100,7 +191,9 @@ export function IncidentsTable({
   wardId,
   zoneId,
   getSeverityColor,
-  getStatusColor
+  getStatusColor,
+  boundaryGeoJson,
+  boundaryLabel
 }: IncidentsTableProps) {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -255,7 +348,7 @@ export function IncidentsTable({
            'Unknown';
   };
 
-  const formatTime = (time: string) => {
+  const formatTime = (time?: string) => {
     if (!time) return 'Unknown';
     try {
       const date = new Date(time);
@@ -520,6 +613,15 @@ export function IncidentsTable({
               </Button>
             </div>
           ) : (
+            <Tabs defaultValue="list" className="w-full">
+              <TabsList className="mb-4">
+                <TabsTrigger value="list" className="gap-1.5"><List className="h-4 w-4" />List</TabsTrigger>
+                <TabsTrigger value="map" className="gap-1.5"><MapPin className="h-4 w-4" />Map</TabsTrigger>
+              </TabsList>
+              <TabsContent value="map">
+                <IncidentMap incidents={filteredIncidents} boundaryGeoJson={boundaryGeoJson} boundaryLabel={boundaryLabel} />
+              </TabsContent>
+              <TabsContent value="list">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -594,6 +696,8 @@ export function IncidentsTable({
                 })}
               </TableBody>
             </Table>
+              </TabsContent>
+            </Tabs>
           )}
         </CardContent>
       </Card>

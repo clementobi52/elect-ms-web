@@ -65,6 +65,26 @@ export default function ZoneIncidentsPage() {
     low: 0
   });
   const [zoneName, setZoneName] = useState<string>('');
+  const [boundaryGeoJson, setBoundaryGeoJson] = useState<any>(null);
+
+  useEffect(() => {
+    const loadBoundary = async () => {
+      try {
+        const token = localStorage.getItem('authToken');
+        if (!token || !scope?.id) return;
+        let url = '';
+        const base = (process.env.NEXT_PUBLIC_API_URL || '/api').replace(/\/$/, '');
+        if (scope.kind === 'lga') url = `${base}/admin/boundaries/lga/${scope.id}`;
+        else if (scope.kind === 'state') url = `${base}/admin/boundaries/state/${scope.id}`;
+        if (!url) return;
+        const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+        if (!res.ok) return;
+        const b = await res.json();
+        if (b?.exists !== false && b?.geojson) setBoundaryGeoJson(b.geojson);
+      } catch {}
+    };
+    loadBoundary();
+  }, [scope?.id, scope?.kind]);
 
   // Fetch incidents and stats
   const fetchData = useCallback(async (showLoading = true) => {
@@ -384,6 +404,8 @@ export default function ZoneIncidentsPage() {
           description={`All incidents reported across wards in your ${scopeNoun.toLowerCase()}`}
           getSeverityColor={getSeverityColor}
           getStatusColor={getStatusColor}
+          boundaryGeoJson={boundaryGeoJson}
+          boundaryLabel={scope?.kind === 'state' ? 'State Boundary' : scope?.kind === 'lga' ? 'LGA Boundary' : 'Boundary'}
         />
 
         {/* Additional Info Card */}
