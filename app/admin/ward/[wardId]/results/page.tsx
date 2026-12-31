@@ -138,7 +138,19 @@ export default function WardResultsPage() {
       }
 
       const data = await response.json();
-      const resultsArray = Array.isArray(data) ? data : data?.results || data?.data || [];
+      const raw = Array.isArray(data) ? data : data?.results || data?.data || [];
+      const resultsArray = raw.map((r: any) => ({
+        ...r,
+        pollingUnit: r.pollingUnitName || r.pollingUnit || r.polling_unit_name || 'Unknown',
+        agent: r.agentName || r.agent || r.agent_name || 'Unknown',
+        submittedAt: r.submittedAt || r.createdAt || r.updatedAt,
+        votes: (r.votes || []).map((v: any) => ({
+          partyId: v.partyId || v.party_id || v.party?.id,
+          party: v.partyName || v.party || v.party?.name || 'Unknown',
+          partyLogo: v.partyLogo || v.party?.logoUrl || v.party_logo,
+          votes: Number(v.votes ?? v.voteCount ?? v.vote_count ?? 0),
+        })),
+      }));
       setResults(resultsArray);
 
       // Calculate stats
@@ -164,7 +176,7 @@ export default function WardResultsPage() {
 
       if (wardResponse.ok) {
         const wardData = await wardResponse.json();
-        setWardName(wardData.name);
+        setWardName(wardData?.data?.name || wardData?.name || '');
       }
     } catch (error) {
       console.error('Error fetching results:', error);

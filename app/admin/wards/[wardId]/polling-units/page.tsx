@@ -40,11 +40,36 @@ function transformUnit(unit: RawUnit, fallbackWardId?: string): any {
   };
 }
 
+function transformAgent(agent: RawUnit): any {
+  const lat = toCoord(agent.lastKnownLatitude) ?? toCoord(agent.lastKnownLocation?.latitude);
+  const lng = toCoord(agent.lastKnownLongitude) ?? toCoord(agent.lastKnownLocation?.longitude);
+  const lastActive = agent.updatedAt ? new Date(agent.updatedAt) : null;
+  const diffMins = lastActive ? Math.floor((Date.now() - lastActive.getTime()) / 60000) : null;
+  let lastActiveText = 'Unknown';
+  if (diffMins !== null) {
+    if (diffMins < 1) lastActiveText = 'Just now';
+    else if (diffMins < 60) lastActiveText = `${diffMins} min ago`;
+    else if (diffMins < 1440) lastActiveText = `${Math.floor(diffMins / 60)} hours ago`;
+    else lastActiveText = `${Math.floor(diffMins / 1440)} days ago`;
+  }
+  return {
+    id: agent.id,
+    name: agent.name,
+    pollingUnitName: agent.pollingUnitName || agent.pollingUnit?.name || 'Unassigned',
+    wardName: agent.wardName || agent.ward?.name,
+    status: agent.status || 'Offline',
+    lastActive: lastActiveText,
+    locationSource: agent.locationSource || null,
+    lastKnownLocation: lat !== undefined && lng !== undefined ? { latitude: lat, longitude: lng } : null,
+  };
+}
+
 export default function WardPollingUnitsByIdPage() {
   const params = useParams();
   const wardId = params.wardId as string;
   const [wardName, setWardName] = useState('Ward');
   const [pollingUnits, setPollingUnits] = useState<any[]>([]);
+  const [agents, setAgents] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,14 +84,16 @@ export default function WardPollingUnitsByIdPage() {
       if (!token) throw new Error('No authentication token found');
       const headers = withTenantHeaders({ Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' });
 
-      const [wardRes, unitsRes] = await Promise.all([
+      const [wardRes, unitsRes, agentsRes] = await Promise.all([
         fetch(`${API_BASE_URL}/admin/wards/${wardId}`, { headers }),
         fetch(`${API_BASE_URL}/admin/ward/${wardId}/polling-units`, { headers }),
+        fetch(`${API_BASE_URL}/admin/ward/${wardId}/agents`, { headers }),
       ]);
 
       if (wardRes.ok) {
         const ward = await wardRes.json();
-        setWardName(ward?.name || ward?.ward?.name || 'Ward');
+        const w = ward?.data || ward;
+        setWardName(w?.name || w?.ward?.name || 'Ward');
       }
 
       if (!unitsRes.ok) {
@@ -77,6 +104,14 @@ export default function WardPollingUnitsByIdPage() {
       const data = await unitsRes.json();
       const units = Array.isArray(data) ? data : (data?.data || data?.pollingUnits || []);
       setPollingUnits(units.map((u: RawUnit) => transformUnit(u, wardId)));
+
+      if (agentsRes.ok) {
+        const agentData = await agentsRes.json();
+        const list = Array.isArray(agentData) ? agentData : (agentData?.agents || agentData?.data || agentData?.users || []);
+        setAgents(list.map((a: RawUnit) => transformAgent(a)));
+      } else {
+        setAgents([]);
+      }
     } catch (e: any) {
       console.error('Error fetching ward polling units:', e);
       setError(e?.message || 'Failed to load polling units');
@@ -129,7 +164,7 @@ export default function WardPollingUnitsByIdPage() {
           <TabsContent value="map">
             <PollingUnitsMap
               pollingUnits={pollingUnits}
-              agents={[]}
+              agents={agents}
               role="ward"
               height="calc(100vh - 320px)"
               refreshing={refreshing}
