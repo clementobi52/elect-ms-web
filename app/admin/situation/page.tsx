@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { useSituationRoomData } from '@/hooks/useSituationRoomData';
 import { getSocket, onSocketMessage, onConnectionChange, sendSocketMessage } from '@/lib/socket-service';
@@ -80,6 +81,7 @@ const safeNumber = (value: any, defaultValue: number = 0): number => {
 };
 
 export default function SituationRoomDashboard() {
+  const router = useRouter();
   const { user } = useAuth();
   const [isLive, setIsLive] = useState(true);
   const [selectedZone, setSelectedZone] = useState<string>('all');
@@ -263,15 +265,18 @@ export default function SituationRoomDashboard() {
     const unsubscribeMessages = onSocketMessage((event, data) => {
       switch (event) {
         case 'incident:new':
-          handleNewIncident(data);
+        case 'incident-reported':
+          handleNewIncident(data?.incident || data);
           break;
         case 'incident:update':
-          handleIncidentUpdate(data);
+        case 'incident-updated':
+          handleIncidentUpdate(data?.incident || data);
           break;
         case 'incident:remove':
-          handleIncidentRemoved(data);
+          handleIncidentRemoved(data?.incident || data);
           break;
         case 'incident:bulk':
+        case 'incidents-update':
           handleBulkUpdate();
           break;
         case 'stats:update':
@@ -404,7 +409,7 @@ export default function SituationRoomDashboard() {
 
   const handleViewIncident = (incidentId: string) => {
     if (incidentId) {
-      window.location.href = `/admin/incidents/${incidentId}`;
+      router.push(`/admin/situation/incidents?incidentId=${encodeURIComponent(incidentId)}`);
     }
   };
 
@@ -695,11 +700,14 @@ export default function SituationRoomDashboard() {
 
             {/* All Incidents Table */}
             <Card>
-              <CardHeader>
+              <CardHeader className="flex flex-row items-start justify-between gap-3">
                 <div>
                   <CardTitle>All Incidents</CardTitle>
                   <CardDescription>Complete list of reported incidents</CardDescription>
                 </div>
+                <Button variant="outline" size="sm" onClick={() => router.push('/admin/situation/incidents')}>
+                  Open full list
+                </Button>
               </CardHeader>
               <CardContent>
                 <Table>
@@ -747,7 +755,7 @@ export default function SituationRoomDashboard() {
                                 onClick={() => handleViewIncident(incident.id)}
                               >
                                 <Eye className="h-4 w-4 mr-1" />
-                                View
+                                Review
                               </Button>
                             </div>
                           </TableCell>

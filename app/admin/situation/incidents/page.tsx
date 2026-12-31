@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { useToast } from '@/components/ui/use-toast';
 import { Badge } from '@/components/ui/badge';
@@ -277,6 +277,7 @@ const deduplicateById = <T extends { id: string }>(items: T[]): T[] => {
 
 export default function SituationRoomIncidentsPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { user } = useAuth();
   const { toast } = useToast();
 
@@ -626,7 +627,8 @@ export default function SituationRoomIncidentsPage() {
     if (!selectedIncident) return;
 
     try {
-      await apiClient.patch(`/situation/incidents/${selectedIncident.id}/review`, {
+      await apiClient.post(`/situation/incidents/review`, {
+        incidentId: selectedIncident.id,
         status: reviewStatus,
         reviewComment: reviewComment
       });
@@ -661,6 +663,16 @@ export default function SituationRoomIncidentsPage() {
       setSocketInitialized(false);
     };
   }, [user?.id]);
+
+  useEffect(() => {
+    const incidentId = searchParams.get('incidentId');
+    if (!incidentId || incidents.length === 0) return;
+    const match = incidents.find(i => i.id === incidentId);
+    if (match) {
+      setSelectedIncident(match);
+      setIsViewDialogOpen(true);
+    }
+  }, [searchParams, incidents]);
 
   // ============================================
   // MEMOIZED VALUES
@@ -945,7 +957,18 @@ export default function SituationRoomIncidentsPage() {
                 <RefreshCw className={`h-4 w-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
                 {refreshing ? 'Refreshing...' : 'Refresh'}
               </Button>
-              <Button variant="outline" size="sm">
+              <Button variant="outline" size="sm" onClick={() => {
+                const rows = [
+                  ['Type','Severity','Status','Zone','Ward','Polling Unit','Reporter','Created At','Description'],
+                  ...incidents.map(i => [i.type,i.severity,i.status,i.zoneName||'',i.wardName||'',i.pollingUnitName||'',i.reporterName||'',i.createdAt||'',(i.description||'').replace(/\n/g,' ')])
+                ];
+                const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g,'""')}"`).join(',')).join('\n');
+                const blob = new Blob([csv], { type: 'text/csv' });
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url; a.download = `situation-incidents-${new Date().toISOString().slice(0,10)}.csv`; a.click();
+                window.URL.revokeObjectURL(url);
+              }}>
                 <Download className="h-4 w-4 mr-2" />
                 Export
               </Button>

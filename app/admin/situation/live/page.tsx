@@ -129,16 +129,18 @@ export default function SituationRoomLivePage() {
     const unsubscribeMessages = onSocketMessage((event, data) => {
       switch (event) {
         case 'incident:new':
-          handleNewIncident(data);
+        case 'incident-reported':
+          handleNewIncident(data?.incident || data);
           break;
         case 'incident:update':
-          handleIncidentUpdate(data);
+        case 'incident-updated':
+          handleIncidentUpdate(data?.incident || data);
           break;
         case 'incident:remove':
-          handleIncidentRemoved(data);
+          handleIncidentRemoved(data?.incident || data);
           break;
         case 'incident:bulk':
-          // Bulk update - refresh all
+        case 'incidents-update':
           fetchIncidents();
           break;
         default:
