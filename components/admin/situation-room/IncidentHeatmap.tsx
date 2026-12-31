@@ -266,10 +266,11 @@ export function IncidentHeatmap({
 
   // Initialize map
   useEffect(() => {
-    if (!mapContainer.current || map.current || !MAPBOX_TOKEN) {
-      if (!MAPBOX_TOKEN) {
-        console.warn('Mapbox token is missing');
-      }
+    if (!mapContainer.current || map.current) return;
+    if (!MAPBOX_TOKEN) {
+      const msg = 'Mapbox token is missing. Set NEXT_PUBLIC_MAPBOX_TOKEN.';
+      setError(msg);
+      onError?.(msg);
       return;
     }
 
@@ -283,18 +284,22 @@ export function IncidentHeatmap({
     });
 
     map.current = mapInstance;
-
-    mapInstance.addControl(
-      new mapboxgl.NavigationControl(),
-      "top-right"
-    );
+    mapInstance.addControl(new mapboxgl.NavigationControl(), "top-right");
 
     mapInstance.on("load", () => {
       setMapReady(true);
+      mapInstance.resize();
       addMarkers();
+      setTimeout(() => mapInstance.resize(), 0);
     });
 
+    const ro = typeof ResizeObserver !== 'undefined'
+      ? new ResizeObserver(() => mapInstance.resize())
+      : null;
+    ro?.observe(mapContainer.current);
+
     return () => {
+      ro?.disconnect();
       mapInstance.remove();
       map.current = null;
     };
@@ -362,7 +367,7 @@ export function IncidentHeatmap({
   const errorType = error ? getErrorType(error) : null;
 
   return (
-    <Card className={`overflow-hidden ${height === '100%' ? 'h-full flex flex-col' : ''}`}>
+    <Card className={`overflow-hidden ${height === '100%' ? 'h-full min-h-[60dvh] flex flex-col' : ''}`}>
       <CardHeader className="border-b bg-white/50 backdrop-blur-sm shrink-0">
         <div className="flex items-center justify-between">
           <div>
@@ -490,7 +495,7 @@ export function IncidentHeatmap({
             </div>
           </div>
         )}
-        <div ref={mapContainer} style={{ width: '100%', height: '100%' }} />
+        <div ref={mapContainer} className="absolute inset-0" style={{ width: '100%', height: '100%', minHeight: '320px' }} />
         {!loading && incidentsWithCoordinates.length === 0 && !error && (
           <div className="absolute inset-0 flex items-center justify-center bg-white/80 z-10 pointer-events-none">
             <div className="text-center p-4">
