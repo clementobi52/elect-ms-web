@@ -2,12 +2,13 @@
 
 "use client";
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { IncidentHeatmap } from '@/components/admin/situation-room/IncidentHeatmap';
 import { incidentsApi, Incident, hasValidCoordinates } from '@/lib/api/incidents';
 import { getSocket, onSocketMessage, onConnectionChange, sendSocketMessage } from '@/lib/socket-service';
-import { Loader2, Wifi, WifiOff, Activity } from 'lucide-react';
+import { Loader2, Wifi, WifiOff, Activity, Maximize2, Minimize2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { useAuth } from '@/lib/auth-context';
 
 export default function SituationRoomLivePage() {
@@ -17,6 +18,8 @@ export default function SituationRoomLivePage() {
   const [isConnected, setIsConnected] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<Date>(new Date());
   const [incidentCount, setIncidentCount] = useState(0);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   // Fetch initial data
   const fetchIncidents = useCallback(async () => {
@@ -189,44 +192,26 @@ export default function SituationRoomLivePage() {
     return 'Disconnected';
   };
 
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await rootRef.current?.requestFullscreen?.();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch (err) {
+      console.error('Fullscreen toggle failed:', err);
+    }
+  };
+
   return (
-    <div className="relative flex min-h-dvh w-full flex-col overflow-hidden bg-gray-900">
-      {/* Live Status Overlay */}
-      <div className="pointer-events-none absolute left-2 right-2 top-2 z-20 sm:left-4 sm:right-auto sm:top-4">
-        <div className="pointer-events-auto flex w-full max-w-full flex-wrap items-center gap-2 rounded-lg border border-white/10 bg-black/70 px-3 py-2 text-white backdrop-blur-sm sm:w-auto sm:gap-3 sm:px-4">
-          <div className="flex items-center gap-2">
-            {loading ? (
-              <Loader2 className="h-4 w-4 animate-spin text-yellow-500" />
-            ) : isConnected ? (
-              <Wifi className={`h-4 w-4 ${getStatusColor()} animate-pulse`} />
-            ) : (
-              <WifiOff className="h-4 w-4 text-red-500" />
-            )}
-            <span className={`text-sm font-medium ${getStatusColor()}`}>
-              {getStatusText()}
-            </span>
-          </div>
-
-          <div className="hidden h-6 w-px bg-white/20 sm:block" />
-
-          <div className="flex items-center gap-2">
-            <Activity className="h-4 w-4 text-blue-400" />
-            <span className="text-sm font-medium text-white">
-              {incidentCount} incidents
-            </span>
-          </div>
-
-          <div className="hidden h-6 w-px bg-white/20 sm:block" />
-
-          <div className="flex min-w-0 items-center gap-2">
-            <div className="h-2 w-2 shrink-0 rounded-full bg-green-500 animate-pulse" />
-            <span className="truncate text-xs text-white/60">
-              Updated: {lastUpdated.toLocaleTimeString()}
-            </span>
-          </div>
-        </div>
-      </div>
-
+    <div ref={rootRef} className="relative flex min-h-dvh w-full flex-col overflow-hidden bg-gray-900">
       {/* Full Screen Map */}
       <div className="relative z-10 min-h-0 flex-1 min-h-[60dvh]">
         {loading ? (
@@ -242,27 +227,80 @@ export default function SituationRoomLivePage() {
               incidents={incidents}
               height="100%"
               autoFetch={false}
-              showControls={true}
+              showControls={!isFullscreen}
               onError={(err) => console.error('Map error:', err)}
             />
           </div>
         )}
       </div>
 
-      {/* Mobile-safe overlay stack / desktop floating overlays */}
-      <div className="pointer-events-none absolute inset-x-2 bottom-2 z-20 flex flex-col gap-2 sm:inset-x-4 sm:bottom-6 sm:flex-row sm:items-end sm:justify-between">
-        <div className="pointer-events-auto flex w-full max-w-full flex-wrap items-center gap-2 rounded-lg border border-white/10 bg-black/70 px-3 py-2 text-white backdrop-blur-sm sm:w-auto sm:max-w-sm sm:px-4">
-          <Badge variant="secondary" className="bg-blue-500/20 text-blue-400 border-blue-500/30">
-            {incidentsWithCoords.length} on map
-          </Badge>
-          <Badge variant="secondary" className="bg-green-500/20 text-green-400 border-green-500/30">
-            {isConnected ? 'Live' : 'Offline'}
-          </Badge>
-        </div>
-        <div className="pointer-events-auto w-full max-w-full rounded-lg border border-white/10 bg-black/70 px-3 py-2 text-left text-xs text-white/60 backdrop-blur-sm sm:w-auto sm:max-w-xs sm:text-right">
-          <p>🔄 Real-time updates via WebSocket</p>
-          <p>📊 {incidentCount} total incidents</p>
-        </div>
+      {!isFullscreen && (
+        <>
+          {/* Live Status Overlay */}
+          <div className="pointer-events-none absolute left-2 right-2 top-2 z-20 sm:left-4 sm:right-auto sm:top-4">
+            <div className="pointer-events-auto flex w-full max-w-full flex-wrap items-center gap-2 rounded-lg border border-white/10 bg-black/70 px-3 py-2 text-white backdrop-blur-sm sm:w-auto sm:gap-3 sm:px-4">
+              <div className="flex items-center gap-2">
+                {loading ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-yellow-500" />
+                ) : isConnected ? (
+                  <Wifi className={`h-4 w-4 ${getStatusColor()} animate-pulse`} />
+                ) : (
+                  <WifiOff className="h-4 w-4 text-red-500" />
+                )}
+                <span className={`text-sm font-medium ${getStatusColor()}`}>
+                  {getStatusText()}
+                </span>
+              </div>
+
+              <div className="hidden h-6 w-px bg-white/20 sm:block" />
+
+              <div className="flex items-center gap-2">
+                <Activity className="h-4 w-4 text-blue-400" />
+                <span className="text-sm font-medium text-white">
+                  {incidentCount} incidents
+                </span>
+              </div>
+
+              <div className="hidden h-6 w-px bg-white/20 sm:block" />
+
+              <div className="flex min-w-0 items-center gap-2">
+                <div className="h-2 w-2 shrink-0 rounded-full bg-green-500 animate-pulse" />
+                <span className="truncate text-xs text-white/60">
+                  Updated: {lastUpdated.toLocaleTimeString()}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Mobile-safe overlay stack / desktop floating overlays */}
+          <div className="pointer-events-none absolute inset-x-2 bottom-2 z-20 flex flex-col gap-2 sm:inset-x-4 sm:bottom-6 sm:flex-row sm:items-end sm:justify-between">
+            <div className="pointer-events-auto flex w-full max-w-full flex-wrap items-center gap-2 rounded-lg border border-white/10 bg-black/70 px-3 py-2 text-white backdrop-blur-sm sm:w-auto sm:max-w-sm sm:px-4">
+              <Badge variant="secondary" className="bg-blue-500/20 text-blue-400 border-blue-500/30">
+                {incidentsWithCoords.length} on map
+              </Badge>
+              <Badge variant="secondary" className="bg-green-500/20 text-green-400 border-green-500/30">
+                {isConnected ? 'Live' : 'Offline'}
+              </Badge>
+            </div>
+            <div className="pointer-events-auto w-full max-w-full rounded-lg border border-white/10 bg-black/70 px-3 py-2 text-left text-xs text-white/60 backdrop-blur-sm sm:w-auto sm:max-w-xs sm:text-right">
+              <p>🔄 Real-time updates via WebSocket</p>
+              <p>📊 {incidentCount} total incidents</p>
+            </div>
+          </div>
+        </>
+      )}
+
+      <div className="pointer-events-none absolute right-2 top-2 z-30 sm:right-4 sm:top-4">
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={toggleFullscreen}
+          className="pointer-events-auto bg-black/70 text-white hover:bg-black/80 border border-white/10"
+        >
+          {isFullscreen ? <Minimize2 className="h-4 w-4 mr-2" /> : <Maximize2 className="h-4 w-4 mr-2" />}
+          {isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+        </Button>
       </div>
     </div>
   );
