@@ -1,13 +1,14 @@
 // app/admin/ward/[wardId]/incidents/page.tsx
 "use client";
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import AdminHeader from '@/components/admin/AdminHeader';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Table,
   TableBody,
@@ -40,6 +41,8 @@ import {
   MoreVertical,
   Download,
   Loader2,
+  List,
+  MapPin,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -56,6 +59,11 @@ import { Skeleton } from '@/components/ui/skeleton';
 import Link from 'next/link';
 import { withTenantHeaders } from '@/lib/tenant';
 import { API_BASE_URL } from '@/lib/config';
+import mapboxgl from 'mapbox-gl';
+// @ts-ignore
+import 'mapbox-gl/dist/mapbox-gl.css';
+
+const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || '';
 
 interface Incident {
   id: string;
@@ -75,6 +83,55 @@ interface Incident {
   createdAt?: string;
   updatedAt?: string;
   reviewComment?: string;
+  latitude?: number | null;
+  longitude?: number | null;
+}
+
+function IncidentMap({ incidents }: { incidents: Incident[] }) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<mapboxgl.Map | null>(null);
+  const markersRef = useRef<mapboxgl.Marker[]>([]);
+  const [mapError, setMapError] = useState<string | null>(null);
+  const points = useMemo(() => incidents.filter((i) => Number.isFinite(Number(i.latitude)) && Number.isFinite(Number(i.longitude)) && (Number(i.latitude) !== 0 || Number(i.longitude) !== 0)), [incidents]);
+
+  useEffect(() => {
+    if (!containerRef.current || mapRef.current) return;
+    if (!MAPBOX_TOKEN) { setMapError('Mapbox token not configured.'); return; }
+    mapboxgl.accessToken = MAPBOX_TOKEN;
+    const map = new mapboxgl.Map({ container: containerRef.current, style: 'mapbox://styles/mapbox/streets-v12', center: [7.0336, 5.4836], zoom: 10 });
+    map.addControl(new mapboxgl.NavigationControl(), 'top-right');
+    mapRef.current = map;
+    return () => { markersRef.current.forEach(m => m.remove()); markersRef.current = []; map.remove(); mapRef.current = null; };
+  }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    markersRef.current.forEach(m => m.remove());
+    markersRef.current = [];
+    if (points.length === 0) return;
+    const bounds = new mapboxgl.LngLatBounds();
+    points.forEach((incident) => {
+      const lat = Number(incident.latitude); const lng = Number(incident.longitude);
+      const color = incident.severity?.toLowerCase() === 'critical' ? '#dc2626' : incident.severity?.toLowerCase() === 'high' ? '#ea580c' : incident.severity?.toLowerCase() === 'medium' ? '#ca8a04' : '#2563eb';
+      const el = document.createElement('div');
+      el.style.width = '18px'; el.style.height = '18px'; el.style.borderRadius = '50%'; el.style.background = color; el.style.border = '3px solid white'; el.style.boxShadow = '0 2px 6px rgba(0,0,0,.35)';
+      const popup = new mapboxgl.Popup({ offset: 18 }).setHTML(`<div style="padding:8px;min-width:200px"><div style="font-weight:700;margin-bottom:4px">${incident.type || 'Incident'}</div><div style="font-size:12px;color:#555"><div><strong>Status:</strong> ${incident.status || 'Unknown'}</div><div><strong>Severity:</strong> ${incident.severity || 'Unknown'}</div><div><strong>PU:</strong> ${incident.pollingUnitName || 'Unknown'}</div><div><strong>Reporter:</strong> ${incident.reporterName || 'Unknown'}</div></div></div>`);
+      const marker = new mapboxgl.Marker(el).setLngLat([lng, lat]).setPopup(popup).addTo(map);
+      markersRef.current.push(marker);
+      bounds.extend([lng, lat]);
+    });
+    if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: 50, maxZoom: 15, duration: 500 });
+  }, [points]);
+
+  if (mapError) return <div className="p-4 text-sm text-red-600 bg-red-50 rounded-lg">{mapError}</div>;
+  return (
+    <div className="space-y-2">
+      <div className="text-sm text-muted-foreground">{points.length} of {incidents.length} incidents have map coordinates.</div>
+      <div ref={containerRef} className="w-full rounded-lg border" style={{ height: '420px' }} />
+      {points.length === 0 && <p className="text-sm text-muted-foreground">No incident coordinates available for the current filter.</p>}
+    </div>
+  );
 }
 
 export default function WardIncidentsPage() {
@@ -128,7 +185,8 @@ export default function WardIncidentsPage() {
       }
 
       const data = await response.json();
-      setIncidents(data);
+      const list = Array.isArray(data) ? data : (data?.incidents || data?.data || []);
+      setIncidents(list);
 
       // Also fetch ward name
       const wardResponse = await fetch(`${API_BASE_URL}/admin/wards/${wardId}`, {
@@ -140,7 +198,7 @@ export default function WardIncidentsPage() {
 
       if (wardResponse.ok) {
         const wardData = await wardResponse.json();
-        setWardName(wardData.name);
+        setWardName(wardData?.data?.name || wardData?.name || '');
       }
     } catch (error) {
       console.error('Error fetching incidents:', error);
@@ -512,7 +570,7 @@ export default function WardIncidentsPage() {
           </div>
         )}
 
-        {/* Incidents Table */}
+        {/* Incidents */}
         <Card>
           <CardHeader>
             <div className="flex items-center justify-between">
@@ -523,6 +581,15 @@ export default function WardIncidentsPage() {
             </div>
           </CardHeader>
           <CardContent>
+            <Tabs defaultValue="list" className="w-full">
+              <TabsList className="mb-4">
+                <TabsTrigger value="list" className="gap-1.5"><List className="h-4 w-4" />List</TabsTrigger>
+                <TabsTrigger value="map" className="gap-1.5"><MapPin className="h-4 w-4" />Map</TabsTrigger>
+              </TabsList>
+              <TabsContent value="map">
+                <IncidentMap incidents={filteredIncidents} />
+              </TabsContent>
+              <TabsContent value="list">
             {incidents.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground">
                 <AlertTriangle className="h-12 w-12 mx-auto mb-3 opacity-20" />
@@ -603,6 +670,8 @@ export default function WardIncidentsPage() {
                 </Table>
               </div>
             )}
+              </TabsContent>
+            </Tabs>
           </CardContent>
         </Card>
       </div>
