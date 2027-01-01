@@ -36,6 +36,7 @@ interface IncidentHeatmapProps {
   onError?: (error: string) => void;
   boundaryGeoJson?: any;
   boundaryLabel?: string;
+  boundaryStatus?: string;
 }
 
 function getBoundaryBounds(geojson: any): mapboxgl.LngLatBounds | null {
@@ -70,6 +71,7 @@ export function IncidentHeatmap({
   onError,
   boundaryGeoJson = null,
   boundaryLabel = 'Boundary',
+  boundaryStatus = '',
 }: IncidentHeatmapProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<mapboxgl.Map | null>(null);
@@ -506,10 +508,13 @@ export function IncidentHeatmap({
                 size="sm"
                 onClick={() => setShowBoundary(v => !v)}
                 disabled={!boundaryGeoJson}
-                title={boundaryGeoJson ? `Toggle ${boundaryLabel}` : 'No boundary geometry available for this scope'}
+                title={boundaryGeoJson ? `Toggle ${boundaryLabel}` : (boundaryStatus || 'No boundary geometry available for this scope')}
               >
                 {boundaryLabel}
               </Button>
+              {!boundaryGeoJson && boundaryStatus && (
+                <span className="text-xs text-muted-foreground">{boundaryStatus}</span>
+              )}
             </div>
 
             {/* Severity Filters */}
