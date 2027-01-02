@@ -89,6 +89,8 @@ interface SystemSettings {
   
   // Security Settings
   twoFactorAuth: boolean;
+  geofencingEnabled: boolean;
+  geofenceRadiusMeters: number;
   sessionTimeout: number;
   maxLoginAttempts: number;
   passwordExpiryDays: number;
@@ -197,6 +199,8 @@ export default function AdminSettingsPage() {
     appEnvironment: 'production',
     maintenanceMode: false,
     twoFactorAuth: false,
+    geofencingEnabled: true,
+    geofenceRadiusMeters: 1000,
     sessionTimeout: 60,
     maxLoginAttempts: 5,
     passwordExpiryDays: 90,
@@ -295,6 +299,10 @@ export default function AdminSettingsPage() {
           appEnvironment: settingsMap.appEnvironment || prev.appEnvironment,
           maintenanceMode: settingsMap.maintenanceMode || false,
           twoFactorAuth: settingsMap.twoFactorAuth || false,
+          geofencingEnabled: settingsMap.geofencingEnabled !== undefined
+            ? settingsMap.geofencingEnabled === true || settingsMap.geofencingEnabled === 'true'
+            : true,
+          geofenceRadiusMeters: settingsMap.geofenceRadiusMeters || 1000,
           sessionTimeout: settingsMap.sessionTimeout || 60,
           maxLoginAttempts: settingsMap.maxLoginAttempts || 5,
           passwordExpiryDays: settingsMap.passwordExpiryDays || 90,
@@ -436,6 +444,8 @@ export default function AdminSettingsPage() {
       settingsToSave['security.maxLoginAttempts'] = settings.maxLoginAttempts;
       settingsToSave['security.passwordExpiryDays'] = settings.passwordExpiryDays;
       settingsToSave['security.twoFactorAuth'] = settings.twoFactorAuth;
+      settingsToSave['security.geofencingEnabled'] = settings.geofencingEnabled;
+      settingsToSave['security.geofenceRadiusMeters'] = settings.geofenceRadiusMeters;
       
       // Email settings
       settingsToSave['email.smtpHost'] = settings.smtpHost;
@@ -873,6 +883,37 @@ export default function AdminSettingsPage() {
                     </div>
                     <p className="text-xs text-muted-foreground mt-1">
                       Require 2FA for all admin users
+                    </p>
+                  </div>
+                  <div>
+                    <Label>Geofencing</Label>
+                    <div className="flex items-center gap-3 mt-2">
+                      <Switch
+                        checked={settings.geofencingEnabled}
+                        onCheckedChange={(checked) => handleSettingChange('geofencingEnabled', checked)}
+                      />
+                      <span className="text-sm">
+                        {settings.geofencingEnabled ? 'Enabled' : 'Disabled'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      When disabled, polling agents can submit results from any location
+                    </p>
+                  </div>
+                  <div>
+                    <Label htmlFor="geofenceRadiusMeters">Geofence Radius (meters)</Label>
+                    <Input
+                      id="geofenceRadiusMeters"
+                      type="number"
+                      min={1}
+                      max={100000}
+                      value={settings.geofenceRadiusMeters}
+                      disabled={!settings.geofencingEnabled}
+                      onChange={(e) => handleSettingChange('geofenceRadiusMeters', parseInt(e.target.value) || 1000)}
+                      className="mt-1"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Maximum distance from the assigned polling unit when geofencing is enabled
                     </p>
                   </div>
                 </div>
