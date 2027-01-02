@@ -346,9 +346,10 @@ export default function SystemAdminDashboard() {
     if (!user) return '-';
     if (user.pollingUnit?.ward?.zone) return `${user.pollingUnit.ward.zone.name} / ${user.pollingUnit.ward.name}`;
     if (user.ward?.zone) return `${user.ward.zone.name} / ${user.ward.name}`;
-    if (user.lga?.name && user.state?.name) return `${user.state.name} / ${user.lga.name}`;
+    const stateName = user.lga?.state?.name || user.state?.name;
+    if (user.lga?.name && stateName) return `${stateName} / ${user.lga.name}`;
     if (user.lga?.name) return user.lga.name;
-    if (user.state?.name) return user.state.name;
+    if (stateName) return stateName;
     if (user.zone?.name) return user.zone.name;
     return '-';
   };
